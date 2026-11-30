@@ -18,6 +18,7 @@ import { daysBetween } from "@/lib/dashboard/todo";
 import { formatSessionDay } from "@/lib/dashboard/today";
 import { formatTimeRange } from "@/lib/modules/course-duration";
 import { getExpectationCoverageView } from "@/lib/modules/expectation-coverage-queries";
+import { createClient } from "@/lib/supabase/server";
 import { getModuleCoverage } from "@/lib/modules/coverage-queries";
 import { ficheNotice } from "@/lib/modules/fiche-import";
 import { buildHero } from "@/lib/modules/hero";
@@ -202,6 +203,16 @@ export default async function ModulePage({
   // Phase du module (lot N4) : calculée, ou choisie dans le fil de phase (?phase=…).
   const currentPhase = modulePhase({ today, closed, courses });
   const shownPhase = phaseFromParam(sp.phase) ?? currentPhase;
+  // Avis des étudiant·es (phase Clôturer) : fait dès qu'une réponse est arrivée.
+  const feedbackCount =
+    shownPhase === "close"
+      ? (
+          await (await createClient())
+            .from("module_feedback")
+            .select("id", { count: "exact", head: true })
+            .eq("module_id", id)
+        ).count ?? 0
+      : 0;
   // « Cette semaine » (phase Enseigner) : seulement ce qui est à faire dans les 7 jours.
   const inWeek = (d: string | null) => !!d && d >= today && daysBetween(today, d) <= 7;
   const weekRows: { key: string; title: string; detail: string; action: string; href: string }[] =
@@ -359,8 +370,11 @@ export default async function ModulePage({
                     key: "teach",
                     number: 0,
                     title: "Avis des étudiant·es",
-                    state: "todo",
-                    summary: "questionnaire de fin de module",
+                    state: feedbackCount > 0 ? "done" : "todo",
+                    summary:
+                      feedbackCount > 0
+                        ? `${feedbackCount} réponse${feedbackCount > 1 ? "s" : ""}`
+                        : "questionnaire de fin de module",
                     action: { label: "Voir les avis", href: `/modules/${id}/feedback` },
                     badge: "",
                   },
