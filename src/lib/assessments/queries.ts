@@ -423,6 +423,8 @@ export interface StudentAverage {
   expected: number;
   /** Copies commencées mais pas comptées (incomplètes ou note à réécrire), avec la raison. */
   excluded: { assessmentId: string; title: string; reason: "incomplete" | "rewrite" }[];
+  /** Évaluations où la personne est absente excusée (note individuelle ou de groupe). */
+  excusedIds: string[];
 }
 
 /** Moyenne pondérée sur 20 de chaque étudiant·e du module, coefficients de l'école (YNOV : groupe ×1, individuel ×3). */
@@ -513,6 +515,10 @@ export async function moduleStudentAverages(moduleId: string): Promise<StudentAv
     bonusPerStudent.set(student.id, []);
   }
 
+  const excusedPerStudent = new Map<string, string[]>();
+  const addExcused = (studentId: string, assessmentId: string) =>
+    excusedPerStudent.set(studentId, [...(excusedPerStudent.get(studentId) ?? []), assessmentId]);
+
   for (const assessment of assessments) {
     const rows = gradesByAssessment.get(assessment.id) ?? [];
     const kind = assessment.is_group_grade ? "group" : "individual";
@@ -523,6 +529,12 @@ export async function moduleStudentAverages(moduleId: string): Promise<StudentAv
       grading,
     );
     for (const row of rows) {
+      if (row.student_id && row.attendance === "absent_excused")
+        addExcused(row.student_id, assessment.id);
+      if (row.student_group_id)
+        for (const s of studentsByGroup.get(row.student_group_id) ?? [])
+          if (overrideOf.get(`${row.id}:${s.id}`)?.attendance === "absent_excused")
+            addExcused(s.id, assessment.id);
       // Une copie incomplète n'entre jamais dans une moyenne ; on dit pourquoi elle manque.
       const isRewrite = rewrite.has(`${assessment.id}:${row.student_group_id ?? row.student_id}`);
       const started =
@@ -602,6 +614,7 @@ export async function moduleStudentAverages(moduleId: string): Promise<StudentAv
         noted: Math.min(perStudent.get(student.id)?.length ?? 0, expected),
         expected,
         excluded: excludedPerStudent.get(student.id) ?? [],
+        excusedIds: excusedPerStudent.get(student.id) ?? [],
       };
     })
     .sort((a, b) => a.student.last_name.localeCompare(b.student.last_name, "fr"));

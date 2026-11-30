@@ -43,6 +43,9 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
   - Documents : « Sujets et corrections (Moodle, Hyperplanning) » en tête de page.
   - Espace : « Mettre à jour les cours publiés » met aussi à jour un rattrapage DÉJÀ publié (jamais
     de première publication) ; la note de rattrapage était déjà reprise sur l'évaluation d'origine.
+- **Lot B** (P8, P12) : Évaluations du module → « Notes de la classe » : une ligne par personne, une
+  colonne par évaluation (note sur 20, « R » pour un rattrapage, absence excusée en toutes lettres),
+  moyennes groupe, individuelle et finale, en-têtes fixes au défilement, « Exporter le tableau (CSV) ».
 
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 

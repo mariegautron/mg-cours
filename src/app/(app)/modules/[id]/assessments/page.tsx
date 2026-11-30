@@ -18,6 +18,8 @@ import { getResolvedRulesForModule } from "@/lib/settings/rules-queries";
 import { todayInParis } from "@/lib/modules/next-session";
 import { loadMakeupGroups, makeupEnrolled } from "@/lib/assessments/makeup-queries";
 import { examKindOf } from "@/lib/assessments/exam-kind";
+import { ClassNotesTable } from "@/components/assessments/class-notes-table";
+import { buildNotesTable } from "@/lib/assessments/class-notes";
 import { DayJBlock } from "@/components/assessments/day-j-block";
 import {
   dayJReadiness,
@@ -224,6 +226,28 @@ export default async function ModuleAssessmentsPage({
     makeupRowsAll.filter((r) => r.step !== "done").map((r) => r.student.id),
   );
 
+  // Notes de la classe : même calcul que les moyennes, une colonne par évaluation notée.
+  const notesTable = buildNotesTable(
+    assessments.filter((a) => !isUngradedReview(a)),
+    averages,
+    resolvedRules.rules,
+  );
+  const averageStatus = new Map(
+    averages.flatMap(({ student, noted, expected, bonusEffect }) => {
+      const parts = [
+        makeupPendingIds.has(student.id)
+          ? "rattrapage en attente"
+          : noted < expected
+            ? `provisoire : ${noted} note${noted > 1 ? "s" : ""} sur ${expected}`
+            : null,
+        bonusEffect !== null && bonusEffect >= 0.005
+          ? `dont bonus certification +${bonusEffect.toFixed(2).replace(".", ",")}`
+          : null,
+      ].filter((x): x is string => x !== null);
+      return parts.length ? [[student.id, parts.join(" · ")] as const] : [];
+    }),
+  );
+
   return (
     <div className="mx-auto max-w-[112rem] space-y-4">
       {/* En-tête (DA « Atelier ») : titre, une ligne de chiffres, actions alignées à droite. */}
@@ -269,7 +293,12 @@ export default async function ModuleAssessmentsPage({
         </div>
       </div>
 
-      <p className="text-sm">
+      <p className="flex flex-wrap gap-x-4 text-sm">
+        {averages.length > 0 ? (
+          <a href="#averages" className="underline underline-offset-2">
+            Notes de la classe
+          </a>
+        ) : null}
         <Link
           href={`/modules/${id}/expectations#couverture`}
           className="underline underline-offset-2"
@@ -675,56 +704,12 @@ export default async function ModuleAssessmentsPage({
       {averages.length > 0 ? (
         <section aria-labelledby="averages" className={card}>
           <h2 id="averages" className="mb-3 text-sm font-semibold">
-            Moyennes pondérées
+            Notes de la classe
             {averages.some((a) => a.noted < a.expected) ? (
               <span className="text-sun ml-2 text-base font-semibold">· provisoires</span>
             ) : null}
           </h2>
-          <div className="overflow-x-auto rounded-md border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted">
-                <tr>
-                  <th scope="col" className="p-2 text-left">
-                    Étudiant·e
-                  </th>
-                  <th scope="col" className="p-2 text-left">
-                    Moyenne /20
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {averages.map(({ student, average, bonusEffect, noted, expected }) => (
-                  <tr key={student.id} className="border-t">
-                    <td className="p-2">
-                      <Link
-                        href={`/students/${student.id}`}
-                        className="underline underline-offset-2"
-                      >
-                        {student.first_name} {student.last_name}
-                      </Link>
-                    </td>
-                    <td className="p-2">
-                      {average.average !== null ? average.average.toFixed(2) : "—"}
-                      {makeupPendingIds.has(student.id) ? (
-                        <span className="text-sun block text-xs font-semibold">
-                          rattrapage en attente
-                        </span>
-                      ) : noted < expected ? (
-                        <span className="text-sun block text-xs font-semibold">
-                          provisoire : {noted} note{noted > 1 ? "s" : ""} sur {expected}
-                        </span>
-                      ) : null}
-                      {bonusEffect !== null && bonusEffect >= 0.005 ? (
-                        <span className="text-muted-foreground block text-xs">
-                          dont bonus certification +{bonusEffect.toFixed(2)}
-                        </span>
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ClassNotesTable moduleId={id} table={notesTable} statusOf={averageStatus} />
           <p className="text-muted-foreground mt-2 text-sm">
             {weightingSentence(resolvedRules)} Chaque note est ramenée sur 20 avant le calcul.{" "}
             {resolvedRules.isDefault ? (
