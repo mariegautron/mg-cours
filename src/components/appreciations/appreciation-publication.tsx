@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import {
   publishAppreciations,
   unpublishAppreciations,
 } from "@/app/(app)/modules/[id]/appreciations/actions";
+import { notValidatedMessage } from "@/lib/appreciations/review";
 import { Button } from "@/components/ui/button";
 
 /** Publier / retirer les appréciations des espaces étudiant·es, avec confirmation dans la page. */
@@ -13,10 +15,13 @@ export function AppreciationPublication({
   moduleId,
   published,
   pendingNames,
+  notValidated,
 }: {
   moduleId: string;
   published: number;
   pendingNames: string[];
+  /** Personnes dont l’appréciation n’est pas validée : elles ne seront pas publiées. */
+  notValidated: { id: string; name: string }[];
 }) {
   const [confirm, setConfirm] = useState<"publish" | "unpublish" | null>(null);
   const [message, setMessage] = useState("");
@@ -57,6 +62,17 @@ export function AppreciationPublication({
               ? `Chaque personne verra sa propre appréciation (${n} à publier). Confirmer ?`
               : "Plus personne ne verra son appréciation dans son espace. Confirmer ?"}
           </p>
+          {confirm === "publish" && notValidated.length > 0 ? (
+            <p className="text-sm">
+              {notValidatedMessage(notValidated)} Leur texte ne sera pas publié.{" "}
+              <Link
+                href={`/modules/${moduleId}/appreciations/${notValidated[0].id}`}
+                className="underline underline-offset-2"
+              >
+                Aller les relire
+              </Link>
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="touch" disabled={busy} onClick={() => run(confirm)}>
               {confirm === "publish" ? "Oui, publier" : "Oui, retirer"}
@@ -87,7 +103,7 @@ export function AppreciationPublication({
             <p id="publish-reason" className="text-muted-foreground self-center text-sm">
               {published > 0
                 ? "Tout est à jour dans les espaces."
-                : "Aucune appréciation prête à publier pour l’instant."}
+                : "Aucune appréciation validée à publier pour l’instant."}
             </p>
           ) : null}
           {published > 0 ? (

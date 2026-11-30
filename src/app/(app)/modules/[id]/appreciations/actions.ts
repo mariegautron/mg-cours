@@ -2,23 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 
-import {
-  buildTemplate,
-  otherPhrase,
-  PARTS,
-  phraseKey,
-  phrasePool,
-  type CustomPhrases,
-  type DraftBasis,
-  type Part,
-  type Sentences,
-  type TemplateInput,
-} from "@/lib/appreciations/draft";
+import { buildDraft } from "@/lib/appreciations/draft";
 import { listPhrases } from "@/lib/appreciations/queries";
 import { getAppreciationBasis } from "@/lib/appreciations/basis-queries";
 import { cleanAppreciation } from "@/lib/appreciations/appreciation";
 import { isPublishable } from "@/lib/appreciations/publication";
 import { listPublicationRows } from "@/lib/appreciations/publication-queries";
+import { reviewStatus, type ReviewStatus } from "@/lib/appreciations/review";
+import { appreciationStatus } from "@/lib/appreciations/appreciation";
+import { moduleStudentAverages } from "@/lib/assessments/queries";
+import { frTime } from "@/lib/fr-time";
+import { toTwenty } from "@/lib/ynov/notation";
 import { failure } from "@/lib/messages";
 import { getSchoolRulesForModule } from "@/lib/settings/rules-queries";
 import { createClient } from "@/lib/supabase/server";
@@ -26,11 +20,24 @@ import { createClient } from "@/lib/supabase/server";
 export interface AppreciationState {
   error?: string;
   savedAt?: string;
+  /** Texte validé puis modifié : heure de la modification (il reste validé). */
+  modifiedAt?: string | null;
+}
+
+async function readRow(moduleId: string, studentId: string) {
+  const supabase = await createClient();
+  return supabase
+    .from("appreciation")
+    .select("text, status, reported_text, published_text, modified_after_validation_at")
+    .eq("module_id", moduleId)
+    .eq("student_id", studentId)
+    .maybeSingle();
 }
 
 /**
- * Enregistre (ou efface) l'appréciation d'un·e étudiant·e pour un module (US-149a). Texte écrit à
- * la main : rien n'est généré. Le brouillon est toujours enregistré, même trop long : seule la copie vers Hyperplanning est bloquée.
+ * Enregistre l'appréciation d'un·e étudiant·e pour un module. Le texte est toujours enregistré,
+ * même trop long : seule la copie vers Hyperplanning est bloquée. Modifier un texte validé le garde
+ * validé, avec l'heure de la modification : jamais de changement de statut silencieux.
  */
 export async function saveAppreciation(
   moduleId: string,
@@ -38,31 +45,99 @@ export async function saveAppreciation(
   text: string,
 ): Promise<AppreciationState> {
   const cleaned = cleanAppreciation(text);
+  const { data: row, error: readError } = await readRow(moduleId, studentId);
+  if (readError) return { error: failure("enregistrer", { kept: true }) };
 
   const supabase = await createClient();
+  let modifiedAt = row?.modified_after_validation_at ?? null;
   if (cleaned === "") {
-    const { error } = await supabase
-      .from("appreciation")
-      .delete()
-      .eq("module_id", moduleId)
-      .eq("student_id", studentId);
-    if (error) return { error: failure("enregistrer", { kept: true }) };
+    // Texte vidé : retiré de l'espace et du suivi ; souvenirs et commentaire privé sont gardés.
+    modifiedAt = null;
+    if (row) {
+      const { error } = await supabase
+        .from("appreciation")
+        .update({
+          text: "",
+          status: null,
+          validated_at: null,
+          modified_after_validation_at: null,
+          reported_text: null,
+          published_text: null,
+          published_at: null,
+        })
+        .eq("module_id", moduleId)
+        .eq("student_id", studentId);
+      if (error) return { error: failure("enregistrer", { kept: true }) };
+    }
   } else {
-    const { error } = await supabase
-      .from("appreciation")
-      .upsert(
-        { module_id: moduleId, student_id: studentId, text: cleaned },
-        { onConflict: "module_id,student_id" },
-      );
+    if (row && row.text !== cleaned && reviewStatus(row) === "validated")
+      modifiedAt = new Date().toISOString();
+    const { error } = await supabase.from("appreciation").upsert(
+      {
+        module_id: moduleId,
+        student_id: studentId,
+        text: cleaned,
+        modified_after_validation_at: modifiedAt,
+      },
+      { onConflict: "module_id,student_id" },
+    );
     if (error) return { error: failure("enregistrer", { kept: true }) };
   }
-  return {
-    savedAt: new Date().toLocaleTimeString("fr-FR", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: "Europe/Paris",
-    }),
-  };
+  return { savedAt: frTime(), modifiedAt };
+}
+
+/** « Valider » ou « Invalider » le texte enregistré. */
+export async function setReviewStatus(
+  moduleId: string,
+  studentId: string,
+  status: Exclude<ReviewStatus, "to_review">,
+): Promise<AppreciationState> {
+  const { data: row, error: readError } = await readRow(moduleId, studentId);
+  if (readError) return { error: failure("enregistrer") };
+  if (!row?.text.trim()) return { error: "Écris d’abord l’appréciation." };
+  if (status === "validated") {
+    const { appreciationMax } = await getSchoolRulesForModule(moduleId);
+    if (appreciationStatus(row.text, appreciationMax) !== "written")
+      return { error: "Raccourcis ou complète le texte avant de le valider." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("appreciation")
+    .update({
+      status,
+      validated_at: status === "validated" ? new Date().toISOString() : null,
+      modified_after_validation_at: null,
+      ...(status === "validated" ? { is_proposal: false } : {}),
+    })
+    .eq("module_id", moduleId)
+    .eq("student_id", studentId);
+  if (error) return { error: failure("enregistrer") };
+  revalidatePath(`/modules/${moduleId}/appreciations`, "layout");
+  return {};
+}
+
+/** « Tes souvenirs en vrac » et commentaire pour soi : privés, jamais publiés. */
+export async function savePrivateNotes(
+  moduleId: string,
+  studentId: string,
+  notes: { memories: string; comment: string },
+): Promise<AppreciationState> {
+  const memories = notes.memories.trim();
+  const comment = notes.comment.trim();
+  if (memories.length > 4000) return { error: "Souvenirs : 4000 caractères maximum." };
+  if (comment.length > 2000) return { error: "Commentaire : 2000 caractères maximum." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("appreciation").upsert(
+    {
+      module_id: moduleId,
+      student_id: studentId,
+      raw_memories: memories || null,
+      private_comment: comment || null,
+    },
+    { onConflict: "module_id,student_id" },
+  );
+  if (error) return { error: failure("enregistrer", { kept: true }) };
+  return { savedAt: frTime() };
 }
 
 /** Coche ou décoche « Reportée dans Hyperplanning » : mémorise le texte reporté pour repérer les modifications ensuite. */
@@ -89,84 +164,50 @@ export async function setReported(
   return {};
 }
 
-export interface TemplateResult extends AppreciationState {
-  text?: string;
-  sentences?: Sentences;
-  basis?: DraftBasis;
-}
-
-async function templateContext(moduleId: string, studentId: string) {
+/** Propose un brouillon. Ne l'enregistre pas et ne le publie jamais. */
+export async function proposeDraft(
+  moduleId: string,
+  studentId: string,
+  memories: string,
+  variant: number,
+): Promise<{ text: string }> {
   const supabase = await createClient();
-  const [{ appreciationMax }, basis, phrases, { data: rows }] = await Promise.all([
-    getSchoolRulesForModule(moduleId),
-    getAppreciationBasis(moduleId, studentId),
-    listPhrases(),
-    supabase.from("appreciation").select("student_id, text").eq("module_id", moduleId),
-  ]);
-  const input: TemplateInput = {
-    seed: studentId,
-    ownTags: basis.observations.map((o) => o.tag),
-    groupTags: (basis.group?.observations ?? []).map((o) => o.tag),
-    hasStrengthsComment: basis.comments.some((c) => c.strengths),
-    hasProgressComment: basis.comments.some((c) => c.progress),
-    max: appreciationMax,
-  };
-  const custom: CustomPhrases = {
-    strength: phrases.strength.map((p) => p.text),
-    axis: phrases.axis.map((p) => p.text),
-    encouragement: phrases.encouragement.map((p) => p.text),
-  };
+  const [{ appreciationMax }, basis, phrases, averages, { data: rows }, { data: student }] =
+    await Promise.all([
+      getSchoolRulesForModule(moduleId),
+      getAppreciationBasis(moduleId, studentId),
+      listPhrases(),
+      moduleStudentAverages(moduleId),
+      supabase.from("appreciation").select("student_id, text").eq("module_id", moduleId),
+      supabase.from("student").select("first_name").eq("id", studentId).maybeSingle(),
+    ]);
+  const lines = averages.find((a) => a.student.id === studentId)?.lines ?? [];
   // Les appréciations des autres : aucune formulation ne doit être reprise telle quelle.
   const others = (rows ?? []).filter((r) => r.student_id !== studentId).map((r) => r.text);
-  return { input, custom, others };
+  const text = buildDraft(
+    {
+      seed: studentId,
+      variant: Number.isInteger(variant) && variant >= 0 ? variant : 0,
+      ownTags: basis.observations.map((o) => o.tag),
+      groupTags: basis.groups.flatMap((g) => g.observations.map((o) => o.tag)),
+      hasOral: basis.observations.some((o) => o.oralTitle !== null),
+      memories: memories.slice(0, 4000),
+      firstName: student?.first_name ?? "",
+      criteria: basis.criteria,
+      notes: lines.map((l) => ({ title: l.title, value: toTwenty(l.value, l.max) })),
+      max: appreciationMax,
+    },
+    others,
+    {
+      strength: phrases.strength.map((p) => p.text),
+      axis: phrases.axis.map((p) => p.text),
+      encouragement: phrases.encouragement.map((p) => p.text),
+    },
+  );
+  return { text };
 }
 
-/** « Partir d'un gabarit » : trame en trois parties avec des trous à compléter. Ne l'enregistre pas. */
-export async function startFromTemplate(
-  moduleId: string,
-  studentId: string,
-): Promise<TemplateResult> {
-  const { input, custom, others } = await templateContext(moduleId, studentId);
-  const t = buildTemplate(input, others, custom);
-  return { text: t.text, sentences: t.sentences, basis: t.basis };
-}
-
-/** « Autre formulation » pour une partie : une phrase qu'aucune autre appréciation n'emploie. */
-export async function otherFormulation(
-  moduleId: string,
-  studentId: string,
-  part: Part,
-  current: string,
-): Promise<{ phrase?: string; fresh?: boolean; error?: string }> {
-  const { input, custom, others } = await templateContext(moduleId, studentId);
-  const pool = phrasePool(part, input, custom);
-  if (pool.length === 0) return { error: "Aucune autre formulation disponible." };
-  return otherPhrase(pool, current, others);
-}
-
-/**
- * Après un rechargement : retrouve dans le texte les phrases issues du gabarit (même trous
- * remplis), pour garder les boutons « Autre formulation ». `null` si aucune n'est reconnue.
- */
-export async function detectTemplateParts(
-  moduleId: string,
-  studentId: string,
-  text: string,
-): Promise<{ sentences: Partial<Sentences> | null }> {
-  if (!text.trim()) return { sentences: null };
-  const { input, custom } = await templateContext(moduleId, studentId);
-  const found: Partial<Sentences> = {};
-  for (const part of PARTS) {
-    const hit = phrasePool(part, input, custom).find((p) => {
-      const key = phraseKey(p);
-      return key.length >= 8 && text.includes(key);
-    });
-    if (hit) found[part] = hit;
-  }
-  return { sentences: Object.keys(found).length ? found : null };
-}
-
-/** Publie dans les espaces le texte actuel de chaque appréciation écrite et relue. */
+/** Publie dans les espaces le texte actuel de chaque appréciation validée. */
 export async function publishAppreciations(moduleId: string): Promise<AppreciationState> {
   const rows = await listPublicationRows(moduleId);
   if (!rows) return { error: "La publication arrive après la mise à jour de la base de données." };

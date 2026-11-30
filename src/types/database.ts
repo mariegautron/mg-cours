@@ -138,6 +138,11 @@ export type Database = {
           is_proposal: boolean
           published_text: string | null
           published_at: string | null
+          status: string | null
+          validated_at: string | null
+          modified_after_validation_at: string | null
+          raw_memories: string | null
+          private_comment: string | null
         }
         Insert: {
           created_at?: string
@@ -151,6 +156,11 @@ export type Database = {
           is_proposal?: boolean
           published_text?: string | null
           published_at?: string | null
+          status?: string | null
+          validated_at?: string | null
+          modified_after_validation_at?: string | null
+          raw_memories?: string | null
+          private_comment?: string | null
         }
         Update: {
           created_at?: string
@@ -164,6 +174,11 @@ export type Database = {
           is_proposal?: boolean
           published_text?: string | null
           published_at?: string | null
+          status?: string | null
+          validated_at?: string | null
+          modified_after_validation_at?: string | null
+          raw_memories?: string | null
+          private_comment?: string | null
         }
         Relationships: [
           {

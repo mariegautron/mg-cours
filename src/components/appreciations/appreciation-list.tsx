@@ -6,6 +6,7 @@ import { Copy } from "lucide-react";
 
 import { setReported } from "@/app/(app)/modules/[id]/appreciations/actions";
 import { Pill } from "@/components/dashboard/pill";
+import { REVIEW_LABELS, type ReviewStatus } from "@/lib/appreciations/review";
 import { Button } from "@/components/ui/button";
 import {
   appreciationStatus,
@@ -26,6 +27,9 @@ export interface ListRow {
   /** Texte au moment du report ; `null` = pas reportée. */
   reportedText: string | null;
   average: number | null;
+  review: ReviewStatus;
+  /** Texte modifié après sa validation (il reste validé). */
+  modifiedAfterValidation: boolean;
 }
 
 /** Liste alphabétique des appréciations : filtre, copie du texte seul, case « Reportée dans Hyperplanning ». */
@@ -128,6 +132,18 @@ export function AppreciationList({
                   >
                     {STATUS_LABELS[status]}
                   </Pill>
+                  {r.text.trim() ? (
+                    <Pill
+                      tone={
+                        r.review === "validated" ? "ok" : r.review === "rejected" ? "lock" : "warn"
+                      }
+                    >
+                      {REVIEW_LABELS[r.review]}
+                      {r.review === "validated" && r.modifiedAfterValidation
+                        ? " · modifiée après validation"
+                        : ""}
+                    </Pill>
+                  ) : null}
                   {modified ? <Pill tone="warn">Modifiée depuis le report</Pill> : null}
                   <span className="text-muted-foreground text-sm">
                     {r.text.trim() ? countText(r.text).chars : 0} caractères

@@ -1,112 +1,108 @@
-import { bonusLine } from "@/lib/assessments/score-scale";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AppreciationBasisPanel } from "@/components/appreciations/appreciation-basis";
+import { AppreciationWorkspace } from "@/components/appreciations/appreciation-workspace";
 import { sortRows } from "@/lib/appreciations/appreciation";
-import { notebookStudents } from "@/lib/notebook/notebook";
-import { listModuleGroups } from "@/lib/students/queries";
 import { getAppreciationBasis } from "@/lib/appreciations/basis-queries";
-import { AppreciationEditor } from "@/components/appreciations/appreciation-editor";
 import { listAppreciations } from "@/lib/appreciations/queries";
+import { isReviewStatus, reviewStatus, type ReviewStatus } from "@/lib/appreciations/review";
 import { moduleStudentAverages } from "@/lib/assessments/queries";
+import { bonusLine } from "@/lib/assessments/score-scale";
 import { getModule } from "@/lib/modules/queries";
+import { notebookStudents } from "@/lib/notebook/notebook";
+import { getModuleProject } from "@/lib/projects/queries";
 import { getSchoolRulesForModule } from "@/lib/settings/rules-queries";
-import { getStudent } from "@/lib/students/queries";
+import { getStudent, listModuleGroups } from "@/lib/students/queries";
 
 export const metadata: Metadata = { title: "Appréciation" };
 
-const fmt = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
-
-/**
- * Appréciation d'une personne (maquette « AppFiche ») : à gauche ce qui sert de base (notes du
- * module, commentaires de correction, observations privées), à droite la saisie.
- */
+/** Appréciation d'une personne, sur un écran : ce que Marie sait à gauche, son texte à droite. */
 export default async function AppreciationPage({
   params,
+  searchParams,
 }: PageProps<"/modules/[id]/appreciations/[studentId]">) {
   const { id, studentId } = await params;
-  const [mod, student, appreciations, averages, rules, basis] = await Promise.all([
+  const { filtre } = await searchParams;
+  const filter: ReviewStatus | "all" = isReviewStatus(filtre) ? filtre : "all";
+  const [mod, student, appreciations, averages, rules, basis, groups, project] = await Promise.all([
     getModule(id),
     getStudent(studentId),
     listAppreciations(id),
     moduleStudentAverages(id),
     getSchoolRulesForModule(id),
     getAppreciationBasis(id, studentId),
+    listModuleGroups(id),
+    getModuleProject(id),
   ]);
   if (!mod || !student) notFound();
 
   const found = averages.find((a) => a.student.id === studentId);
-  const average = found?.average.average ?? null;
-  const bonusText = bonusLine(found?.bonusEffect ?? null);
   const ordered = sortRows(
-    notebookStudents(await listModuleGroups(id)).map((s) => ({
+    notebookStudents(groups).map((s) => ({
       id: s.id,
       firstName: s.first_name,
       lastName: s.last_name,
+      status: reviewStatus(appreciations.rows.get(s.id)),
     })),
   );
   const at = ordered.findIndex((s) => s.id === studentId);
-  const neighbour = (d: number) => {
-    const o = ordered[at + d];
-    return at >= 0 && o
-      ? { href: `/modules/${id}/appreciations/${o.id}`, name: `${o.firstName} ${o.lastName}` }
-      : null;
+  const base = `/modules/${id}/appreciations`;
+  const hrefFor = (sid: string, f: ReviewStatus | "all" = filter) =>
+    `${base}/${sid}${f === "all" ? "" : `?filtre=${f}`}`;
+  const matches = (f: ReviewStatus | "all") => (s: (typeof ordered)[number]) =>
+    f === "all" || s.status === f;
+  const link = (s: (typeof ordered)[number] | undefined) =>
+    s ? { href: hrefFor(s.id), name: `${s.firstName} ${s.lastName}` } : null;
+  // Filtre : la personne affichée si elle en fait partie, sinon la première du filtre.
+  const filterHref = (f: ReviewStatus | "all") => {
+    const list = ordered.filter(matches(f));
+    return hrefFor((list.find((s) => s.id === studentId) ?? list[0])?.id ?? studentId, f);
   };
-  const name = `${student.first_name} ${student.last_name}`;
-  const initials = `${student.first_name.charAt(0)}${student.last_name.charAt(0)}`.toUpperCase();
+  const row = appreciations.rows.get(studentId);
 
   return (
-    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <section
-        aria-labelledby="ds"
-        className="bg-card min-w-0 flex-[2_1_0] space-y-2 rounded-xl border p-5"
-      >
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden
-            className="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-full text-lg font-bold"
-          >
-            {initials}
-          </span>
-          <div>
-            <h2 id="ds" className="text-sm font-semibold">
-              {name}
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              {average !== null ? `Note du module ${fmt(average)} sur 20` : "Pas encore de note"}
-              {bonusText && found?.bonusEffect && found.bonusEffect >= 0.005
-                ? ` · ${bonusText}`
-                : ""}
-            </p>
-          </div>
-        </div>
-        <h3 className="pt-2 text-sm font-semibold">D’après</h3>
+    <AppreciationWorkspace
+      position={at + 1}
+      total={ordered.length}
+      validated={ordered.filter((s) => s.status === "validated").length}
+      filter={filter}
+      filterHrefs={{
+        all: filterHref("all"),
+        to_review: filterHref("to_review"),
+        validated: filterHref("validated"),
+        rejected: filterHref("rejected"),
+      }}
+      prev={link(ordered.slice(0, Math.max(0, at)).filter(matches(filter)).at(-1))}
+      next={link(ordered.slice(at + 1).find(matches(filter)))}
+      basis={
         <AppreciationBasisPanel
           excluded={found?.excluded ?? []}
           lines={found?.lines ?? []}
-          average={average}
-          comments={basis.comments}
-          observations={basis.observations}
-          group={basis.group}
+          average={found?.average.average ?? null}
+          bonusText={
+            found?.bonusEffect && found.bonusEffect >= 0.005 ? bonusLine(found.bonusEffect) : null
+          }
+          basis={basis}
         />
-        <p className="text-muted-foreground text-xs">
-          Tes observations restent privées : à toi de décider ce que tu en fais.
-        </p>
-      </section>
-      <div className="order-first min-w-0 flex-[3_1_0] lg:order-none">
-        <AppreciationEditor
-          moduleId={id}
-          studentId={studentId}
-          firstName={student.first_name}
-          lastName={student.last_name}
-          initial={appreciations.byStudent.get(studentId) ?? ""}
-          max={rules.appreciationMax}
-          backHref={`/modules/${id}/appreciations`}
-          prev={neighbour(-1)}
-          next={neighbour(1)}
-        />
-      </div>
-    </div>
+      }
+      editor={{
+        moduleId: id,
+        studentId,
+        firstName: student.first_name,
+        lastName: student.last_name,
+        initial: row?.text ?? "",
+        initialStatus: reviewStatus(row),
+        initialModifiedAt: row?.modified_after_validation_at ?? null,
+        initialMemories: row?.raw_memories ?? "",
+        initialComment: row?.private_comment ?? "",
+        otherTexts: [...appreciations.byStudent]
+          .filter(([sid]) => sid !== studentId)
+          .map(([, text]) => text),
+        isSimulation: !!project?.client_context_md?.trim(),
+        max: rules.appreciationMax,
+        backHref: base,
+      }}
+    />
   );
 }

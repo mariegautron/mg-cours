@@ -4,56 +4,44 @@ import { listModuleAssessments } from "@/lib/assessments/queries";
 import { leftStudentIds } from "@/lib/students/enrollment";
 import { createClient } from "@/lib/supabase/server";
 
+export interface AppreciationRow {
+  student_id: string;
+  text: string;
+  /** Texte au moment du report dans Hyperplanning (`null` = jamais reporté). */
+  reported_text: string | null;
+  published_text: string | null;
+  status: string | null;
+  modified_after_validation_at: string | null;
+  raw_memories: string | null;
+  private_comment: string | null;
+}
+
 export interface AppreciationsData {
-  /** La table existe : sinon la page dit que la fonction arrive après la mise à jour de la base. */
-  available: boolean;
+  rows: Map<string, AppreciationRow>;
   byStudent: Map<string, string>;
   /** Texte au moment du report dans Hyperplanning (absent = jamais reporté). */
   reported: Map<string, string>;
-  /** Brouillons proposés, pas encore relus. */
-  proposals: Set<string>;
 }
 
-/** Appréciations d'un module. Protégé : table absente ou erreur → `available: false`. */
+/** Appréciations d'un module. */
 export async function listAppreciations(moduleId: string): Promise<AppreciationsData> {
-  const empty = {
-    available: false,
-    byStudent: new Map(),
-    reported: new Map(),
-    proposals: new Set<string>(),
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("appreciation")
+    .select(
+      "student_id, text, reported_text, published_text, status, modified_after_validation_at, raw_memories, private_comment",
+    )
+    .eq("module_id", moduleId);
+  if (error) throw error;
+  return {
+    rows: new Map(data.map((r) => [r.student_id, r])),
+    byStudent: new Map(data.map((r) => [r.student_id, r.text])),
+    reported: new Map(
+      data.flatMap((r) =>
+        r.reported_text !== null ? [[r.student_id, r.reported_text] as const] : [],
+      ),
+    ),
   };
-  try {
-    const supabase = await createClient();
-    const full = await supabase
-      .from("appreciation")
-      .select("student_id, text, reported_text, is_proposal")
-      .eq("module_id", moduleId);
-    if (!full.error && full.data) {
-      return {
-        available: true,
-        byStudent: new Map(full.data.map((r) => [r.student_id, r.text])),
-        reported: new Map(
-          full.data.flatMap((r) =>
-            r.reported_text !== null ? [[r.student_id, r.reported_text] as const] : [],
-          ),
-        ),
-        proposals: new Set(full.data.filter((r) => r.is_proposal).map((r) => r.student_id)),
-      };
-    }
-    // Base pas encore migrée : on lit au moins les textes.
-    const { data, error } = await supabase
-      .from("appreciation")
-      .select("student_id, text")
-      .eq("module_id", moduleId);
-    if (error || !data) return empty;
-    return {
-      ...empty,
-      available: true,
-      byStudent: new Map(data.map((r) => [r.student_id, r.text])),
-    };
-  } catch {
-    return empty;
-  }
 }
 
 export interface AppreciationProgress {

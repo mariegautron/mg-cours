@@ -27,7 +27,7 @@ export default async function CommentsPage({ searchParams }: PageProps<"/assessm
   const category = typeof sp.category === "string" ? sp.category : "";
   const tag = typeof sp.tag === "string" ? sp.tag : "";
   // Une seule page « Phrases » (doublon D8) : correction (banque insérable pendant la correction)
-  // ou appréciation (formulations du gabarit, insérables dans l'appréciation).
+  // ou appréciation (formulations des brouillons d'appréciation).
   const appreciation = sp.type === "appreciation";
   // Retour vers l'appréciation d'une personne (jamais une adresse libre).
   const retour =
@@ -74,8 +74,8 @@ export default async function CommentsPage({ searchParams }: PageProps<"/assessm
         <div>
           <h1>Phrases de commentaire</h1>
           <p className="text-muted-foreground">
-            Tes formulations d’appréciation, par partie : elles passent avant celles de l’appli et
-            s’insèrent dans l’appréciation.
+            Tes formulations d’appréciation, par partie : elles passent avant celles de l’appli dans
+            les brouillons proposés.
           </p>
         </div>
         {tabs}
@@ -85,8 +85,9 @@ export default async function CommentsPage({ searchParams }: PageProps<"/assessm
             Les formulations de l’appli (en lecture), par partie
           </summary>
           <p className="text-muted-foreground mt-1 text-xs">
-            Les tiennes passent avant. L’appli varie aussi le début de phrase (« Pendant les
-            séances, », « Pour aller plus loin, »…).
+            Les tiennes passent avant. « … » est remplacé par le critère ou l’évaluation de la
+            personne. La partie « Encouragement » sert pour la deuxième phrase du brouillon quand tu
+            n’as pas écrit de souvenirs.
           </p>
           {PARTS.map((part) => (
             <div key={part} className="mt-2">

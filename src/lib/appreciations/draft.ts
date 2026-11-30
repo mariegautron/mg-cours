@@ -1,15 +1,23 @@
 /**
- * Gabarit d'appréciation (aucun service externe, rien ne sort de l'appli) : trame en trois parties,
- * au « tu » — un point fort, un axe de progrès, un encouragement — avec des trous
- * « [à compléter : …] » que Marie remplit. Fonctions pures.
+ * Brouillon d'appréciation (aucun service externe, rien ne sort de l'appli) : deux ou trois phrases
+ * au « tu » — un comportement, un point fort, un axe de progrès. Fonctions pures.
  *
- * Les formulations sont composées (ouverture × corps) pour offrir assez de variantes : on choisit,
- * pour chaque partie, une phrase qu'aucune autre appréciation du module n'emploie déjà. Les
- * formulations de Marie passent avant celles de l'appli. Le texte brut des observations n'entre
- * jamais dans le gabarit : seules les étiquettes servent à choisir le thème.
+ * Le texte des observations n'entre jamais dans le brouillon : leurs étiquettes servent seulement à
+ * choisir un thème. Seuls les souvenirs que Marie écrit pour ce brouillon sont repris.
  */
 import type { ObservationTag } from "@/lib/notebook/notebook";
-import { HOLE_PATTERN } from "./appreciation";
+
+import { hasHole } from "./appreciation";
+import {
+  AXIS_CRITERION,
+  AXIS_DIFFICULTY,
+  AXIS_VOICE,
+  BEHAVIOUR,
+  ENCOURAGEMENT,
+  STRENGTH_ASSESSMENT,
+  STRENGTH_CRITERION,
+  type BehaviourTheme,
+} from "./phrases";
 
 export type Part = "strength" | "axis" | "encouragement";
 
@@ -21,156 +29,33 @@ export const PART_LABELS: Record<Part, string> = {
   encouragement: "Encouragement",
 };
 
-export type DraftBasis = "personal" | "group" | "corrections" | "none";
-
-export const BASIS_LABELS: Record<DraftBasis, string> = {
-  personal: "Gabarit basé sur tes observations.",
-  group: "Gabarit basé sur les infos du groupe : rien de précis sur cette personne.",
-  corrections: "Gabarit basé sur tes commentaires de correction : aucune observation.",
-  none: "Gabarit générique : aucune info sur cette personne.",
-};
-
-export interface TemplateInput {
-  /** Fait varier de façon stable le point de départ dans les formulations. */
-  seed: string;
-  /** Étiquettes des observations de la personne (l'absence ou le retard relève d'Edusign : ignoré). */
-  ownTags: ObservationTag[];
-  /** Étiquettes des observations faites sur son groupe. */
-  groupTags: ObservationTag[];
-  hasStrengthsComment: boolean;
-  hasProgressComment: boolean;
-  /** Longueur maximale de l'école. */
-  max: number;
-}
-
-export type Sentences = Record<Part, string>;
-
-export interface Template {
-  text: string;
-  sentences: Sentences;
-  basis: DraftBasis;
-}
-
 /** Formulations de Marie, par partie : elles passent avant celles de l'appli. */
 export type CustomPhrases = Partial<Record<Part, string[]>>;
 
-const compose = (openers: string[], cores: string[], join: (o: string, c: string) => string) =>
-  openers.flatMap((o) => cores.map((c) => join(o, c)));
+export interface DraftCriterion {
+  label: string;
+  points: number;
+  max: number;
+}
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const HOLE_EXAMPLE = "[à compléter : un exemple précis]";
-
-const STRENGTH_OPENERS = [
-  "",
-  "Dans ce module,",
-  "Pendant les séances,",
-  "Tout au long du module,",
-  "En cours,",
-  "Sur ces séances,",
-  "Cette fois,",
-  "Au fil des cours,",
-];
-
-const strength = (cores: string[]) =>
-  compose(
-    STRENGTH_OPENERS,
-    cores,
-    (o, c) => `${o ? `${o} ` : ""}${o ? c : cap(c)} : ${HOLE_EXAMPLE}.`,
-  );
-
-const STRENGTH: Record<
-  "participation" | "question" | "group" | "corrections" | "generic",
-  string[]
-> = {
-  participation: strength([
-    "tu participes avec régularité et tes interventions font avancer le groupe",
-    "tu prends la parole avec spontanéité et tu nourris les échanges",
-    "tu t’impliques à l’oral et cela se remarque",
-    "ta participation active est un vrai atout pour la classe",
-    "tu apportes des idées utiles dans les discussions",
-  ]),
-  question: strength([
-    "tes questions pertinentes font avancer le groupe",
-    "tu cherches à comprendre en profondeur et cela se voit dans tes questions",
-    "ta curiosité est un moteur pour toi comme pour les autres",
-    "tu sais poser la bonne question au bon moment",
-    "tes questions montrent que tu réfléchis vraiment",
-  ]),
-  group: strength([
-    "tu as trouvé ta place dans ton groupe et contribué à une bonne dynamique",
-    "tu as travaillé dans un esprit d’équipe qui a servi le projet",
-    "tu as montré un vrai sens de la collaboration",
-    "tu t’impliques avec sérieux dans le travail collectif",
-    "tu as su travailler avec les autres de façon constructive",
-  ]),
-  corrections: strength([
-    "ton travail est sérieux et ses points forts sont bien visibles",
-    "tes rendus montrent de vraies compétences",
-    "tu as livré un travail soigné et réfléchi",
-    "tes productions témoignent d’un investissement réel",
-    "tu as fourni un travail solide qui te fait honneur",
-  ]),
-  generic: strength([
-    "tu t’impliques avec sérieux",
-    "ton attitude a été positive et agréable",
-    "tu as suivi les cours avec application",
-    "tu as fait preuve de motivation",
-    "ton comportement en classe a été respectueux et constructif",
-  ]),
-};
-
-const AXIS_OPENERS = [
-  "Pour progresser,",
-  "Un axe de progrès :",
-  "Pour aller plus loin,",
-  "Ton prochain pas :",
-  "Pour la suite,",
-  "Mon conseil :",
-  "Pour consolider,",
-  "Pour franchir une étape,",
-];
-
-const axis = (cores: string[]) => compose(AXIS_OPENERS, cores, (o, c) => `${o} ${c}.`);
-
-const AXIS: Record<"difficulty" | "voice" | "progress" | "generic", string[]> = {
-  difficulty: axis([
-    "demande de l’aide dès qu’un point te bloque, par exemple [à compléter : le point en question]",
-    "ne laisse pas une difficulté s’installer, parle-m’en vite ([à compléter : sur quel sujet])",
-    "reprends les notions qui te résistent, en commençant par [à compléter : la première à revoir]",
-    "pose tes questions dès qu’une difficulté apparaît, notamment sur [à compléter : un point concret]",
-  ]),
-  voice: axis([
-    "ose prendre la parole plus souvent, par exemple [à compléter : dans quelle situation]",
-    "lance-toi pour partager tes idées, en commençant par [à compléter : un moment précis]",
-    "gagne en confiance à l’oral en intervenant sur [à compléter : un sujet que tu maîtrises]",
-    "n’hésite pas à proposer tes idées au groupe ([à compléter : lesquelles])",
-  ]),
-  progress: axis([
-    "reprends les remarques de tes corrections, en particulier [à compléter : la remarque à travailler]",
-    "appuie-toi sur les retours reçus pour [à compléter : un axe concret]",
-    "travaille les points relevés à la correction, d’abord [à compléter : un point précis]",
-    "applique les conseils de tes corrections sur [à compléter : un point concret]",
-  ]),
-  generic: axis([
-    "prépare davantage tes interventions et tes rendus ([à compléter : un axe concret])",
-    "gagne en régularité, par exemple en [à compléter : une habitude à prendre]",
-    "prends plus d’initiatives sur [à compléter : un sujet concret]",
-    "approfondis par toi-même les sujets abordés, comme [à compléter : un sujet]",
-  ]),
-};
-
-const ENCOURAGEMENT = [
-  "Continue ainsi, tu as de belles ressources.",
-  "Je suis confiante pour la suite.",
-  "Le chemin parcouru te fait honneur, poursuis.",
-  "Garde cette énergie, elle te mènera loin.",
-  "Tu as tout ce qu’il faut pour réussir.",
-  "Bonne continuation, je crois en toi.",
-  "Poursuis sur cette voie, elle te réussit.",
-  "Courage, tu es sur la bonne route.",
-  "Bravo pour ton investissement, continue.",
-  "Je suis curieuse de voir la suite de ton parcours.",
-];
+export interface DraftInput {
+  /** Fait varier de façon stable le point de départ dans les formulations. */
+  seed: string;
+  /** 0 pour la première proposition, puis 1, 2… pour « Une autre proposition ». */
+  variant: number;
+  ownTags: readonly ObservationTag[];
+  groupTags: readonly ObservationTag[];
+  /** Une observation a été saisie pendant l'oral. */
+  hasOral: boolean;
+  /** « Tes souvenirs en vrac ». */
+  memories: string;
+  firstName: string;
+  criteria: readonly DraftCriterion[];
+  /** Notes sur 20 par évaluation. */
+  notes: readonly { title: string; value: number }[];
+  /** Longueur maximale de l'école. */
+  max: number;
+}
 
 function hash(s: string): number {
   let h = 5381;
@@ -178,158 +63,148 @@ function hash(s: string): number {
   return h;
 }
 
-/** Début de la phrase avant son premier trou : sert à repérer une formulation déjà employée. */
-export function phraseKey(phrase: string): string {
-  const cut = phrase.search(HOLE_PATTERN);
-  return (cut === -1 ? phrase : phrase.slice(0, cut)).trim();
-}
-
-const normalizeSpaces = (s: string) => s.replace(/\s+/g, " ");
-
-function isUsed(phrase: string, others: readonly string[]): boolean {
-  const key = normalizeSpaces(phraseKey(phrase));
-  return key.length >= 8 && others.some((t) => normalizeSpaces(t).includes(key));
-}
-
-/** Thèmes choisis d'après les étiquettes (jamais le texte des observations). */
-function themes(input: TemplateInput) {
-  const own = input.ownTags.filter((t) => t !== "absent_late");
-  const group = input.groupTags.filter((t) => t !== "absent_late");
-  const basis: DraftBasis =
-    own.length > 0
-      ? "personal"
-      : group.length > 0
-        ? "group"
-        : input.hasStrengthsComment || input.hasProgressComment
-          ? "corrections"
-          : "none";
-  const tags = basis === "personal" ? own : basis === "group" ? group : [];
-  const n = (t: ObservationTag) => tags.filter((x) => x === t).length;
-  const participation = n("participation");
-  const question = n("relevant_question");
-  const strengthTheme: keyof typeof STRENGTH =
-    basis === "group"
-      ? "group"
-      : participation === 0 && question === 0
-        ? input.hasStrengthsComment
-          ? "corrections"
-          : "generic"
-        : question > participation
-          ? "question"
-          : "participation";
-  const axisTheme: keyof typeof AXIS =
-    n("difficulty") > 0
-      ? "difficulty"
-      : participation === 0 && (basis === "personal" || basis === "group")
-        ? "voice"
-        : input.hasProgressComment
-          ? "progress"
-          : "generic";
-  return { basis, strengthTheme, axisTheme };
-}
-
-/**
- * Formulations de l'appli, par partie, telles qu'en tête de phrase (sans les variantes
- * d'ouverture) : montrées en lecture dans Réglages, sous celles de Marie.
- */
-export function appPhrasesPreview(): Record<Part, string[]> {
-  const bare = (list: string[], opener: string) =>
-    list.filter((p) =>
-      opener ? p.startsWith(opener) : !STRENGTH_OPENERS.some((o) => o && p.startsWith(o)),
-    );
-  return {
-    strength: [...new Set(Object.values(STRENGTH).flatMap((l) => bare(l, "")))],
-    axis: [...new Set(Object.values(AXIS).flatMap((l) => bare(l, AXIS_OPENERS[0])))],
-    encouragement: [...ENCOURAGEMENT],
-  };
-}
-
-/** Toutes les formulations d'une partie pour cette personne : celles de Marie d'abord, puis celles de l'appli. */
-export function phrasePool(part: Part, input: TemplateInput, custom: CustomPhrases = {}): string[] {
-  const t = themes(input);
-  const app =
-    part === "strength"
-      ? STRENGTH[t.strengthTheme]
-      : part === "axis"
-        ? AXIS[t.axisTheme]
-        : ENCOURAGEMENT;
-  const start = hash(`${input.seed}:${part}`) % app.length;
-  const rotated = [...app.slice(start), ...app.slice(0, start)];
-  return [...(custom[part] ?? []), ...rotated];
-}
-
-/** Première formulation du pool qu'aucune autre appréciation n'emploie ; à défaut, la première. */
-export function choosePhrase(pool: readonly string[], others: readonly string[]): string {
-  return pool.find((p) => !isUsed(p, others)) ?? pool[0];
-}
-
-/** « Autre formulation » : la suivante du pool après `current`, en évitant celles déjà employées. */
-export function otherPhrase(
+/** Première formulation du pool (à partir du point de départ) qu'aucune autre appréciation n'emploie. */
+export function choosePhrase(
   pool: readonly string[],
-  current: string,
+  start: number,
   others: readonly string[],
-): { phrase: string; fresh: boolean } {
-  const at = pool.findIndex((p) => phraseKey(p) === phraseKey(current));
-  for (let i = 1; i <= pool.length; i++) {
-    const p = pool[(at + i) % pool.length];
-    if (phraseKey(p) !== phraseKey(current) && !isUsed(p, others))
-      return { phrase: p, fresh: true };
-  }
-  const p = pool[(at + 1) % pool.length];
-  return { phrase: p, fresh: false };
+): string {
+  const rotated = pool.map((_, i) => pool[(start + i) % pool.length]);
+  return rotated.find((p) => !others.some((t) => t.includes(p))) ?? rotated[0];
 }
+
+const IRREGULAR: Record<string, string> = {
+  a: "as",
+  est: "es",
+  va: "vas",
+  sait: "sais",
+  fait: "fais",
+  dit: "dis",
+  prend: "prends",
+  comprend: "comprends",
+  apprend: "apprends",
+  répond: "réponds",
+  tient: "tiens",
+  vient: "viens",
+  reste: "restes",
+  peut: "peux",
+  veut: "veux",
+  doit: "dois",
+  met: "mets",
+  suit: "suis",
+  écrit: "écris",
+  réussit: "réussis",
+  avait: "avais",
+  était: "étais",
+};
 
 /**
- * Où se trouve chaque partie du gabarit dans le texte, même après que Marie a rempli les trous :
- * on cherche le début de la phrase (jusqu'au premier trou) ; une partie s'arrête là où commence
- * la suivante. Renvoie `null` pour une partie introuvable.
+ * Première phrase des souvenirs, nettoyée, et mise au « tu » quand c'est simple : sujet au début
+ * (il, elle, iel ou le prénom) suivi d'un verbe connu. Sinon la phrase est gardée telle quelle.
  */
-export function locateParts(
-  text: string,
-  sentences: Partial<Record<Part, string>>,
-): Record<Part, { start: number; end: number } | null> {
-  const starts = PARTS.map((p) => {
-    const s = sentences[p];
-    if (!s) return -1;
-    const key = phraseKey(s);
-    return key.length >= 8 ? text.indexOf(key) : -1;
-  });
-  const out = {} as Record<Part, { start: number; end: number } | null>;
-  PARTS.forEach((p, i) => {
-    const start = starts[i];
-    if (start === -1) {
-      out[p] = null;
-      return;
+export function memorySentence(memories: string, firstName: string): string | null {
+  const first = memories
+    .replace(/^[\s\-–•*]+/, "")
+    .split(/\n|(?<=[.!?])\s/)[0]
+    ?.replace(/\s+/g, " ")
+    .trim();
+  if (!first) return null;
+  const name = firstName.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const subject = new RegExp(
+    `^(?:il|elle|iel${name ? `|${name}` : ""})\\s+(ne\\s+|n['’]|se\\s+|s['’])?(\\p{L}+)(?=[\\s.,;!?]|$)`,
+    "iu",
+  );
+  const found = first.match(subject);
+  let out = first;
+  if (found) {
+    const verb = found[2].toLowerCase();
+    const second = IRREGULAR[verb] ?? (verb.endsWith("e") ? `${verb}s` : null);
+    if (second) {
+      const before = (found[1] ?? "")
+        .toLowerCase()
+        .replace(/^se\b/, "te")
+        .replace(/^s(?=['’])/, "t");
+      const rest = first
+        .slice(found[0].length)
+        .replace(/(?<!\p{L})son(?!\p{L})/gu, "ton")
+        .replace(/(?<!\p{L})sa(?!\p{L})/gu, "ta")
+        .replace(/(?<!\p{L})ses(?!\p{L})/gu, "tes");
+      out = `Tu ${before}${second}${rest}`;
     }
-    const nexts = starts.filter((x) => x > start);
-    const end = nexts.length ? Math.min(...nexts) : text.length;
-    out[p] = { start, end };
-  });
-  return out;
+  }
+  out = out.charAt(0).toUpperCase() + out.slice(1);
+  return /[.!?]$/.test(out) ? out : `${out}.`;
 }
 
-/** Gabarit complet pour une personne, dans la limite de l'école (la conclusion saute en dernier recours). */
-export function buildTemplate(
-  input: TemplateInput,
+/** Comportement mis en avant, d'après les étiquettes (celles de la personne avant celles du groupe). */
+export function behaviourTheme(
+  input: Pick<DraftInput, "ownTags" | "groupTags" | "hasOral">,
+): BehaviourTheme {
+  const count = (tag: ObservationTag) => input.ownTags.filter((t) => t === tag).length;
+  const participation = count("participation");
+  const question = count("relevant_question");
+  if (participation || question) return question > participation ? "question" : "participation";
+  if (count("difficulty")) return "difficulty";
+  if (input.hasOral) return "oral";
+  return input.groupTags.some((t) => t !== "absent_late") ? "group" : "generic";
+}
+
+/** Brouillon en 2 ou 3 phrases, dans la limite de l'école. */
+export function buildDraft(
+  input: DraftInput,
   others: readonly string[],
   custom: CustomPhrases = {},
-): Template {
-  const { basis } = themes(input);
-  const pick = (part: Part) => choosePhrase(phrasePool(part, input, custom), others);
-  const sentences: Sentences = {
-    strength: pick("strength"),
-    axis: pick("axis"),
-    encouragement: pick("encouragement"),
+): string {
+  const start = hash(input.seed) + input.variant;
+  const usable = (part: Part) => (custom[part] ?? []).filter((p) => !hasHole(p));
+  const pick = (pool: readonly string[], x = "") =>
+    choosePhrase(
+      pool.map((p) => p.replace("{x}", () => x)),
+      start,
+      others,
+    );
+  // Les formulations de Marie d'abord, puis celles de l'appli.
+  const pickOwn = (part: Part, pool: readonly string[]) => {
+    const mine = usable(part);
+    const free = mine.filter((p) => !others.some((t) => t.includes(p)));
+    return input.variant < free.length ? free[input.variant] : pick(pool);
   };
-  let text = PARTS.map((p) => sentences[p]).join(" ");
-  if (text.length > input.max) text = `${sentences.strength} ${sentences.axis}`;
-  if (text.length > input.max) {
-    // Dernier recours : les formulations les plus courtes de chaque partie.
-    const shortest = (part: Part) =>
-      [...phrasePool(part, input, custom)].sort((a, b) => a.length - b.length)[0];
-    sentences.strength = shortest("strength");
-    sentences.axis = shortest("axis");
-    text = `${sentences.strength} ${sentences.axis}`;
-  }
-  return { text, sentences, basis };
+
+  const ranked = input.criteria
+    .filter((c) => c.max > 0)
+    .sort((a, b) => b.points / b.max - a.points / a.max);
+  const best = ranked[0];
+  const weakest = ranked[ranked.length - 1];
+  const bestNote = [...input.notes].sort((a, b) => b.value - a.value)[0];
+
+  const behaviour = pickOwn("strength", BEHAVIOUR[behaviourTheme(input)]);
+  const strength =
+    memorySentence(input.memories, input.firstName) ??
+    // Un critère réussi à moins de la moitié n'est pas un point fort.
+    (best && best.points / best.max >= 0.5
+      ? pick(STRENGTH_CRITERION, best.label)
+      : bestNote && bestNote.value >= 10
+        ? pick(STRENGTH_ASSESSMENT, bestNote.title)
+        : pickOwn("encouragement", ENCOURAGEMENT));
+  const axis =
+    weakest && weakest !== best && weakest.points < weakest.max
+      ? pick(AXIS_CRITERION, weakest.label)
+      : input.ownTags.includes("difficulty")
+        ? pick(AXIS_DIFFICULTY)
+        : pickOwn("axis", AXIS_VOICE);
+
+  // Trop long : le plus précis reste (point fort et axe), la phrase générale saute en premier.
+  const versions = [[behaviour, strength, axis], [strength, axis], [strength]];
+  const fitting = versions.find((v) => v.join(" ").length <= input.max);
+  return (fitting ?? [strength, axis]).join(" ");
+}
+
+/** Formulations de l'appli, montrées en lecture sous celles de Marie. */
+export function appPhrasesPreview(): Record<Part, string[]> {
+  const shown = (list: readonly string[]) => list.map((p) => p.replace("{x}", "…"));
+  return {
+    strength: Object.values(BEHAVIOUR).flat(),
+    axis: shown([...AXIS_CRITERION, ...AXIS_DIFFICULTY, ...AXIS_VOICE]),
+    encouragement: shown([...STRENGTH_CRITERION, ...STRENGTH_ASSESSMENT, ...ENCOURAGEMENT]),
+  };
 }

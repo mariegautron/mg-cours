@@ -8,6 +8,7 @@ import { AppreciationList } from "@/components/appreciations/appreciation-list";
 import { AppreciationExport } from "@/components/appreciations/appreciation-export";
 import { AppreciationPublication } from "@/components/appreciations/appreciation-publication";
 import { publicationSummary } from "@/lib/appreciations/publication";
+import { reviewStatus } from "@/lib/appreciations/review";
 import { listPublicationRows } from "@/lib/appreciations/publication-queries";
 import { appreciationStatus, hasHole, sortRows } from "@/lib/appreciations/appreciation";
 import { moduleStudentAverages } from "@/lib/assessments/queries";
@@ -54,6 +55,11 @@ export default async function AppreciationsPage({
   const tooLong = rows.filter(
     (r) => appreciationStatus(r.text, rules.appreciationMax) === "too_long",
   ).length;
+  const notValidated = sortRows(
+    students
+      .filter((s) => reviewStatus(appreciations.rows.get(s.id)) !== "validated")
+      .map((s) => ({ id: s.id, firstName: s.first_name, lastName: s.last_name })),
+  ).map((s) => ({ id: s.id, name: `${s.firstName} ${s.lastName}` }));
   const written = rows.filter((r) => r.text.trim() !== "").length;
   // « Observations » de la classe, par personne et par groupe : ici, où elles servent à écrire.
   const { overview, groupRows } = await loadClassOverview(id);
@@ -64,16 +70,13 @@ export default async function AppreciationsPage({
         <h1>Appréciations</h1>
         <p className="text-muted-foreground">
           Une appréciation par étudiant·e, écrite par toi, à coller dans Hyperplanning. {written}{" "}
-          écrite{written > 1 ? "s" : ""} sur {students.length}.
+          écrite{written > 1 ? "s" : ""} sur {students.length},{" "}
+          {students.length - notValidated.length} validée
+          {students.length - notValidated.length > 1 ? "s" : ""}.
         </p>
       </div>
 
-      {!appreciations.available ? (
-        <p role="status" className="bg-muted rounded-lg border border-dashed p-4 text-sm">
-          Les appréciations seront disponibles après la mise à jour de la base de données. Rien
-          n’est perdu : reviens ici ensuite.
-        </p>
-      ) : students.length === 0 ? (
+      {students.length === 0 ? (
         <EmptyState
           title="Personne dans ce module"
           description="Ajoute des étudiant·es aux groupes du module pour écrire leurs appréciations."
@@ -89,6 +92,7 @@ export default async function AppreciationsPage({
               <AppreciationPublication
                 moduleId={id}
                 published={publication.published}
+                notValidated={notValidated}
                 pendingNames={publication.pending
                   .flatMap((sid) => nameOf.get(sid) ?? [])
                   .sort((a, b) => a.localeCompare(b, "fr"))}
@@ -114,6 +118,9 @@ export default async function AppreciationsPage({
                     text: appreciations.byStudent.get(s.id) ?? "",
                     reportedText: appreciations.reported.get(s.id) ?? null,
                     average: averageOf.get(s.id) ?? null,
+                    review: reviewStatus(appreciations.rows.get(s.id)),
+                    modifiedAfterValidation: !!appreciations.rows.get(s.id)
+                      ?.modified_after_validation_at,
                   })),
                 )}
               />
@@ -158,7 +165,12 @@ export default async function AppreciationsPage({
                 <h2 id="ex" className="text-sm font-semibold">
                   Reporter dans Hyperplanning
                 </h2>
-                <AppreciationExport moduleId={id} rows={rows} tooLong={tooLong} />
+                <AppreciationExport
+                  moduleId={id}
+                  rows={rows}
+                  tooLong={tooLong}
+                  notValidated={notValidated}
+                />
               </section>
               <BackLink href={`/modules/${id}/groups`}>← Étudiant·es et groupes</BackLink>
             </div>

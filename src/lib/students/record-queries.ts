@@ -76,7 +76,7 @@ export async function listStudentAppreciations(
     return {
       available: true,
       items: (data as unknown as { text: string; module: { id: string; name: string } | null }[])
-        .filter((r) => r.module)
+        .filter((r) => r.module && r.text.trim())
         .map((r) => ({ moduleId: r.module!.id, moduleName: r.module!.name, text: r.text })),
     };
   } catch {

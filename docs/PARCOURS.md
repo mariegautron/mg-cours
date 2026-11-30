@@ -52,6 +52,15 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
   appréciations, les brouillons ni la vue de classe. Oral : « Observations par personne » sous le
   chronomètre, le groupe affiché suit le passage, enregistrement à la sortie du champ, « 2/4
   personnes avec une observation » par groupe.
+- **Lot D** (P14, P12 ; migration `20261219000000_appreciation_review.sql` à appliquer avant le push) :
+  Classe › Appréciations › une personne, sur un écran : à gauche « Ce que tu sais » déplié (notes et
+  paliers, commentaires, observations hors privées, TOUS ses groupes), à droite « Tes souvenirs en
+  vrac », le brouillon et Valider / Invalider / Commenter. « Précédente » et « Suivante »
+  enregistrent. « Proposer un brouillon » : 2 ou 3 phrases épicènes sans trou à compléter. Contrôles
+  non bloquants (accord, phrase transposable, « client »). Modifier un texte validé le garde validé
+  (« modifiée après validation, à 9 h 05 »). « Tout copier », le CSV et la publication nomment les
+  personnes non validées ; seules les validées sont publiées. Un texte déjà reporté ou publié avant
+  ce lot compte comme validé.
 
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 

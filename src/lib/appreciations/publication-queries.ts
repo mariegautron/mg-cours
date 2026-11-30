@@ -11,7 +11,7 @@ export async function listPublicationRows(moduleId: string): Promise<Publishable
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("appreciation")
-    .select("student_id, text, is_proposal, published_text")
+    .select("student_id, text, is_proposal, published_text, reported_text, status")
     .eq("module_id", moduleId);
   return error ? null : (data ?? []);
 }

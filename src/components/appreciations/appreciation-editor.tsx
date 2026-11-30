@@ -2,42 +2,44 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Copy, Wand2 } from "lucide-react";
+import { useDeferredValue, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Check, Copy, Lock, MessageSquare, X } from "lucide-react";
 
 import {
-  detectTemplateParts,
-  otherFormulation,
+  proposeDraft,
   saveAppreciation,
+  savePrivateNotes,
   setReported,
-  startFromTemplate,
+  setReviewStatus,
 } from "@/app/(app)/modules/[id]/appreciations/actions";
 import { Pill } from "@/components/dashboard/pill";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useConfirm } from "@/components/use-confirm";
 import {
   appreciationStatus,
   counterLabel,
   hasHole,
   textOnly,
-  STATUS_LABELS,
 } from "@/lib/appreciations/appreciation";
-import {
-  BASIS_LABELS,
-  locateParts,
-  PARTS,
-  PART_LABELS,
-  type Part,
-  type Sentences,
-} from "@/lib/appreciations/draft";
-import { useConfirm } from "@/components/use-confirm";
+import { genderedWords, mentionsClient, sharedSentences } from "@/lib/appreciations/checks";
+import { REVIEW_LABELS, type ReviewStatus } from "@/lib/appreciations/review";
+import { frTime } from "@/lib/fr-time";
+import { RETRY } from "@/lib/messages";
+import { useUnsavedChangesGuard } from "@/lib/use-unsaved-guard";
+
+export interface AppreciationEditorHandle {
+  /** Enregistre ce qui est en attente ; `false` en cas d'échec. */
+  flush: () => Promise<boolean>;
+}
 
 const AUTOSAVE_MS = 1200;
+const STATUS_TONE = { to_review: "warn", validated: "ok", rejected: "lock" } as const;
 
 /**
- * Appréciation d'une personne (maquette « AppFiche ») : saisie à la main avec compteur et limite de
- * l'école, enregistrement automatique annoncé, « Copier pour Hyperplanning ». Aucune suggestion.
+ * Appréciation d'une personne : souvenirs en vrac, brouillon modifiable et relecture (valider,
+ * invalider, commenter). Tout s'enregistre seul ; rien n'est publié d'ici.
  */
 export function AppreciationEditor({
   moduleId,
@@ -45,309 +47,352 @@ export function AppreciationEditor({
   firstName,
   lastName,
   initial,
+  initialStatus,
+  initialModifiedAt,
+  initialMemories,
+  initialComment,
+  otherTexts,
+  isSimulation,
   max,
   backHref,
-  prev,
-  next,
+  nextHref,
+  ref,
 }: {
   moduleId: string;
   studentId: string;
   firstName: string;
   lastName: string;
   initial: string;
+  initialStatus: ReviewStatus;
+  /** Texte modifié après sa validation (date ISO). */
+  initialModifiedAt: string | null;
+  initialMemories: string;
+  initialComment: string;
+  /** Appréciations des autres personnes du module (phrases transposables). */
+  otherTexts: string[];
+  /** Le client du module était simulé. */
+  isSimulation: boolean;
   max: number;
   backHref: string;
-  /** Personne précédente / suivante, dans l'ordre alphabétique de la liste. */
-  prev?: { href: string; name: string } | null;
-  next?: { href: string; name: string } | null;
+  nextHref: string | null;
+  /** Donne à la barre du haut de quoi enregistrer avant de changer de personne. */
+  ref: React.Ref<AppreciationEditorHandle>;
 }) {
   const [confirm, confirmDialog] = useConfirm();
   const router = useRouter();
   const name = `${firstName} ${lastName}`;
   const [text, setText] = useState(initial);
   const [saved, setSaved] = useState(initial);
+  const [memories, setMemories] = useState(initialMemories);
+  const [comment, setComment] = useState(initialComment);
+  const [savedNotes, setSavedNotes] = useState({
+    memories: initialMemories,
+    comment: initialComment,
+  });
+  const [review, setReview] = useState(initialStatus);
+  const [modifiedAt, setModifiedAt] = useState(initialModifiedAt);
+  const [commentOpen, setCommentOpen] = useState(initialComment !== "");
+  const [variant, setVariant] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [sentences, setSentences] = useState<Partial<Sentences> | null>(null);
-  const [basisNote, setBasisNote] = useState("");
   const [error, setError] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Dernière saisie et envois à la suite : une réponse lente n'écrase jamais un texte plus récent.
+  const latest = useRef({ text: initial, memories: initialMemories, comment: initialComment });
+  const queue = useRef<Promise<boolean>>(Promise.resolve(true));
+
   const status = appreciationStatus(text, max);
-  const [saving, setSaving] = useState(false);
-  const pending = saving || text.trim() !== saved;
+  const textPending = text.trim() !== saved.trim();
+  const notesPending =
+    memories.trim() !== savedNotes.memories.trim() || comment.trim() !== savedNotes.comment.trim();
+  useUnsavedChangesGuard(textPending || notesPending);
+  const savedRef = useRef({ text: initial, memories: initialMemories, comment: initialComment });
 
-  // Après un rechargement, les phrases du gabarit encore présentes gardent « Autre formulation ».
-  useEffect(() => {
-    if (!initial.trim()) return;
-    let alive = true;
-    void detectTemplateParts(moduleId, studentId, initial).then((r) => {
-      if (alive && r.sentences) setSentences((s) => s ?? r.sentences);
-    });
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Prévient avant de quitter, recharger ou fermer tant que quelque chose n'est pas enregistré.
-  useEffect(() => {
-    if (!pending) return;
-    const warn = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [pending]);
-
-  async function save(value: string): Promise<boolean> {
-    setSaving(true);
-    let result: Awaited<ReturnType<typeof saveAppreciation>>;
-    try {
-      result = await saveAppreciation(moduleId, studentId, value);
-    } catch {
-      setSaving(false);
-      setError("L’enregistrement a échoué : ton texte est encore là, réessaie.");
-      return false;
-    }
-    setSaving(false);
-    if (result.error) {
-      setError(result.error);
-      return false;
-    }
-    setError("");
-    setSaved(value.trim());
-    setMessage(`Appréciation de ${name} enregistrée à ${result.savedAt}.`);
-    return true;
-  }
-
-  async function fromTemplate() {
-    if (
-      text.trim() &&
-      !(await confirm({
-        title: "Remplacer ton texte par le gabarit ?",
-        description: "Ce que tu as écrit dans cette appréciation est remplacé par le gabarit.",
-        confirmLabel: "Remplacer",
-      }))
-    )
-      return;
-    setMessage("Gabarit en préparation…");
-    const r = await startFromTemplate(moduleId, studentId);
-    if (r.error || !r.text) {
-      setError(r.error ?? "Impossible de préparer le gabarit.");
-      return;
-    }
-    setText(r.text);
-    setSentences(r.sentences ?? null);
-    setBasisNote(BASIS_LABELS[r.basis ?? "none"]);
-    await save(r.text);
-    setMessage(`Gabarit prêt pour ${name} : complète les [à compléter…] avant de copier.`);
-  }
-
-  const [busyPart, setBusyPart] = useState<Part | null>(null);
-  async function another(part: Part) {
-    setBusyPart(part);
-    try {
-      await anotherInner(part);
-    } finally {
-      setBusyPart(null);
-    }
-  }
-  async function anotherInner(part: Part) {
-    const current = sentences?.[part];
-    // Chaque bouton change SA partie, retrouvée même si les trous ont été remplis.
-    const at = current && sentences ? locateParts(text, sentences)[part] : null;
-    if (!current || !at) {
-      setMessage("Cette phrase a déjà été modifiée : remplace-la à la main.");
-      return;
-    }
-    const r = await otherFormulation(moduleId, studentId, part, current);
-    if (r.error || !r.phrase) {
-      setError(r.error ?? "Aucune autre formulation.");
-      return;
-    }
-    const before = text.slice(0, at.start);
-    const after = text.slice(at.end);
-    const nextText = `${before}${r.phrase}${after.startsWith(" ") || after === "" ? "" : " "}${after}`;
-    setText(nextText);
-    setSentences({ ...sentences, [part]: r.phrase });
-    await save(nextText);
-    setMessage(
-      r.fresh
-        ? `Autre formulation pour « ${PART_LABELS[part]} ».`
-        : `Plus de formulation inédite pour « ${PART_LABELS[part]} » : ajoute les tiennes dans Réglages.`,
+  // Contrôles sur le texte, un peu après la frappe (jamais bloquants).
+  const checked = useDeferredValue(text);
+  const warnings = useMemo(() => {
+    const out = genderedWords(checked).map(
+      (w) => `« ${w} » : ce mot s’accorde, préfère une tournure neutre.`,
     );
-  }
+    for (const s of sharedSentences(checked, otherTexts))
+      out.push(
+        `« ${s.sentence} » : cette phrase est aussi chez ${s.count} personne${s.count > 1 ? "s" : ""}.`,
+      );
+    if (isSimulation && mentionsClient(checked))
+      out.push("C’était une simulation : nuance « client » ?");
+    return out;
+  }, [checked, otherTexts, isSimulation]);
 
-  /** Enregistre ce qui est en attente puis change de personne. */
-  async function go(e: React.MouseEvent, href: string) {
-    e.preventDefault();
+  /** Enregistre tout ce qui est en attente ; `false` si quelque chose n'a pas pu l'être. */
+  function flush(): Promise<boolean> {
     if (timer.current) clearTimeout(timer.current);
-    // Rien n'est perdu : si l'enregistrement échoue, on reste sur la page avec le texte.
-    if (text.trim() !== saved && !(await save(text))) return;
-    router.push(href);
+    const run = async () => {
+      const now = { ...latest.current };
+      try {
+        if (now.text.trim() !== savedRef.current.text.trim()) {
+          const res = await saveAppreciation(moduleId, studentId, now.text);
+          if (res.error) {
+            setError(res.error);
+            return false;
+          }
+          savedRef.current.text = now.text;
+          setSaved(now.text);
+          setModifiedAt(res.modifiedAt ?? null);
+          if (!now.text.trim()) setReview("to_review");
+          setMessage(`Enregistré à ${res.savedAt}.`);
+        }
+        if (
+          now.memories.trim() !== savedRef.current.memories.trim() ||
+          now.comment.trim() !== savedRef.current.comment.trim()
+        ) {
+          const res = await savePrivateNotes(moduleId, studentId, now);
+          if (res.error) {
+            setError(res.error);
+            return false;
+          }
+          savedRef.current.memories = now.memories;
+          savedRef.current.comment = now.comment;
+          setSavedNotes({ memories: now.memories, comment: now.comment });
+          setMessage(`Enregistré à ${res.savedAt}.`);
+        }
+        setError("");
+        return true;
+      } catch {
+        setError("L’enregistrement a échoué : ton texte est encore là, réessaie.");
+        return false;
+      }
+    };
+    queue.current = queue.current.then(run);
+    return queue.current;
+  }
+  useImperativeHandle(ref, () => ({ flush }));
+
+  function change(patch: Partial<typeof latest.current>) {
+    latest.current = { ...latest.current, ...patch };
+    if (patch.text !== undefined) setText(patch.text);
+    if (patch.memories !== undefined) setMemories(patch.memories);
+    if (patch.comment !== undefined) setComment(patch.comment);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flush(), AUTOSAVE_MS);
   }
 
-  async function copy() {
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
     try {
-      await navigator.clipboard.writeText(textOnly(text));
-      await save(text);
-      await setReported(moduleId, studentId, true);
-      setMessage(`Appréciation de ${name} copiée (texte seul), marquée reportée.`);
+      await action();
     } catch {
-      setMessage("Copie impossible depuis ce navigateur : sélectionne le texte à la main.");
+      setError(`L’action n’a pas abouti. ${RETRY}`);
+    } finally {
+      setBusy(false);
     }
   }
+
+  const propose = () =>
+    run(async () => {
+      if (
+        text.trim() &&
+        !(await confirm({
+          title: "Remplacer ton texte par un brouillon ?",
+          description: "Ce que tu as écrit dans cette appréciation est remplacé.",
+          confirmLabel: "Remplacer",
+        }))
+      )
+        return;
+      const r = await proposeDraft(moduleId, studentId, latest.current.memories, variant);
+      setVariant((v) => v + 1);
+      change({ text: r.text });
+      if (await flush()) setMessage(`Brouillon proposé pour ${name} : relis-le, puis valide.`);
+    });
+
+  const decide = (next: "validated" | "rejected") =>
+    run(async () => {
+      if (!(await flush())) return;
+      const r = await setReviewStatus(moduleId, studentId, next);
+      if (r.error) {
+        setError(r.error);
+        return;
+      }
+      setReview(next);
+      setModifiedAt(null);
+      setMessage(
+        next === "validated"
+          ? `Appréciation de ${name} validée.`
+          : `Appréciation de ${name} invalidée : à réécrire.`,
+      );
+      if (next === "validated" && nextHref) router.prefetch(nextHref);
+      router.refresh();
+    });
+
+  const copy = () =>
+    run(async () => {
+      if (!(await flush())) return;
+      try {
+        await navigator.clipboard.writeText(textOnly(latest.current.text));
+      } catch {
+        setMessage("Copie impossible depuis ce navigateur : sélectionne le texte à la main.");
+        return;
+      }
+      const r = await setReported(moduleId, studentId, true);
+      if (r.error) setError(r.error);
+      else setMessage(`Appréciation de ${name} copiée (texte seul), marquée reportée.`);
+    });
 
   return (
-    <div className="space-y-4">
+    <section
+      aria-labelledby="ed"
+      className="bg-card flex min-h-0 flex-col gap-2 rounded-xl border px-4 py-3 lg:overflow-y-auto"
+    >
       {confirmDialog}
-      <section className="bg-card space-y-3 rounded-xl border p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="ed" className="text-sm font-semibold">
+          Son appréciation
+        </h2>
+        <span className="flex flex-wrap items-center gap-2 text-xs">
+          <Pill tone={STATUS_TONE[review]}>{REVIEW_LABELS[review]}</Pill>
+          {review === "validated" && modifiedAt ? (
+            <span className="text-muted-foreground">
+              modifiée après validation, à {frTime(modifiedAt)}
+            </span>
+          ) : null}
+        </span>
+      </div>
+
+      <div className="space-y-1">
+        <Label htmlFor="memories" className="flex items-center gap-1.5">
+          <Lock aria-hidden className="size-3.5" />
+          Tes souvenirs en vrac (privé)
+        </Label>
+        <Textarea
+          id="memories"
+          rows={4}
+          maxLength={4000}
+          value={memories}
+          aria-describedby="memories-hint"
+          className="field-sizing-content min-h-22"
+          onChange={(e) => change({ memories: e.target.value })}
+          onBlur={() => void flush()}
+        />
+        <p id="memories-hint" className="text-muted-foreground text-xs">
+          Un fait précis, une scène, un progrès. La première phrase est reprise dans le brouillon.
+        </p>
+      </div>
+
+      <div className="space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 id="ed">L’appréciation de {name}</h1>
-          <Pill tone={status === "written" ? "ok" : status === "too_long" ? "lock" : "warn"}>
-            {STATUS_LABELS[status]}
-            {saved !== text.trim() && status !== "todo" ? " · à enregistrer" : ""}
-          </Pill>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+          <Label htmlFor="appreciation-text">Brouillon de l’appréciation</Label>
           <Button
             type="button"
+            size="sm"
             variant="secondary"
-            size="touch"
-            onClick={() => void fromTemplate()}
+            disabled={busy}
+            onClick={() => void propose()}
           >
-            <Wand2 aria-hidden />
-            {text.trim() ? "Remplacer par le gabarit" : "Partir d’un gabarit"}
+            {variant > 0 ? "Une autre proposition" : "Proposer un brouillon"}
           </Button>
-          <Link
-            href={`/assessments/comments?type=appreciation&retour=${encodeURIComponent(`/modules/${moduleId}/appreciations/${studentId}`)}`}
-            className="text-muted-foreground text-sm underline underline-offset-2"
-          >
-            Mes formulations
-          </Link>
         </div>
-        {sentences ? (
-          <div role="group" aria-label="Autre formulation" className="flex flex-wrap gap-2">
-            {PARTS.filter((part) => sentences[part]).map((part) => (
-              <Button
-                key={part}
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={busyPart !== null}
-                aria-busy={busyPart === part}
-                onClick={() => void another(part)}
-              >
-                {busyPart === part
-                  ? "Nouvelle formulation…"
-                  : `Autre formulation : ${PART_LABELS[part].toLowerCase()}`}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-        {sentences && basisNote ? (
-          <p className="text-muted-foreground text-sm">{basisNote}</p>
-        ) : null}
-        <Label htmlFor="appreciation-text">Appréciation de {name}</Label>
         <Textarea
           id="appreciation-text"
           value={text}
           rows={6}
-          aria-describedby="appreciation-count"
+          aria-describedby="appreciation-count appreciation-checks"
           aria-invalid={status === "too_long" ? true : undefined}
-          onChange={(e) => {
-            setText(e.target.value);
-            if (timer.current) clearTimeout(timer.current);
-            const value = e.target.value;
-            timer.current = setTimeout(() => void save(value), AUTOSAVE_MS);
-          }}
-          onBlur={(e) => {
-            if (timer.current) clearTimeout(timer.current);
-            // Valeur réelle du champ : un remplacement d'un coup (collage, remplissage auto,
-            // glisser-déposer, champ vidé par un outil) est pris même s'il n'a pas déclenché de saisie.
-            const value = e.currentTarget.value;
-            if (value !== text) setText(value);
-            if (value.trim() !== saved) void save(value);
-          }}
-          onInput={(e) => {
-            const value = e.currentTarget.value;
-            if (value !== text) setText(value);
-          }}
+          className="field-sizing-content min-h-32"
+          onChange={(e) => change({ text: e.target.value })}
+          onBlur={() => void flush()}
         />
-        <p
-          id="appreciation-count"
-          className={
-            status === "too_long" ? "text-destructive text-sm" : "text-muted-foreground text-sm"
-          }
-        >
-          {counterLabel(text, max)}
-        </p>
+        <div className="flex flex-wrap justify-between gap-2 text-xs">
+          <p
+            id="appreciation-count"
+            className={status === "too_long" ? "text-destructive" : "text-muted-foreground"}
+          >
+            {counterLabel(text, max)}
+            {status === "too_long" ? " : raccourcis avant de valider ou de copier." : ""}
+            {hasHole(text) ? " · il reste un [à compléter…]" : ""}
+          </p>
+          <p role="status" className="text-muted-foreground">
+            {textPending || notesPending ? "Enregistrement…" : message}
+          </p>
+        </div>
+        <ul id="appreciation-checks" aria-live="polite" className="text-sun space-y-0.5 text-sm">
+          {warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
         {error ? (
           <p role="alert" className="text-destructive text-sm">
             {error}
           </p>
         ) : null}
-        <p role="status" className="text-muted-foreground min-h-5 text-sm">
-          {message}
-        </p>
-      </section>
+      </div>
 
-      <section
-        aria-labelledby="ok"
-        className="bg-card sticky bottom-0 z-10 space-y-2 rounded-xl border px-5 py-3 max-md:static"
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="touch"
+          disabled={busy || status !== "written"}
+          onClick={() => void decide("validated")}
+        >
+          <Check aria-hidden />
+          Valider
+        </Button>
+        <Button
+          type="button"
+          size="touch"
+          variant="secondary"
+          disabled={busy || text.trim() === ""}
+          onClick={() => void decide("rejected")}
+        >
+          <X aria-hidden />
+          Invalider
+        </Button>
+        <Button
+          type="button"
+          size="touch"
+          variant="ghost"
+          aria-expanded={commentOpen}
+          aria-controls="private-comment-block"
+          onClick={() => setCommentOpen((o) => !o)}
+        >
+          <MessageSquare aria-hidden />
+          Commenter
+        </Button>
+        <Button
+          type="button"
+          size="touch"
+          variant="ghost"
+          disabled={busy || status !== "written"}
+          onClick={() => void copy()}
+        >
+          <Copy aria-hidden />
+          Copier pour Hyperplanning
+        </Button>
+      </div>
+
+      <div id="private-comment-block" hidden={!commentOpen} className="space-y-1">
+        <Label htmlFor="private-comment" className="flex items-center gap-1.5">
+          <Lock aria-hidden className="size-3.5" />
+          Commentaire pour toi (jamais publié)
+        </Label>
+        <Textarea
+          id="private-comment"
+          rows={4}
+          maxLength={2000}
+          value={comment}
+          className="field-sizing-content min-h-22"
+          onChange={(e) => change({ comment: e.target.value })}
+          onBlur={() => void flush()}
+        />
+      </div>
+      <Link
+        href={`${backHref}#student-${studentId}`}
+        className="text-muted-foreground text-sm underline underline-offset-2"
+        onClick={async (e) => {
+          e.preventDefault();
+          if (await flush()) router.push(`${backHref}#student-${studentId}`);
+        }}
       >
-        <h2 id="ok" className="sr-only">
-          Quand c’est bon
-        </h2>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="touch"
-            disabled={text.trim() === "" || status === "too_long" || hasHole(text)}
-            onClick={() => void copy()}
-          >
-            <Copy aria-hidden />
-            Copier pour Hyperplanning
-            <span className="sr-only"> : l’appréciation de {name}</span>
-          </Button>
-          {hasHole(text) ? (
-            <p role="status" className="text-destructive self-center text-sm">
-              Il reste un [à compléter…] : remplace-le avant de copier.
-            </p>
-          ) : null}
-          {status === "too_long" ? (
-            <p role="status" className="text-destructive self-center text-sm">
-              Trop longue pour Hyperplanning : raccourcis avant de copier. Le brouillon est gardé.
-            </p>
-          ) : null}
-          {prev ? (
-            <Button asChild variant="outline" size="touch">
-              <Link href={prev.href} onClick={(e) => void go(e, prev.href)}>
-                ← Précédent·e
-                <span className="sr-only"> : {prev.name}</span>
-              </Link>
-            </Button>
-          ) : null}
-          {next ? (
-            <Button asChild variant="outline" size="touch">
-              <Link href={next.href} onClick={(e) => void go(e, next.href)}>
-                Suivant·e →<span className="sr-only"> : {next.name}</span>
-              </Link>
-            </Button>
-          ) : null}
-          <Button asChild variant="ghost" size="touch">
-            <Link
-              href={`${backHref}#student-${studentId}`}
-              onClick={(e) => void go(e, `${backHref}#student-${studentId}`)}
-            >
-              ← Toutes les appréciations
-            </Link>
-          </Button>
-        </div>
-        <p className="text-muted-foreground text-sm">
-          Rien n’est envoyé tout seul : tu relis toujours, tu modifies comme tu veux.
-        </p>
-      </section>
-    </div>
+        ← Toutes les appréciations
+      </Link>
+    </section>
   );
 }

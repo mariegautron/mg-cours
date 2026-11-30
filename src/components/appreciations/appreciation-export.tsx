@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Copy, Download } from "lucide-react";
 
 import { setReported } from "@/app/(app)/modules/[id]/appreciations/actions";
 import { Button } from "@/components/ui/button";
+import { notValidatedMessage } from "@/lib/appreciations/review";
 import { exportAll, exportCsv, type ExportRow } from "@/lib/appreciations/appreciation";
 
 /** « Reporter dans Hyperplanning » : tout copier, CSV. Seules les appréciations écrites sont exportées. */
@@ -13,16 +15,21 @@ export function AppreciationExport({
   moduleId,
   rows,
   tooLong,
+  notValidated,
 }: {
   moduleId: string;
   rows: (ExportRow & { studentId: string })[];
   tooLong: number;
+  /** Personnes dont l’appréciation n’est pas validée (ou pas écrite). */
+  notValidated: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [message, setMessage] = useState("");
   // Après « Tout copier » ou le CSV : proposer de tout marquer comme reporté (rien n'est coché seul).
   const [offerMark, setOfferMark] = useState(false);
   const [marking, startMark] = useTransition();
+  // Action demandée alors que des personnes ne sont pas validées : on le dit avant.
+  const [asking, setAsking] = useState<"copy" | "csv" | null>(null);
   const written = rows.filter((r) => r.text.trim() !== "");
 
   function markAll() {
@@ -42,7 +49,14 @@ export function AppreciationExport({
     });
   }
 
+  function start(action: "copy" | "csv") {
+    if (notValidated.length > 0) setAsking(action);
+    else if (action === "copy") void copyAll();
+    else downloadCsv();
+  }
+
   async function copyAll() {
+    setAsking(null);
     try {
       await navigator.clipboard.writeText(exportAll(written));
       setMessage("Tout copié.");
@@ -53,6 +67,7 @@ export function AppreciationExport({
   }
 
   function downloadCsv() {
+    setAsking(null);
     const blob = new Blob(["﻿", exportCsv(written)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -74,7 +89,7 @@ export function AppreciationExport({
           variant="secondary"
           size="touch"
           disabled={written.length === 0}
-          onClick={() => void copyAll()}
+          onClick={() => start("copy")}
         >
           <Copy aria-hidden />
           Tout copier
@@ -84,11 +99,33 @@ export function AppreciationExport({
           variant="ghost"
           size="touch"
           disabled={written.length === 0}
-          onClick={downloadCsv}
+          onClick={() => start("csv")}
         >
           <Download aria-hidden />
           Télécharger le CSV
         </Button>
+      </div>
+      <div aria-live="polite">
+        {asking ? (
+          <div className="bg-muted space-y-2 rounded-lg p-3">
+            <p className="text-sm font-medium">{notValidatedMessage(notValidated)}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="touch">
+                <Link href={`/modules/${moduleId}/appreciations/${notValidated[0].id}`}>
+                  Aller les relire
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                size="touch"
+                variant="secondary"
+                onClick={() => (asking === "copy" ? void copyAll() : downloadCsv())}
+              >
+                {asking === "copy" ? "Copier quand même" : "Télécharger quand même"}
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </div>
       <p className="text-muted-foreground text-xs">
         {tooLong > 0

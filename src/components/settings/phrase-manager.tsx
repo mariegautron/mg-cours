@@ -51,7 +51,7 @@ function PhraseRow({ id, text }: { id: string; text: string }) {
               touch
               itemName="cette formulation"
               title="Supprimer cette formulation ?"
-              description="Le gabarit reviendra aux formulations de l’appli pour cette partie."
+              description="Les brouillons reviendront aux formulations de l’appli pour cette partie."
               onConfirm={deletePhrase.bind(null, id)}
             />
           </div>
@@ -84,7 +84,7 @@ function AddPhrase({ part }: { part: Part }) {
   );
 }
 
-/** Formulations personnelles par partie du gabarit : elles passent avant celles de l'appli. */
+/** Formulations personnelles par partie du brouillon : elles passent avant celles de l'appli. */
 export function PhraseManager({ phrases }: { phrases: Phrases }) {
   return (
     <div className="space-y-5">
@@ -95,7 +95,7 @@ export function PhraseManager({ phrases }: { phrases: Phrases }) {
           </h3>
           {phrases[part].length === 0 ? (
             <p className="text-muted-foreground text-sm">
-              Aucune formulation à toi : le gabarit utilise celles de l’appli.
+              Aucune formulation à toi : les brouillons utilisent celles de l’appli.
             </p>
           ) : (
             <ul className="divide-y">

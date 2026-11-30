@@ -1,16 +1,19 @@
 /** Publication des appréciations dans les espaces : fonctions pures. */
 import { hasHole } from "./appreciation";
+import { reviewStatus } from "./review";
 
 export interface PublishableRow {
   student_id: string;
   text: string;
   is_proposal: boolean;
   published_text: string | null;
+  reported_text: string | null;
+  status: string | null;
 }
 
-/** Publiable : texte écrit et relu (ni brouillon proposé, ni passage « à compléter »). */
-export function isPublishable(row: Pick<PublishableRow, "text" | "is_proposal">): boolean {
-  return row.text.trim() !== "" && !row.is_proposal && !hasHole(row.text);
+/** Publiable : texte validé (ni brouillon proposé, ni passage « à compléter »). */
+export function isPublishable(row: PublishableRow): boolean {
+  return reviewStatus(row) === "validated" && !row.is_proposal && !hasHole(row.text);
 }
 
 export interface PublicationSummary {
