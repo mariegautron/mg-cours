@@ -101,7 +101,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <main
               id="contenu"
               tabIndex={-1}
-              className="flex min-w-0 flex-1 flex-col p-4 pb-20 outline-none md:px-7 md:pt-4.5 md:pb-6"
+              className="group/page flex min-w-0 flex-1 flex-col p-4 pb-20 outline-none md:px-7 md:pt-4.5 md:pb-6"
             >
               <PlaceNav />
               <OpenOnHash />

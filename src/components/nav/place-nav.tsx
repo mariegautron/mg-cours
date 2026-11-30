@@ -64,6 +64,19 @@ export function ObjectCrumbs({
   return null;
 }
 
+/** Onglets de la section, sous le titre de la page. Rien sous un objet ou une page d'action. */
+export function PageTabs() {
+  const pathname = usePathname();
+  const place = placeOf(pathname);
+  const tabs = place ? tabsOf(place) : [];
+  if (!place || tabs.length < 2 || !tabs.some((t) => t.href === pathname)) return null;
+  return (
+    <div data-page-tabs>
+      <SectionTabs tabs={tabs} active={place.tab} label="Onglets de la section" />
+    </div>
+  );
+}
+
 /**
  * Fil d'Ariane et onglets de la page courante, lus dans la table de navigation unique
  * (lots N1-N2). Rien hors de l'appli (projection, espace étudiant·e).
@@ -103,7 +116,7 @@ export function PlaceNav() {
   if (!showTrail && tabs.length < 2) return null;
 
   return (
-    <div className="mb-3.5">
+    <div className={showTrail ? "mb-3.5" : "mb-3.5 group-has-[[data-page-tabs]]/page:hidden"}>
       {showTrail ? (
         <nav aria-label="Fil d’Ariane" className="text-muted-foreground -my-2.5 text-[0.8125rem]">
           <ol className="flex flex-wrap items-center gap-1">
@@ -130,7 +143,11 @@ export function PlaceNav() {
           </ol>
         </nav>
       ) : null}
-      <SectionTabs tabs={tabs} active={place.tab} label="Onglets de la section" />
+      {/* Page sans en-tête commun : les onglets restent au-dessus. Sinon `PageHeader` les pose sous
+          le titre, et ceux-ci sont masqués. */}
+      <div className="group-has-[[data-page-tabs]]/page:hidden">
+        <SectionTabs tabs={tabs} active={place.tab} label="Onglets de la section" />
+      </div>
     </div>
   );
 }

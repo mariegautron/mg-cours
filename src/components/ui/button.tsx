@@ -20,15 +20,17 @@ const buttonVariants = cva(
           "text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+        // Action d'une ligne de liste (« Corriger › ») : texte seul, sans fond.
+        row: "text-row-action hover:text-foreground px-0",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
-        // Dessiné à 32 px (retour d'Arnaud : « trop gros »), zone cliquable de 44 px (::after).
+        // Dessiné à 36 px (direction B), zone cliquable de 44 px (::after).
         default:
-          "h-8 gap-1.5 px-3 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
+          "h-9 gap-1.5 px-3.5 after:-inset-y-[4px] has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5",
         xs: "h-6 gap-1 rounded-lg px-2 after:-inset-y-[10px] text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-7 gap-1 rounded-lg px-2.5 after:-inset-y-[8px] text-[0.8125rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-4 after:-inset-y-[4px] has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        lg: "h-9 gap-1.5 px-3.5 after:-inset-y-[4px] has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         icon: "size-8",
         // Vues tactiles (carnet de séance, présentation) : cible d'au moins 44 px (ACCESSIBILITY.md).
         touch: "h-11 min-w-11 gap-2 px-4 [&_svg:not([class*='size-'])]:size-5",

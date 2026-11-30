@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 export function DisclosureMenu({
   label,
   srLabel,
+  chevron = true,
   className,
   panelClassName,
   children,
@@ -20,6 +21,8 @@ export function DisclosureMenu({
   label: React.ReactNode;
   /** Complément lu par les lecteurs d'écran (« d'actions sur la séance 3 »). */
   srLabel?: string;
+  /** Flèche après le libellé (pas pour un menu « ⋯ »). */
+  chevron?: boolean;
   className?: string;
   panelClassName?: string;
   children: React.ReactNode;
@@ -67,7 +70,7 @@ export function DisclosureMenu({
       >
         {label}
         {srLabel ? <span className="sr-only"> {srLabel}</span> : null}
-        <ChevronDown aria-hidden className="size-4" />
+        {chevron ? <ChevronDown aria-hidden className="size-4" /> : null}
       </button>
       <div
         id={id}
