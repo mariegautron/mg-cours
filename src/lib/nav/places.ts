@@ -72,6 +72,7 @@ export function moduleEntries(moduleId: string): ModuleEntry[] {
         { key: "all", label: "Toutes", href: `${b}/assessments` },
         { key: "project", label: "Projet fil rouge", href: `${b}/project` },
         { key: "makeups", label: "Rattrapages", href: `${b}/rattrapages` },
+        { key: "notes", label: "Notes", href: `${b}/notes` },
       ],
     },
     {
@@ -120,6 +121,7 @@ const MODULE_SEGMENTS: Record<string, { entry: ModuleEntryKey; tab?: string; cru
   assessments: { entry: "assessments", tab: "all", crumb: "Évaluations" },
   project: { entry: "assessments", tab: "project", crumb: "Projet fil rouge" },
   rattrapages: { entry: "assessments", tab: "makeups", crumb: "Rattrapages" },
+  notes: { entry: "assessments", tab: "notes", crumb: "Notes" },
   jalons: { entry: "assessments", tab: "all", crumb: "Évaluations" },
   groups: { entry: "class", tab: "groups", crumb: "Étudiant·es et groupes" },
   appreciations: { entry: "class", tab: "appreciations", crumb: "Appréciations" },

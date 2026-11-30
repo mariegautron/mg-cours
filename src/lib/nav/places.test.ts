@@ -25,6 +25,7 @@ const ROUTES = [
   "/modules/m1/assessments/a1/correct",
   "/modules/m1/project",
   "/modules/m1/rattrapages",
+  "/modules/m1/notes",
   "/modules/m1/groups/wizard",
   "/modules/m1/appreciations",
   "/modules/m1/frise",

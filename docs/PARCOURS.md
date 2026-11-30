@@ -100,6 +100,12 @@ Le menu latéral, son bouton et les phases sous le fil d'Ariane disparaissent. L
   après les séances à clôturer), modules en cours avec leurs 3 phases, phrase de Margot calculée.
   Retirés de la page : compteurs, « Fait aujourd'hui », imprévus (page Projet fil rouge), groupes et
   trombinoscope (Classe, Faire cours), rappel de la dernière séance (page Faire cours).
+- **B3 · Évaluations › Toutes** (P7, P8) : bande de 4 chiffres, projet fil rouge en une ligne,
+  tableau (une ligne par évaluation, une action selon l'état : Préparer, Présenter, Corriger ou Faire
+  passer l'oral, Envoyer, Voir), frise des séances repliée en bas. « Prêt pour le jour J ? » reste sur
+  la page de l'évaluation. Nouvel onglet **Notes** (`/modules/[id]/notes`) : tableau croisé,
+  moyennes et CSV du lot B. Couverture des attendus : Programme › Attendus et couverture. « Partir
+  d'un projet existant » : Évaluations › Projet fil rouge.
 
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 
