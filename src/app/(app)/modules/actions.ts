@@ -1,27 +1,24 @@
 "use server";
 
+import { duplicateModuleContent } from "@/lib/modules/duplicate-server";
 import { nextPosition } from "@/lib/modules/reorder";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { ASSESSMENT_FILES_BUCKET } from "@/lib/assessments/files";
 import { nameMatches, removablePaths } from "@/lib/modules/delete";
-import { copyAssessmentFiles } from "@/lib/assessments/copy-files";
 import {
   canUndoArchive,
   cleanRetrospective,
   RESTORED_ARCHIVED_AT,
 } from "@/lib/modules/archive-undo";
 import { readModuleDates } from "@/lib/modules/hyperplanning";
-import { planAssessmentCopy } from "@/lib/modules/duplicate-evaluations";
-import { parseResourceFiles } from "@/lib/resources/files";
 import { planSessions, readScheduleRows, type ScheduleRow } from "@/lib/modules/schedule-parser";
 import { importFicheForModule } from "@/lib/modules/fiche-document";
 import { readPendingFiche, type FicheImportStatus } from "@/lib/modules/fiche-import";
 import { readModuleForm } from "@/lib/modules/schema";
 import { createClient } from "@/lib/supabase/server";
 import { REQUIRED_ADMIN_DOCS } from "@/lib/ynov/invoice";
-import type { Tables } from "@/types/db";
 import { failure, NOT_FOUND, SESSION_EXPIRED } from "@/lib/messages";
 
 export interface ModuleFormState {
@@ -165,28 +162,36 @@ export async function addScheduleToModule(
   );
   if (error) return { error: failure("créer les séances", { kept: true }) };
 
+  let datesError: unknown = null;
   if (confirmedDates) {
-    await supabase
+    ({ error: datesError } = await supabase
       .from("module")
       .update({
         start_date: confirmedDates.startDate,
         first_session_date: confirmedDates.firstSessionDate,
         end_date: confirmedDates.endDate,
       })
-      .eq("id", moduleId);
+      .eq("id", moduleId));
   } else if (
     plan.firstSessionDate &&
     (!mod.first_session_date || plan.firstSessionDate < mod.first_session_date)
   ) {
-    await supabase
+    ({ error: datesError } = await supabase
       .from("module")
       .update({ first_session_date: plan.firstSessionDate })
-      .eq("id", moduleId);
+      .eq("id", moduleId));
   }
 
   revalidatePath("/modules");
   revalidatePath(`/modules/${moduleId}`);
   revalidatePath("/dashboard");
+  if (datesError) {
+    console.error("Dates du module après import du planning", datesError);
+    return {
+      error:
+        "Les séances sont créées, mais les dates du module ne sont pas enregistrées. N’importe pas le planning une deuxième fois : change les dates dans « Modifier » le module.",
+    };
+  }
   redirect(`/modules/${moduleId}/courses`);
 }
 
@@ -282,28 +287,6 @@ export async function deleteModule(id: string, typedName: string): Promise<Delet
   revalidatePath("/dashboard");
   revalidatePath("/billing");
   redirect(`/modules?deleted=${encodeURIComponent(mod.name)}`);
-}
-
-async function setModuleArchived(id: string, archived: boolean) {
-  const supabase = await createClient();
-  await supabase
-    .from("module")
-    .update({ archived_at: archived ? new Date().toISOString() : null })
-    .eq("id", id);
-  revalidatePath("/modules");
-  revalidatePath(`/modules/${id}`);
-  revalidatePath("/billing");
-  revalidatePath("/dashboard");
-}
-
-export async function archiveModule(id: string) {
-  "use server";
-  await setModuleArchived(id, true);
-}
-
-export async function unarchiveModule(id: string) {
-  "use server";
-  await setModuleArchived(id, false);
 }
 
 export interface FinishModuleResult {
@@ -495,159 +478,21 @@ export async function duplicateModule(
       .trim()
       .slice(0, 200) || source.name;
 
-  const { data: newModule, error: moduleError } = await supabase
-    .from("module")
-    .insert({
-      name: newName,
-      school_id: source.school_id,
-      level: source.level,
-      year,
-      ycode: source.ycode,
-      total_hours: source.total_hours,
-      hourly_rate: source.hourly_rate,
-      slides_url: source.slides_url,
-      student_intro: source.student_intro,
-      hours_lecture: source.hours_lecture,
-      hours_td: source.hours_td,
-      hours_tp: source.hours_tp,
-      // Dates et statut administratif repartent à zéro pour la nouvelle année.
-    })
-    .select("id")
-    .single();
-
-  if (moduleError || !newModule) return { error: failure("dupliquer le module") };
-
-  const { data: courses } = await supabase
-    .from("course")
-    .select("*, course_resource(resource_id, role)")
-    .eq("module_id", sourceId)
-    .order("position");
-
-  const courseIds = new Map<string, string>();
-  for (const c of (courses ?? []) as (Tables<"course"> & {
-    course_resource: { resource_id: string; role: string }[];
-  })[]) {
-    const { data: newCourse } = await supabase
-      .from("course")
-      .insert({
-        module_id: newModule.id,
-        title: c.title,
-        position: c.position,
-        // Nouvelle année : ni dates ni horaires (comme l'annonce l'écran « Dupliquer »).
-        session_date: null,
-        start_time: null,
-        end_time: null,
-        type: c.type,
-        learning_objectives: c.learning_objectives,
-        animation_notes: c.animation_notes,
-        assessment_notes: c.assessment_notes,
-        material: c.material,
-        prep_status: c.prep_status,
-      })
-      .select("id")
-      .single();
-
-    if (newCourse) courseIds.set(c.id, newCourse.id);
-    if (newCourse && c.course_resource.length) {
-      await supabase.from("course_resource").insert(
-        c.course_resource.map((cr) => ({
-          course_id: newCourse.id,
-          resource_id: cr.resource_id,
-          role: cr.role as "primary" | "secondary",
-        })),
-      );
-    }
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { error: SESSION_EXPIRED };
+  const copy = await duplicateModuleContent(supabase, auth.user.id, source, {
+    name: newName,
+    year,
+  });
+  if (!copy.ok) {
+    console.error("Duplication d'un module", copy.cause);
+    return {
+      error: copy.leftover
+        ? `La copie est incomplète et n’a pas pu être retirée : supprime « ${newName} » (${year}) dans Tous les modules, puis réessaie. Le module d’origine n’a pas changé.`
+        : `${failure("dupliquer le module")} Rien n’a été créé.`,
+    };
   }
-
-  // Les ressources retenues suivent le module dupliqué (US-55).
-  const { data: retained } = await supabase
-    .from("module_resource")
-    .select("resource_id")
-    .eq("module_id", sourceId);
-  if (retained?.length) {
-    await supabase
-      .from("module_resource")
-      .insert(retained.map((r) => ({ module_id: newModule.id, resource_id: r.resource_id })));
-  }
-
-  await duplicateEvaluations(supabase, sourceId, newModule.id, courseIds);
 
   revalidatePath("/modules");
-  redirect(`/modules/${newModule.id}`);
-}
-
-/**
- * Projet fil rouge, thèmes, évaluations (sujet, grille, coefficient, fichiers) : sans notes, sans
- * dates, sans groupes ni affectations (US-98). Les grilles sont référencées, pas dupliquées.
- */
-async function duplicateEvaluations(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  sourceId: string,
-  targetId: string,
-  courseIds: ReadonlyMap<string, string>,
-) {
-  const { data: auth } = await supabase.auth.getUser();
-  const ownerId = auth.user?.id;
-
-  let projectId: string | null = null;
-  const { data: project } = await supabase
-    .from("module_project")
-    .select("*")
-    .eq("module_id", sourceId)
-    .maybeSingle();
-  if (project) {
-    const { data: newProject } = await supabase
-      .from("module_project")
-      .insert({
-        module_id: targetId,
-        title: project.title,
-        brief_md: project.brief_md,
-        client_context_md: project.client_context_md,
-      })
-      .select("id")
-      .single();
-    projectId = newProject?.id ?? null;
-    if (projectId) {
-      const { data: themes } = await supabase
-        .from("project_theme")
-        .select("*")
-        .eq("project_id", project.id)
-        .order("position");
-      if (themes?.length) {
-        await supabase.from("project_theme").insert(
-          themes.map((t) => ({
-            project_id: projectId!,
-            title: t.title,
-            description_md: t.description_md,
-            position: t.position,
-          })),
-        );
-      }
-    }
-  }
-
-  const { data: assessments } = await supabase
-    .from("assessment")
-    .select("*")
-    .eq("module_id", sourceId)
-    .order("created_at");
-
-  for (const a of assessments ?? []) {
-    const { data: created } = await supabase
-      .from("assessment")
-      .insert(planAssessmentCopy(a, { moduleId: targetId, courseIds, projectId }))
-      .select("id")
-      .single();
-    if (!created || !ownerId) continue;
-
-    // Copie réelle dans le stockage : supprimer l'ancien module ne doit jamais casser le nouveau.
-    const { copied } = await copyAssessmentFiles(
-      supabase,
-      ownerId,
-      parseResourceFiles(a.files),
-      created.id,
-    );
-    if (copied.length)
-      await supabase.from("assessment").update({ files: copied }).eq("id", created.id);
-  }
+  redirect(`/modules/${copy.id}`);
 }

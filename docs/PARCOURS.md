@@ -165,6 +165,11 @@ appliquer avant le déploiement.
 
 - **Lot 0, dépôt d'un rendu** : la date limite était fausse d'une heure pour une heure située juste
   avant ou juste après un changement d'heure (exemple : le 29 mars à 1 h 30). Corrigé.
+- **Lot 2, dupliquer un module** : tout est copié, ou rien. À la première erreur (fichier d'évaluation
+  compris), la copie commencée est retirée et un message le dit. Si elle n'a pas pu être retirée, le
+  message donne son nom. La confirmation et le choix du nom existaient déjà. Pas encore essayé.
+- **Lot 2, importer des dates** : si les séances sont créées mais pas les dates du module, un message
+  le dit. Les anciennes actions d'archivage, plus appelées nulle part, sont retirées.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès
