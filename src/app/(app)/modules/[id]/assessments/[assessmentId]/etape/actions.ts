@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import { isProgressReview, isReviewMark } from "@/lib/assessments/progress-review";
@@ -74,12 +75,15 @@ async function ensureReview(
     .eq("subject_id", subjectId)
     .maybeSingle();
   if (existing) return existing;
-  await supabase
-    .from("progress_review")
-    .upsert(
-      { assessment_id: assessmentId, subject_id: subjectId },
-      { onConflict: "assessment_id,subject_id", ignoreDuplicates: true },
-    );
+  logFailure(
+    "Création du retour",
+    await supabase
+      .from("progress_review")
+      .upsert(
+        { assessment_id: assessmentId, subject_id: subjectId },
+        { onConflict: "assessment_id,subject_id", ignoreDuplicates: true },
+      ),
+  );
   const { data } = await supabase
     .from("progress_review")
     .select("*")

@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure, orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/modules/documents";
@@ -41,7 +42,10 @@ export async function registerModuleDocument(
     ...agreement,
   });
   if (error) {
-    await supabase.storage.from("module-documents").remove([file.path]);
+    logFailure(
+      "Document refusé",
+      await supabase.storage.from("module-documents").remove([file.path]),
+    );
     return {
       error:
         kind === "training_agreement"
@@ -72,13 +76,17 @@ export async function deleteModuleDocument(moduleId: string, docId: string) {
     .eq("module_id", moduleId)
     .maybeSingle();
   if (!doc) return;
-  await supabase.from("module_document").delete().eq("id", docId);
+  orThrow(await supabase.from("module_document").delete().eq("id", docId));
   // Le fichier n'est effacé que si aucun autre module (rattachement) ne le référence encore.
   const { count } = await supabase
     .from("module_document")
     .select("id", { count: "exact", head: true })
     .eq("path", doc.path);
-  if (!count) await supabase.storage.from("module-documents").remove([doc.path]);
+  if (!count)
+    logFailure(
+      "Fichier d'un document",
+      await supabase.storage.from("module-documents").remove([doc.path]),
+    );
   revalidatePath(`/modules/${moduleId}`);
 }
 
@@ -99,7 +107,7 @@ export async function updateAgreementMeta(
     .eq("id", docId)
     .eq("module_id", moduleId)
     .eq("kind", "training_agreement");
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
   revalidatePath(`/modules/${moduleId}`);
   return {};
 }
@@ -153,7 +161,7 @@ export async function attachDocumentToModule(
     label: doc.label,
     signed_on: doc.signed_on,
   });
-  if (error) return { error: failure("rattacher le document") };
+  if (error) return { error: failure("rattacher le document", { cause: error }) };
   revalidatePath(`/modules/${targetModuleId}`);
   return { attached: target.name };
 }

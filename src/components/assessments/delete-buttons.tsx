@@ -27,7 +27,8 @@ function ConfirmDeleteButton({
 }: {
   label: string;
   description: string;
-  onConfirm: () => void;
+  /** La promesse est rendue : une erreur atteint la page d’erreur. */
+  onConfirm: () => Promise<void>;
   size?: "sm" | "default" | "icon";
 }) {
   const [pending, startTransition] = useTransition();
@@ -66,7 +67,7 @@ export function DeleteGridButton({ id }: { id: string }) {
     <ConfirmDeleteButton
       label="Supprimer la grille"
       description="Les évaluations qui l'utilisent garderont leurs notes, mais perdront le détail par critère."
-      onConfirm={() => void deleteGrid(id)}
+      onConfirm={() => deleteGrid(id)}
       size="sm"
     />
   );
@@ -77,7 +78,7 @@ export function DeleteCommentButton({ id }: { id: string }) {
     <ConfirmDeleteButton
       label="Supprimer"
       description="Action définitive."
-      onConfirm={() => void deleteComment(id)}
+      onConfirm={() => deleteComment(id)}
       size="sm"
     />
   );
@@ -94,7 +95,7 @@ export function DeleteAssessmentButton({
     <ConfirmDeleteButton
       label="Supprimer l’évaluation"
       description="Action définitive. Les notes saisies seront perdues."
-      onConfirm={() => void deleteAssessment(moduleId, assessmentId)}
+      onConfirm={() => deleteAssessment(moduleId, assessmentId)}
     />
   );
 }

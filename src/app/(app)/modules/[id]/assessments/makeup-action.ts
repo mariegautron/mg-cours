@@ -1,5 +1,7 @@
 "use server";
 
+import { failure } from "@/lib/messages";
+import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -91,7 +93,10 @@ async function createMakeup(
           groups.map((g) => ({ assessment_id: makeupId!, student_group_id: g.student_group_id })),
         );
       if (groupError) {
-        await supabase.from("assessment").delete().eq("id", makeupId);
+        logFailure(
+          "Retour en arrière : rattrapage",
+          await supabase.from("assessment").delete().eq("id", makeupId),
+        );
         return {
           error: `Les groupes du rattrapage n’ont pas pu être copiés : ${groupError.message}.`,
         };
@@ -105,12 +110,16 @@ async function createMakeup(
       .select("module_expectation_id")
       .eq("assessment_id", originalId);
     if (expectations?.length) {
-      await supabase.from("assessment_expectation").insert(
-        expectations.map((e) => ({
-          assessment_id: makeupId!,
-          module_expectation_id: e.module_expectation_id,
-        })),
-      );
+      {
+        const { error: writeError } = await supabase.from("assessment_expectation").insert(
+          expectations.map((e) => ({
+            assessment_id: makeupId!,
+            module_expectation_id: e.module_expectation_id,
+          })),
+        );
+        if (writeError)
+          return { error: failure("copier les attendus du rattrapage", { cause: writeError }) };
+      }
     }
 
     const { copied } = await copyAssessmentFiles(
@@ -119,8 +128,14 @@ async function createMakeup(
       parseResourceFiles(original.files),
       makeupId,
     );
-    if (copied.length)
-      await supabase.from("assessment").update({ files: copied }).eq("id", makeupId);
+    if (copied.length) {
+      const { error: writeError } = await supabase
+        .from("assessment")
+        .update({ files: copied })
+        .eq("id", makeupId);
+      if (writeError)
+        return { error: failure("copier les fichiers du rattrapage", { cause: writeError }) };
+    }
   }
 
   const { data: enrolled } = await supabase
@@ -136,7 +151,11 @@ async function createMakeup(
       .from("assessment_student")
       .insert(toAdd.map((student_id) => ({ assessment_id: makeupId!, student_id })));
     if (error) {
-      if (!existing) await supabase.from("assessment").delete().eq("id", makeupId);
+      if (!existing)
+        logFailure(
+          "Retour en arrière : rattrapage",
+          await supabase.from("assessment").delete().eq("id", makeupId),
+        );
       return { error: `Les absent·es excusé·es n’ont pas pu être inscrit·es : ${error.message}.` };
     }
   }

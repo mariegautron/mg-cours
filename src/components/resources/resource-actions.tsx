@@ -66,7 +66,7 @@ export function ResourceActions({ id, archived }: { id: string; archived: boolea
             <AlertDialogAction
               onClick={() => {
                 setCurrent("delete");
-                startTransition(() => void deleteResource(id));
+                startTransition(() => deleteResource(id));
               }}
             >
               Supprimer

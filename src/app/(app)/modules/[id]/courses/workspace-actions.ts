@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -52,34 +53,41 @@ export async function saveWorkspace(
     .eq("module_id", moduleId)
     .select("id")
     .maybeSingle();
-  if (error) return { error: failure("enregistrer la séance") };
+  if (error) return { error: failure("enregistrer la séance", { cause: error }) };
   if (!data) return { error: NOT_FOUND.course };
 
   // Plan : tolérant (table absente → seul le titre et le statut sont gardés).
-  await supabase.from("course_plan").upsert(
-    {
-      course_id: courseId,
-      deliverable: deliverable.text,
-      resource_order: input.resourceOrder.filter((id) => UUID.test(id)),
-    },
-    { onConflict: "course_id" },
-  );
+  {
+    const { error: writeError } = await supabase.from("course_plan").upsert(
+      {
+        course_id: courseId,
+        deliverable: deliverable.text,
+        resource_order: input.resourceOrder.filter((id) => UUID.test(id)),
+      },
+      { onConflict: "course_id" },
+    );
+    if (writeError)
+      return { error: failure("enregistrer le plan de la séance", { cause: writeError }) };
+  }
 
   // Activités du déroulé : tolérant (colonnes absentes → ignoré, le déroulé reste simple).
   for (const [resourceId, raw] of Object.entries(input.activities ?? {})) {
     if (!UUID.test(resourceId)) continue;
     const a = cleanActivity(raw);
-    await supabase
-      .from("course_resource")
-      .update({
-        duration_minutes: a.durationMinutes,
-        activity_type: a.type,
-        start_time: a.startTime,
-        pedagogical_objective: a.objective,
-        prep_state: a.prepState,
-      })
-      .eq("course_id", courseId)
-      .eq("resource_id", resourceId);
+    {
+      const { error: writeError } = await supabase
+        .from("course_resource")
+        .update({
+          duration_minutes: a.durationMinutes,
+          activity_type: a.type,
+          start_time: a.startTime,
+          pedagogical_objective: a.objective,
+          prep_state: a.prepState,
+        })
+        .eq("course_id", courseId)
+        .eq("resource_id", resourceId);
+      if (writeError) return { error: failure("enregistrer le déroulé", { cause: writeError }) };
+    }
   }
 
   revalidatePath(`/modules/${moduleId}`, "layout");
@@ -128,7 +136,7 @@ export async function removeCourseResource(
     .delete()
     .eq("course_id", courseId)
     .eq("resource_id", resourceId);
-  if (error) return { error: failure("retirer la ressource") };
+  if (error) return { error: failure("retirer la ressource", { cause: error }) };
   revalidatePath(`/modules/${moduleId}`, "layout");
   return { savedAt: new Date().toISOString() };
 }
@@ -157,14 +165,18 @@ export async function addCourseResource(
       { course_id: courseId, resource_id: resourceId },
       { onConflict: "course_id,resource_id", ignoreDuplicates: true },
     );
-  if (error) return { error: failure("ajouter la ressource") };
+  if (error) return { error: failure("ajouter la ressource", { cause: error }) };
 
-  await supabase
-    .from("module_resource")
-    .upsert(
-      { module_id: moduleId, resource_id: resourceId },
-      { onConflict: "module_id,resource_id", ignoreDuplicates: true },
-    );
+  {
+    const { error: writeError } = await supabase
+      .from("module_resource")
+      .upsert(
+        { module_id: moduleId, resource_id: resourceId },
+        { onConflict: "module_id,resource_id", ignoreDuplicates: true },
+      );
+    if (writeError)
+      return { error: failure("ajouter la ressource au module", { cause: writeError }) };
+  }
 
   // Plan : la ressource prend la dernière place (tolérant sans la table `course_plan`).
   const { data: plan } = await supabase
@@ -174,10 +186,14 @@ export async function addCourseResource(
     .maybeSingle();
   if (plan) {
     const order = (plan.resource_order ?? []).filter((id: string) => id !== resourceId);
-    await supabase
-      .from("course_plan")
-      .update({ resource_order: [...order, resourceId] })
-      .eq("course_id", courseId);
+    {
+      const { error: writeError } = await supabase
+        .from("course_plan")
+        .update({ resource_order: [...order, resourceId] })
+        .eq("course_id", courseId);
+      if (writeError)
+        return { error: failure("ranger la ressource dans le déroulé", { cause: writeError }) };
+    }
   }
   revalidatePath(`/modules/${moduleId}`, "layout");
   return { savedAt: new Date().toISOString() };
@@ -186,7 +202,7 @@ export async function addCourseResource(
 /** Supprime la séance puis revient à la liste des séances. */
 export async function deleteCourseAndBack(moduleId: string, courseId: string): Promise<void> {
   const supabase = await createClient();
-  await supabase.from("course").delete().eq("id", courseId).eq("module_id", moduleId);
+  orThrow(await supabase.from("course").delete().eq("id", courseId).eq("module_id", moduleId));
   revalidatePath(`/modules/${moduleId}`, "layout");
   redirect(`/modules/${moduleId}/courses`);
 }
@@ -221,7 +237,7 @@ export async function deleteEmptySessions(
       "id",
       empty.map((c) => c.id),
     );
-  if (error) return { error: failure("supprimer les séances") };
+  if (error) return { error: failure("supprimer les séances", { cause: error }) };
   revalidatePath(`/modules/${moduleId}`, "layout");
   // La séance affichée a peut-être disparu : retour à la liste des séances.
   redirect(`/modules/${moduleId}/courses`);

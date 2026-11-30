@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -71,7 +72,8 @@ export async function importCourses(
       .insert({ ...row, module_id: moduleId })
       .select("id")
       .single();
-    if (error || !created) return { error: failure("importer les séances", { kept: true }) };
+    if (error || !created)
+      return { error: failure("importer les séances", { kept: true, cause: error }) };
 
     if (resourceLinks.length) {
       const { error: linkError } = await supabase.from("course_resource").insert(
@@ -93,11 +95,13 @@ export async function importCourses(
     // Conserve l'ordre du déroulé et le livrable de la séance source.
     const plan = sourceCourseId ? plans.get(sourceCourseId) : undefined;
     if (plan) {
-      await supabase.from("course_plan").insert({
-        course_id: created.id,
-        deliverable: plan.deliverable,
-        resource_order: plan.resource_order,
-      });
+      orThrow(
+        await supabase.from("course_plan").insert({
+          course_id: created.id,
+          deliverable: plan.deliverable,
+          resource_order: plan.resource_order,
+        }),
+      );
     }
   }
 

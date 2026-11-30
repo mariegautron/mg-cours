@@ -64,7 +64,7 @@ export async function saveVersionedField<Row extends VersionedRow>(opts: {
       .eq("updated_at", row.updated_at)
       .select("id")
       .maybeSingle();
-    if (error) return { ok: false, error: failure("enregistrer", { kept: true }) };
+    if (error) return { ok: false, error: failure("enregistrer", { kept: true, cause: error }) };
     if (updated) return { ok: true, version: outcome.version };
   }
   return { ok: false, error: failure("enregistrer", { kept: true }) };

@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { attachGroupsToUngroupedAssessments } from "@/lib/assessments/attach-groups";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -56,7 +57,11 @@ export async function createGroup(
         assessment_id: a.id,
         student_group_id: data.id,
       }));
-      if (rows.length > 0) await supabase.from("assessment_group").insert(rows);
+      if (rows.length > 0) {
+        const { error: writeError } = await supabase.from("assessment_group").insert(rows);
+        if (writeError)
+          return { error: failure("relier le groupe à ses évaluations", { cause: writeError }) };
+      }
     }
   } else {
     await attachGroupsToUngroupedAssessments(supabase, moduleId, [data.id]);
@@ -69,7 +74,7 @@ export async function createGroup(
 export async function deleteGroup(moduleId: string, groupId: string) {
   "use server";
   const supabase = await createClient();
-  await supabase.from("student_group").delete().eq("id", groupId);
+  orThrow(await supabase.from("student_group").delete().eq("id", groupId));
   revalidatePath(`/modules/${moduleId}`);
   redirect(`/modules/${moduleId}`);
 }
@@ -77,7 +82,11 @@ export async function deleteGroup(moduleId: string, groupId: string) {
 export async function addMember(moduleId: string, groupId: string, studentId: string) {
   "use server";
   const supabase = await createClient();
-  await supabase.from("group_member").insert({ student_group_id: groupId, student_id: studentId });
+  orThrow(
+    await supabase
+      .from("group_member")
+      .insert({ student_group_id: groupId, student_id: studentId }),
+  );
   revalidatePath(`/modules/${moduleId}/groups/${groupId}`);
 }
 
@@ -105,7 +114,7 @@ export async function addMembers(
     ids.map((student_id) => ({ student_group_id: groupId, student_id })),
     { onConflict: "student_group_id,student_id", ignoreDuplicates: true },
   );
-  if (error) return { error: failure("ajouter les membres") };
+  if (error) return { error: failure("ajouter les membres", { cause: error }) };
   await enroll(supabase, moduleId, ids);
 
   revalidatePath(`/modules/${moduleId}/groups/${groupId}`);
@@ -116,11 +125,13 @@ export async function addMembers(
 export async function removeMember(moduleId: string, groupId: string, studentId: string) {
   "use server";
   const supabase = await createClient();
-  await supabase
-    .from("group_member")
-    .delete()
-    .eq("student_group_id", groupId)
-    .eq("student_id", studentId);
+  orThrow(
+    await supabase
+      .from("group_member")
+      .delete()
+      .eq("student_group_id", groupId)
+      .eq("student_id", studentId),
+  );
   revalidatePath(`/modules/${moduleId}/groups/${groupId}`);
 }
 
@@ -171,14 +182,18 @@ export async function createAndAddMember(
       .insert({ first_name: firstName, last_name: lastName, email })
       .select("id")
       .single();
-    if (error || !created) return { error: failure("créer la fiche") };
+    if (error || !created) return { error: failure("créer la fiche", { cause: error }) };
     studentId = created.id;
-    await supabase
-      .from("student_year")
-      .upsert(
-        { student_id: studentId, year: mod.year, scholar_group: null },
-        { onConflict: "student_id,year", ignoreDuplicates: true },
-      );
+    {
+      const { error: writeError } = await supabase
+        .from("student_year")
+        .upsert(
+          { student_id: studentId, year: mod.year, scholar_group: null },
+          { onConflict: "student_id,year", ignoreDuplicates: true },
+        );
+      if (writeError)
+        return { error: failure("ajouter la fiche à l’année", { cause: writeError }) };
+    }
   }
 
   if (groupId) {
@@ -188,7 +203,7 @@ export async function createAndAddMember(
         { student_group_id: groupId, student_id: studentId },
         { onConflict: "student_group_id,student_id", ignoreDuplicates: true },
       );
-    if (error) return { error: failure("ajouter au groupe") };
+    if (error) return { error: failure("ajouter au groupe", { cause: error }) };
     revalidatePath(`/modules/${moduleId}/groups/${groupId}`);
   }
   await enroll(supabase, moduleId, [studentId]);

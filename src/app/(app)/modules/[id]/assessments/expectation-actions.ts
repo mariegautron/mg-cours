@@ -52,7 +52,7 @@ export async function saveAssessmentExpectations(
         module_expectation_id,
       })),
     );
-    if (error) return { error: failure("enregistrer les attendus") };
+    if (error) return { error: failure("enregistrer les attendus", { cause: error }) };
   }
   revalidatePath(`/modules/${moduleId}`, "layout");
   return { saved: ids.length };

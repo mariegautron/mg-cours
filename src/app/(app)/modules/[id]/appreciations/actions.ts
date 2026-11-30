@@ -46,7 +46,7 @@ export async function saveAppreciation(
 ): Promise<AppreciationState> {
   const cleaned = cleanAppreciation(text);
   const { data: row, error: readError } = await readRow(moduleId, studentId);
-  if (readError) return { error: failure("enregistrer", { kept: true }) };
+  if (readError) return { error: failure("enregistrer", { kept: true, cause: readError }) };
 
   const supabase = await createClient();
   let modifiedAt = row?.modified_after_validation_at ?? null;
@@ -67,7 +67,7 @@ export async function saveAppreciation(
         })
         .eq("module_id", moduleId)
         .eq("student_id", studentId);
-      if (error) return { error: failure("enregistrer", { kept: true }) };
+      if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
     }
   } else {
     if (row && row.text !== cleaned && reviewStatus(row) === "validated")
@@ -81,7 +81,7 @@ export async function saveAppreciation(
       },
       { onConflict: "module_id,student_id" },
     );
-    if (error) return { error: failure("enregistrer", { kept: true }) };
+    if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   }
   return { savedAt: frTime(), modifiedAt };
 }
@@ -93,7 +93,7 @@ export async function setReviewStatus(
   status: Exclude<ReviewStatus, "to_review">,
 ): Promise<AppreciationState> {
   const { data: row, error: readError } = await readRow(moduleId, studentId);
-  if (readError) return { error: failure("enregistrer") };
+  if (readError) return { error: failure("enregistrer", { cause: readError }) };
   if (!row?.text.trim()) return { error: "Écris d’abord l’appréciation." };
   if (status === "validated") {
     const { appreciationMax } = await getSchoolRulesForModule(moduleId);
@@ -111,7 +111,7 @@ export async function setReviewStatus(
     })
     .eq("module_id", moduleId)
     .eq("student_id", studentId);
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/appreciations`, "layout");
   return {};
 }
@@ -136,7 +136,7 @@ export async function savePrivateNotes(
     },
     { onConflict: "module_id,student_id" },
   );
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   return { savedAt: frTime() };
 }
 
@@ -159,7 +159,7 @@ export async function setReported(
     .update({ reported_text: reported ? row.text : null })
     .eq("module_id", moduleId)
     .eq("student_id", studentId);
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   revalidatePath(`/modules/${moduleId}/appreciations`);
   return {};
 }
@@ -219,7 +219,7 @@ export async function publishAppreciations(moduleId: string): Promise<Appreciati
       .update({ published_text: r.text, published_at: now })
       .eq("module_id", moduleId)
       .eq("student_id", r.student_id);
-    if (error) return { error: failure("publier les appréciations") };
+    if (error) return { error: failure("publier les appréciations", { cause: error }) };
   }
   revalidatePath(`/modules/${moduleId}/appreciations`);
   return {};
@@ -232,7 +232,7 @@ export async function unpublishAppreciations(moduleId: string): Promise<Apprecia
     .from("appreciation")
     .update({ published_text: null, published_at: null })
     .eq("module_id", moduleId);
-  if (error) return { error: failure("retirer les appréciations") };
+  if (error) return { error: failure("retirer les appréciations", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/appreciations`);
   return {};
 }

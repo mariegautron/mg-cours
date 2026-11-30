@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure, orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -34,7 +35,7 @@ export async function createComment(
     tags: parsed.data.tags,
     subject: parsed.data.subject,
   });
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   revalidatePath("/assessments/comments");
   redirect("/assessments/comments");
@@ -58,7 +59,7 @@ export async function updateComment(
       subject: parsed.data.subject,
     })
     .eq("id", id);
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   revalidatePath("/assessments/comments");
   redirect("/assessments/comments");
@@ -67,7 +68,7 @@ export async function updateComment(
 export async function deleteComment(id: string) {
   "use server";
   const supabase = await createClient();
-  await supabase.from("predefined_comment").delete().eq("id", id);
+  orThrow(await supabase.from("predefined_comment").delete().eq("id", id));
   revalidatePath("/assessments/comments");
   redirect("/assessments/comments");
 }
@@ -108,7 +109,7 @@ export async function savePhrase(input: PhraseInput): Promise<SavePhraseResult> 
     })
     .select("*")
     .single();
-  if (error || !data) return { error: failure("enregistrer") };
+  if (error || !data) return { error: failure("enregistrer", { cause: error }) };
 
   revalidatePath("/assessments/comments");
   return { phrase: data };
@@ -118,5 +119,5 @@ export async function savePhrase(input: PhraseInput): Promise<SavePhraseResult> 
 export async function recordPhraseUse(id: string): Promise<void> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return;
   const supabase = await createClient();
-  await supabase.rpc("bump_comment_use", { comment_id: id });
+  logFailure("Compteur d'une phrase", await supabase.rpc("bump_comment_use", { comment_id: id }));
 }

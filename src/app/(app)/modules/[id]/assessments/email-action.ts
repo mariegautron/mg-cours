@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { renderToBuffer } from "@react-pdf/renderer";
 import { revalidatePath } from "next/cache";
 import { Resend } from "resend";
@@ -15,10 +16,13 @@ import { appSender } from "@/lib/brand";
 /** Mémorise la date d'envoi (rappel « déjà envoyés le … » avant un nouvel envoi). */
 async function recordSent(moduleId: string, assessmentId: string) {
   const supabase = await createClient();
-  await supabase
-    .from("assessment")
-    .update({ results_sent_at: new Date().toISOString() })
-    .eq("id", assessmentId);
+  logFailure(
+    "Date d'envoi des résultats",
+    await supabase
+      .from("assessment")
+      .update({ results_sent_at: new Date().toISOString() })
+      .eq("id", assessmentId),
+  );
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
 }
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure, orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import { drawThemes } from "@/lib/projects/draw";
@@ -43,7 +44,7 @@ export async function saveProject(
     },
     { onConflict: "module_id" },
   );
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   revalidatePath(`/modules/${moduleId}/project`);
   return { saved: true };
@@ -90,7 +91,7 @@ export async function createSkeleton(
       })),
     )
     .select("id");
-  if (error || !created) return { error: failure("créer les évaluations") };
+  if (error || !created) return { error: failure("créer les évaluations", { cause: error }) };
 
   // Comme une évaluation créée à la main : tous les groupes du module sont visés, Marie retire
   // ceux qui ne le sont pas depuis la fiche de l'évaluation.
@@ -104,13 +105,16 @@ export async function createSkeleton(
         ),
       );
     if (groupsError) {
-      await supabase
-        .from("assessment")
-        .delete()
-        .in(
-          "id",
-          created.map((a) => a.id),
-        );
+      logFailure(
+        "Retour en arrière : évaluations",
+        await supabase
+          .from("assessment")
+          .delete()
+          .in(
+            "id",
+            created.map((a) => a.id),
+          ),
+      );
       return { error: failure("créer les évaluations") };
     }
   }
@@ -131,11 +135,13 @@ export async function deleteProject(moduleId: string): Promise<void> {
     .maybeSingle();
   if (!project) return;
 
-  await supabase
-    .from("assessment")
-    .update({ project_id: null, project_role: null, project_position: null })
-    .eq("project_id", project.id);
-  await supabase.from("module_project").delete().eq("id", project.id);
+  orThrow(
+    await supabase
+      .from("assessment")
+      .update({ project_id: null, project_role: null, project_position: null })
+      .eq("project_id", project.id),
+  );
+  orThrow(await supabase.from("module_project").delete().eq("id", project.id));
 
   revalidatePath(`/modules/${moduleId}/project`);
   revalidatePath(`/modules/${moduleId}/assessments`);
@@ -179,7 +185,7 @@ export async function saveThemes(
 
   if (removed.length) {
     const { error } = await supabase.from("project_theme").delete().in("id", removed);
-    if (error) return { error: failure("enregistrer") };
+    if (error) return { error: failure("enregistrer", { cause: error }) };
   }
   for (const [position, theme] of parsed.themes.entries()) {
     const values = {
@@ -191,7 +197,7 @@ export async function saveThemes(
       theme.id && currentIds.has(theme.id)
         ? await supabase.from("project_theme").update(values).eq("id", theme.id)
         : await supabase.from("project_theme").insert({ ...values, project_id: projectId });
-    if (error) return { error: failure("enregistrer") };
+    if (error) return { error: failure("enregistrer", { cause: error }) };
   }
 
   revalidatePath(`/modules/${moduleId}/project`);
@@ -218,7 +224,7 @@ export async function setGroupTheme(
       .delete()
       .eq("project_id", projectId)
       .eq("student_group_id", groupId);
-    if (error) return { error: failure("enregistrer") };
+    if (error) return { error: failure("enregistrer", { cause: error }) };
   } else {
     const [{ count: themeOk }, { count: groupOk }] = await Promise.all([
       supabase
@@ -245,7 +251,7 @@ export async function setGroupTheme(
       },
       { onConflict: "project_id,student_group_id" },
     );
-    if (error) return { error: failure("enregistrer") };
+    if (error) return { error: failure("enregistrer", { cause: error }) };
   }
 
   revalidatePath(`/modules/${moduleId}/project`);
@@ -297,7 +303,7 @@ export async function drawGroupThemes(
       .delete()
       .eq("project_id", projectId)
       .eq("method", "draw");
-    if (error) return { error: failure("faire le tirage") };
+    if (error) return { error: failure("faire le tirage", { cause: error }) };
   }
   const drawnAt = new Date().toISOString();
   const { error } = await supabase.from("project_theme_assignment").upsert(
@@ -311,7 +317,7 @@ export async function drawGroupThemes(
     })),
     { onConflict: "project_id,student_group_id" },
   );
-  if (error) return { error: failure("faire le tirage") };
+  if (error) return { error: failure("faire le tirage", { cause: error }) };
 
   revalidatePath(`/modules/${moduleId}/project`);
   return {

@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { attachGroupsToUngroupedAssessments } from "@/lib/assessments/attach-groups";
 import { revalidatePath } from "next/cache";
 
@@ -71,13 +72,16 @@ export async function createGroupsFromWizard(
     ),
   );
   if (memberError) {
-    await supabase
-      .from("student_group")
-      .delete()
-      .in(
-        "id",
-        created.map((c) => c.id),
-      );
+    logFailure(
+      "Retour en arrière : groupes",
+      await supabase
+        .from("student_group")
+        .delete()
+        .in(
+          "id",
+          created.map((c) => c.id),
+        ),
+    );
     return { error: failure("ajouter les membres") };
   }
 

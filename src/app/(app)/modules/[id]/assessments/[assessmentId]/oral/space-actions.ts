@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import { isAttendance, individualValueFor, type Attendance } from "@/lib/assessments/attendance";
@@ -203,10 +204,14 @@ async function saveCopyPresence(
   if (outcome.kind === "same") return { ok: true, version: outcome.version };
   const written = await writeCopyPresence(supabase, ctx, subjectId, studentId, value);
   if (written) return { ok: false, error: written };
-  await supabase
-    .from("oral_space")
-    .update({ field_versions: { ...versions, [field]: outcome.version } })
-    .eq("id", space.id);
+  {
+    const { error: writeError } = await supabase
+      .from("oral_space")
+      .update({ field_versions: { ...versions, [field]: outcome.version } })
+      .eq("id", space.id);
+    if (writeError)
+      return { ok: false, error: failure("enregistrer la présence", { cause: writeError }) };
+  }
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
   revalidatePath(`/modules/${moduleId}`);
   return { ok: true, version: outcome.version };
@@ -408,14 +413,17 @@ export async function writeOralNote(
   const previousGrade = ctx.grade;
   const restore = async () => {
     if (previousGrade) {
-      await supabase
-        .from("grade")
-        .update({
-          value: previousGrade.value,
-          scores: previousGrade.scores,
-          attendance: previousGrade.attendance,
-        })
-        .eq("id", previousGrade.id);
+      logFailure(
+        "Retour en arrière : note de l'oral",
+        await supabase
+          .from("grade")
+          .update({
+            value: previousGrade.value,
+            scores: previousGrade.scores,
+            attendance: previousGrade.attendance,
+          })
+          .eq("id", previousGrade.id),
+      );
     }
   };
   const fail = async () => {
@@ -480,7 +488,7 @@ export async function discardOralDraft(
       field_versions: {},
     })
     .eq("id", space.id);
-  if (error) return { error: failure("abandonner le brouillon") };
+  if (error) return { error: failure("abandonner le brouillon", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/oral`);
   return {};
 }
@@ -540,7 +548,7 @@ export async function validateOralText(
     .from("oral_space")
     .update(isPerson ? { person_comments: next as Json } : { texts: next as Json })
     .eq("id", space.id);
-  if (error) return { error: failure("valider le texte") };
+  if (error) return { error: failure("valider le texte", { cause: error }) };
   return { ok: true };
 }
 
@@ -575,7 +583,7 @@ export async function applyOralProposal(
     .from("oral_space")
     .update({ texts: next as Json })
     .eq("id", space.id);
-  if (error) return { error: failure("proposer le texte") };
+  if (error) return { error: failure("proposer le texte", { cause: error }) };
   return { ok: true };
 }
 
@@ -663,7 +671,7 @@ export async function routeOralNotes(
     .from("oral_space")
     .update({ texts: texts as Json, person_comments: comments as Json, routed: routed as Json })
     .eq("id", space.id);
-  if (error) return { error: failure("répartir les notes"), done: [], failed };
+  if (error) return { error: failure("répartir les notes", { cause: error }), done: [], failed };
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/oral`);
   return { done, failed };
 }
@@ -704,16 +712,25 @@ export async function clearWrittenNote(
         feedback: null,
       })
       .in("id", ids);
-    if (error) return { error: failure("effacer la note") };
+    if (error) return { error: failure("effacer la note", { cause: error }) };
   } else if (ids.length) {
-    await supabase.from("group_grade_member").delete().in("grade_id", ids);
+    {
+      const { error: writeError } = await supabase
+        .from("group_grade_member")
+        .delete()
+        .in("grade_id", ids);
+      if (writeError) return { error: failure("effacer la note", { cause: writeError }) };
+    }
     const { error } = await supabase.from("grade").delete().in("id", ids);
-    if (error) return { error: failure("effacer la note") };
+    if (error) return { error: failure("effacer la note", { cause: error }) };
   }
-  await supabase
-    .from("oral_space")
-    .update({ written: null, written_at: null, from_existing: false })
-    .eq("id", space.id);
+  {
+    const { error: writeError } = await supabase
+      .from("oral_space")
+      .update({ written: null, written_at: null, from_existing: false })
+      .eq("id", space.id);
+    if (writeError) return { error: failure("remettre l’oral à zéro", { cause: writeError }) };
+  }
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/correct`);
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/oral`);

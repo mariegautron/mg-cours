@@ -43,9 +43,7 @@ export function DeleteGroupButton({ moduleId, groupId }: { moduleId: string; gro
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Annuler</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={() => startTransition(() => void deleteGroup(moduleId, groupId))}
-          >
+          <AlertDialogAction onClick={() => startTransition(() => deleteGroup(moduleId, groupId))}>
             Supprimer
           </AlertDialogAction>
         </AlertDialogFooter>

@@ -31,11 +31,11 @@ export function RouteError({
     <div className="mx-auto flex max-w-md flex-col items-center gap-4 py-12 text-center">
       <Mascot mood="thinking" className="size-24" />
       <h1 ref={heading} tabIndex={-1} className="outline-none">
-        On n’a pas pu charger cette page
+        Quelque chose n’a pas marché
       </h1>
       <p className="text-muted-foreground">
-        Tes données ne sont pas perdues. Réessaie dans un instant ; si ça continue, reviens au
-        tableau de bord.
+        La page n’a pas pu se charger, ou ta dernière action n’est peut-être pas enregistrée.
+        Vérifie-la, puis réessaie ; si ça continue, reviens au tableau de bord.
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         <Button type="button" onClick={() => retry()}>

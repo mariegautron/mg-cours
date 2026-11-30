@@ -91,7 +91,7 @@ export async function updateSurprise(
     .update({ title: cleaned.title, body: cleaned.body, course_id: courseId || null })
     .eq("id", surpriseId)
     .select("id");
-  if (error) return { error: failure("enregistrer l’imprévu", { kept: true }) };
+  if (error) return { error: failure("enregistrer l’imprévu", { kept: true, cause: error }) };
   if (!data?.length) return { error: "Cet imprévu n’existe plus." };
   refresh(moduleId);
   return { saved: true };
@@ -107,7 +107,7 @@ export async function setSurpriseSent(
     .from("project_surprise")
     .update({ sent_at: sent ? new Date().toISOString() : null })
     .eq("id", surpriseId);
-  if (error) return { error: failure("enregistrer l’imprévu") };
+  if (error) return { error: failure("enregistrer l’imprévu", { cause: error }) };
   refresh(moduleId);
   return { saved: true };
 }
@@ -115,7 +115,7 @@ export async function setSurpriseSent(
 export async function deleteSurprise(moduleId: string, surpriseId: string): Promise<SurpriseState> {
   const supabase = await createClient();
   const { error } = await supabase.from("project_surprise").delete().eq("id", surpriseId);
-  if (error) return { error: failure("supprimer l’imprévu") };
+  if (error) return { error: failure("supprimer l’imprévu", { cause: error }) };
   refresh(moduleId);
   return { saved: true };
 }

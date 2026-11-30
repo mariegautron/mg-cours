@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { randomUUID } from "node:crypto";
 
 import { unzipSync } from "fflate";
@@ -62,11 +63,14 @@ async function storePhoto(
     .update({ photo_path: path })
     .eq("id", studentId);
   if (updateError) {
-    await supabase.storage.from(STUDENT_PHOTOS_BUCKET).remove([path]);
+    logFailure("Photo refusée", await supabase.storage.from(STUDENT_PHOTOS_BUCKET).remove([path]));
     return false;
   }
   if (student.photo_path) {
-    await supabase.storage.from(STUDENT_PHOTOS_BUCKET).remove([student.photo_path]);
+    logFailure(
+      "Ancienne photo",
+      await supabase.storage.from(STUDENT_PHOTOS_BUCKET).remove([student.photo_path]),
+    );
   }
   return true;
 }
@@ -111,8 +115,11 @@ export async function deleteStudentPhoto(studentId: string): Promise<PhotoState>
       .from("student")
       .update({ photo_path: null })
       .eq("id", studentId);
-    if (error) return { error: failure("supprimer la photo") };
-    await supabase.storage.from(STUDENT_PHOTOS_BUCKET).remove([student.photo_path]);
+    if (error) return { error: failure("supprimer la photo", { cause: error }) };
+    logFailure(
+      "Photo supprimée",
+      await supabase.storage.from(STUDENT_PHOTOS_BUCKET).remove([student.photo_path]),
+    );
   }
 
   revalidatePath("/students");

@@ -63,7 +63,7 @@ export async function buildOralOrder(
 
   if ((count ?? 0) > 0) {
     const { error } = await supabase.from("oral_slot").delete().eq("assessment_id", assessmentId);
-    if (error) return { error: failure("enregistrer") };
+    if (error) return { error: failure("enregistrer", { cause: error }) };
   }
   const { error } = await supabase.from("oral_slot").insert(
     order.map((o, i) => ({
@@ -74,7 +74,7 @@ export async function buildOralOrder(
       order_seed: seed,
     })),
   );
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
 
   refresh(moduleId, assessmentId);
   return {
@@ -102,7 +102,7 @@ export async function saveOralSettings(
     .from("assessment")
     .update({ oral_start_time: startRaw || null, duration_minutes: duration })
     .eq("id", assessmentId);
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
 
   refresh(moduleId, assessmentId);
   return { message: "Horaires enregistrés." };
@@ -124,7 +124,7 @@ export async function setSlotDuration(
     .update({ duration_minutes: minutes })
     .eq("id", slotId)
     .eq("assessment_id", assessmentId);
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
   refresh(moduleId, assessmentId);
   return { message: "Durée enregistrée." };
 }
@@ -172,7 +172,7 @@ export async function setSlotStatus(
     .update({ status })
     .eq("id", slotId)
     .eq("assessment_id", assessmentId);
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
   refresh(moduleId, assessmentId);
   return {};
 }

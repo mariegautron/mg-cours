@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import { Resend } from "resend";
@@ -83,7 +84,7 @@ export async function createStudentLinks(
       token_hash: hashToken(token),
     })),
   );
-  if (error) return { error: failure("créer les liens") };
+  if (error) return { error: failure("créer les liens", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/frise`);
   return {
     links: created.map(({ student, token }) => ({
@@ -112,7 +113,7 @@ export async function revokeStudentLink(
     .eq("module_id", moduleId)
     .eq("student_id", studentId)
     .is("revoked_at", null);
-  if (error) return { error: failure("retirer l’accès") };
+  if (error) return { error: failure("retirer l’accès", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/frise`);
   return { links: [] };
 }
@@ -125,7 +126,7 @@ export async function revokeStudentLinks(moduleId: string): Promise<StudentLinks
     .update({ revoked_at: new Date().toISOString() })
     .eq("module_id", moduleId)
     .is("revoked_at", null);
-  if (error) return { error: failure("révoquer les liens") };
+  if (error) return { error: failure("révoquer les liens", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/frise`);
   return { links: [] };
 }
@@ -191,12 +192,15 @@ export async function sendStudentLinksEmail(
     patch: { sent_at: string | null; send_error: string | null },
   ) => {
     // Colonnes ajoutées par une migration récente : si elles manquent, l'état n'est pas retenu.
-    await supabase
-      .from("module_student_link")
-      .update(patch)
-      .eq("module_id", moduleId)
-      .eq("student_id", studentId)
-      .is("revoked_at", null);
+    logFailure(
+      "État d'envoi du lien",
+      await supabase
+        .from("module_student_link")
+        .update(patch)
+        .eq("module_id", moduleId)
+        .eq("student_id", studentId)
+        .is("revoked_at", null),
+    );
   };
 
   for (const item of items) {

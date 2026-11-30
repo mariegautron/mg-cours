@@ -1,3 +1,4 @@
+import { logFailure } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 import type { QuestionInput } from "@/lib/questions/types";
 import { normalizeChoices } from "@/lib/questions/validate";
@@ -41,7 +42,10 @@ export async function insertQuestion(
   if (rows.length) {
     const { error: choiceError } = await supabase.from("question_choice").insert(rows);
     if (choiceError) {
-      await supabase.from("question").delete().eq("id", data.id);
+      logFailure(
+        "Retour en arrière : question",
+        await supabase.from("question").delete().eq("id", data.id),
+      );
       return { error: `les choix n’ont pas pu être créés (${choiceError.message})` };
     }
   }
@@ -57,12 +61,19 @@ export async function updateQuestion(
   const { error } = await supabase.from("question").update(questionColumns(input)).eq("id", id);
   if (error) return { error: `la question n’a pas pu être enregistrée (${error.message})` };
   const { data: old } = await supabase.from("question_choice").select("*").eq("question_id", id);
-  await supabase.from("question_choice").delete().eq("question_id", id);
+  {
+    const { error: writeError } = await supabase
+      .from("question_choice")
+      .delete()
+      .eq("question_id", id);
+    if (writeError) return { error: "les choix n’ont pas pu être remplacés" };
+  }
   const rows = choiceRows(id, input);
   if (rows.length) {
     const { error: choiceError } = await supabase.from("question_choice").insert(rows);
     if (choiceError) {
-      if (old?.length) await supabase.from("question_choice").insert(old);
+      if (old?.length)
+        logFailure("Retour en arrière : choix", await supabase.from("question_choice").insert(old));
       return { error: `les choix n’ont pas pu être enregistrés (${choiceError.message})` };
     }
   }

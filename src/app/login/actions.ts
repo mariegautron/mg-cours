@@ -76,6 +76,6 @@ export async function setNewPassword(
     return { error: "Ce lien a expiré. Demande un nouveau lien de réinitialisation." };
   }
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: failure("changer ton mot de passe") };
+  if (error) return { error: failure("changer ton mot de passe", { cause: error }) };
   redirect("/dashboard?password=changed");
 }

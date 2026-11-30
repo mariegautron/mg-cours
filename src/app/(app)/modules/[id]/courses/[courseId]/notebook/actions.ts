@@ -81,7 +81,7 @@ export async function addObservation(
     })
     .select("id")
     .single();
-  if (error || !created) return { error: failure("enregistrer") };
+  if (error || !created) return { error: failure("enregistrer", { cause: error }) };
 
   refresh(moduleId, courseId);
   revalidatePath(`/students/${studentId}`);
@@ -112,7 +112,7 @@ export async function updateObservation(
     .from("student_observation")
     .update({ student_id: studentId, tag, note, is_private: isPrivate })
     .eq("id", observationId);
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   if (before.course_id) refresh(before.module_id, before.course_id);
   revalidatePath(`/students/${before.student_id}`);
   revalidatePath(`/students/${studentId}`);
@@ -193,7 +193,7 @@ export async function saveCourseClosure(
     .eq("module_id", moduleId)
     .select("id")
     .maybeSingle();
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   if (!data) return { error: NOT_FOUND.course };
 
   // Report : chaque fiche « à reporter » passe dans la séance suivante (au mieux, sans bloquer).
@@ -230,7 +230,7 @@ export async function saveNextTime(
     .eq("module_id", moduleId)
     .select("id")
     .maybeSingle();
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   if (!data) return { error: NOT_FOUND.course };
   refresh(moduleId, courseId);
   revalidatePath(`/modules/${moduleId}/courses/${courseId}/closed`);
@@ -274,7 +274,7 @@ export async function addSessionNote(
     .update({ retro_note: next })
     .eq("id", courseId)
     .eq("module_id", moduleId);
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   refresh(moduleId, courseId);
   return { message: "Note enregistrée.", notes: next, savedAt: Date.now() };
@@ -313,7 +313,7 @@ export async function addGroupObservation(
     })
     .select("id")
     .single();
-  if (error || !created) return { error: failure("enregistrer") };
+  if (error || !created) return { error: failure("enregistrer", { cause: error }) };
 
   refresh(moduleId, courseId);
   revalidatePath(`/modules/${moduleId}/groups/${groupId}`);
@@ -339,7 +339,7 @@ export async function updateGroupObservation(
     .eq("id", observationId)
     .select("module_id, course_id")
     .maybeSingle();
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   if (!data) return { error: "Cette observation n’existe plus." };
   if (data.course_id) refresh(data.module_id, data.course_id);
   revalidatePath(`/modules/${data.module_id}/groups/${groupId}`);

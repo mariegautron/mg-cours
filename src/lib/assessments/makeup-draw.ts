@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { quizTotalPoints } from "@/lib/quiz/draw";
 import { createClient } from "@/lib/supabase/server";
 
@@ -59,25 +60,29 @@ export async function redrawQuizForMakeup(input: MakeupDrawInput): Promise<Makeu
 
   const rules = origin.quiz_draw_rule;
   if (rules.length) {
-    await supabase.from("quiz_draw_rule").insert(
-      rules.map((r) => ({
-        quiz_id: created.id,
-        position: r.position,
-        category: r.category,
-        tags: r.tags,
-        types: r.types,
-        count: r.count,
-        points_each: r.points_each,
-      })),
+    orThrow(
+      await supabase.from("quiz_draw_rule").insert(
+        rules.map((r) => ({
+          quiz_id: created.id,
+          position: r.position,
+          category: r.category,
+          tags: r.tags,
+          types: r.types,
+          count: r.count,
+          points_each: r.points_each,
+        })),
+      ),
     );
-    await supabase
-      .from("assessment")
-      .update({
-        max_score: quizTotalPoints(
-          rules.map((r) => ({ count: r.count, pointsEach: Number(r.points_each) })),
-        ),
-      })
-      .eq("id", input.makeupId);
+    orThrow(
+      await supabase
+        .from("assessment")
+        .update({
+          max_score: quizTotalPoints(
+            rules.map((r) => ({ count: r.count, pointsEach: Number(r.points_each) })),
+          ),
+        })
+        .eq("id", input.makeupId),
+    );
   }
   return { quiz: true, warnings: [] };
 }

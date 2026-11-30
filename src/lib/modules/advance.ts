@@ -1,3 +1,4 @@
+import { logFailure } from "@/lib/supabase/result";
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
@@ -14,6 +15,9 @@ export async function advanceModule(moduleId: string, target: IcebergState) {
   if (!data) return;
   const next = advanceTo(data.iceberg_state, target);
   if (next !== data.iceberg_state) {
-    await supabase.from("module").update({ iceberg_state: next }).eq("id", moduleId);
+    logFailure(
+      "Avancement du module",
+      await supabase.from("module").update({ iceberg_state: next }).eq("id", moduleId),
+    );
   }
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import { getAssessment } from "@/lib/assessments/queries";
@@ -62,9 +63,12 @@ export async function generateQuiz(
       title: assessment.title,
       duration_minutes: assessment.duration_minutes,
     });
-    if (error) return { error: failure("créer le QCM") };
+    if (error) return { error: failure("créer le QCM", { cause: error }) };
     if (!assessment.type)
-      await supabase.from("assessment").update({ type: "QCM" }).eq("id", assessmentId);
+      logFailure(
+        "Type de l'évaluation",
+        await supabase.from("assessment").update({ type: "QCM" }).eq("id", assessmentId),
+      );
     quiz = await getQuizByAssessment(assessmentId);
     if (!quiz) return { error: failure("créer le QCM") };
   }
@@ -84,13 +88,23 @@ export async function generateQuiz(
   }));
   const rules = rulesForPool(picked);
 
-  await supabase.from("quiz_pool").delete().eq("quiz_id", quiz.id);
+  {
+    const { error: writeError } = await supabase.from("quiz_pool").delete().eq("quiz_id", quiz.id);
+    if (writeError) return { error: failure("remplacer les questions", { cause: writeError }) };
+  }
   const { error: poolError } = await supabase
     .from("quiz_pool")
     .insert(ids.map((question_id) => ({ quiz_id: quiz!.id, question_id })));
-  if (poolError) return { error: failure("enregistrer les questions") };
+  if (poolError) return { error: failure("enregistrer les questions", { cause: poolError }) };
 
-  await supabase.from("quiz_draw_rule").delete().eq("quiz_id", quiz.id);
+  {
+    const { error: writeError } = await supabase
+      .from("quiz_draw_rule")
+      .delete()
+      .eq("quiz_id", quiz.id);
+    if (writeError)
+      return { error: failure("remplacer les règles de tirage", { cause: writeError }) };
+  }
   const { error: ruleError } = await supabase.from("quiz_draw_rule").insert(
     rules.map((r, position) => ({
       quiz_id: quiz!.id,
@@ -102,7 +116,7 @@ export async function generateQuiz(
       points_each: r.pointsEach,
     })),
   );
-  if (ruleError) return { error: failure("enregistrer les règles du QCM") };
+  if (ruleError) return { error: failure("enregistrer les règles du QCM", { cause: ruleError }) };
 
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/quiz`);
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);

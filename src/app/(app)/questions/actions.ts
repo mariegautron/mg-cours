@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -67,10 +68,12 @@ export async function duplicateQuestion(id: string): Promise<void> {
 
 export async function setQuestionArchived(id: string, archived: boolean): Promise<void> {
   const supabase = await createClient();
-  await supabase
-    .from("question")
-    .update({ archived_at: archived ? new Date().toISOString() : null })
-    .eq("id", id);
+  orThrow(
+    await supabase
+      .from("question")
+      .update({ archived_at: archived ? new Date().toISOString() : null })
+      .eq("id", id),
+  );
   revalidatePath("/questions");
   revalidatePath(`/questions/${id}`);
   redirect(archived ? "/questions" : `/questions/${id}`);

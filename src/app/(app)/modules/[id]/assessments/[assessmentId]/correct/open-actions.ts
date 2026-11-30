@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import {
@@ -202,7 +203,7 @@ export async function validateAnswer(
     .from("open_review")
     .update({ questions: next })
     .eq("id", review.id);
-  if (error) return { error: failure("valider la réponse") };
+  if (error) return { error: failure("valider la réponse", { cause: error }) };
   return { ok: true };
 }
 
@@ -246,9 +247,15 @@ export async function reopenCopy(
       ] as unknown as Json,
     })
     .eq("id", review.id);
-  if (error) return { error: failure("rouvrir la copie") };
+  if (error) return { error: failure("rouvrir la copie", { cause: error }) };
   // « En cours » : la note sort des moyennes, la note publiée ne bouge pas.
-  if (grade) await supabase.from("grade").update({ value: null }).eq("id", grade.id);
+  if (grade) {
+    const { error: writeError } = await supabase
+      .from("grade")
+      .update({ value: null })
+      .eq("id", grade.id);
+    if (writeError) return { error: failure("retirer la note de la copie", { cause: writeError }) };
+  }
   refresh(moduleId, assessmentId);
   return { ok: true };
 }
@@ -334,42 +341,54 @@ export async function writeReviews(
   const rollback = async () => {
     for (const b of before) {
       if (b.att)
-        await supabase
-          .from("quiz_attempt")
-          .update({
-            manual_scores: b.att.manual_scores,
-            score: b.att.score,
-            auto_score: b.att.auto_score,
-            review_complete: b.att.review_complete,
-            result: b.att.result,
-          })
-          .eq("id", b.attemptId);
+        logFailure(
+          "Retour en arrière : copie",
+          await supabase
+            .from("quiz_attempt")
+            .update({
+              manual_scores: b.att.manual_scores,
+              score: b.att.score,
+              auto_score: b.att.auto_score,
+              review_complete: b.att.review_complete,
+              result: b.att.result,
+            })
+            .eq("id", b.attemptId),
+        );
       const done = ready.find((r) => r.attempt.id === b.attemptId);
       if (b.grade)
-        await supabase
-          .from("grade")
-          .update({
-            value: b.grade.value,
-            scores: b.grade.scores,
-            criterion_comments: b.grade.criterion_comments,
-            feedback: b.grade.feedback,
-          })
-          .eq("id", b.grade.id);
+        logFailure(
+          "Retour en arrière : note",
+          await supabase
+            .from("grade")
+            .update({
+              value: b.grade.value,
+              scores: b.grade.scores,
+              criterion_comments: b.grade.criterion_comments,
+              feedback: b.grade.feedback,
+            })
+            .eq("id", b.grade.id),
+        );
       else if (done)
-        await supabase
-          .from("grade")
-          .delete()
-          .eq("assessment_id", assessmentId)
-          .eq("student_id", done.attempt.studentId);
+        logFailure(
+          "Retour en arrière : note ajoutée",
+          await supabase
+            .from("grade")
+            .delete()
+            .eq("assessment_id", assessmentId)
+            .eq("student_id", done.attempt.studentId),
+        );
       if (done)
-        await supabase
-          .from("open_review")
-          .update({
-            locked: done.review.locked,
-            written: done.review.written,
-            written_at: done.review.written_at,
-          })
-          .eq("id", done.review.id);
+        logFailure(
+          "Retour en arrière : relecture",
+          await supabase
+            .from("open_review")
+            .update({
+              locked: done.review.locked,
+              written: done.review.written,
+              written_at: done.review.written_at,
+            })
+            .eq("id", done.review.id),
+        );
     }
   };
   const fail = async () => {
@@ -458,7 +477,7 @@ export async function setCorrectionMode(
     .from("quiz")
     .update({ correction_mode: mode })
     .eq("assessment_id", assessmentId);
-  if (error) return { error: failure("changer le mode de correction") };
+  if (error) return { error: failure("changer le mode de correction", { cause: error }) };
   refresh(moduleId, assessmentId);
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/quiz`);
   return { ok: true };
@@ -483,7 +502,7 @@ export async function setQuestionCriteria(
     .delete()
     .eq("quiz_id", quiz.id)
     .eq("question_id", questionId);
-  if (clearError) return { error: failure("enregistrer le rattachement") };
+  if (clearError) return { error: failure("enregistrer le rattachement", { cause: clearError }) };
   if (criterionIds.length > 0) {
     const { error } = await supabase.from("quiz_question_criterion").insert(
       criterionIds.map((criterion_id) => ({
@@ -492,7 +511,7 @@ export async function setQuestionCriteria(
         criterion_id,
       })),
     );
-    if (error) return { error: failure("enregistrer le rattachement") };
+    if (error) return { error: failure("enregistrer le rattachement", { cause: error }) };
   }
   refresh(moduleId, assessmentId);
   return { ok: true };
@@ -519,11 +538,13 @@ export async function setCopyAttendance(
   if (attendance === "" || attendance === "present") {
     // Plus excusé·e : retirée du rattrapage (tant qu'aucune note de rattrapage n'existe).
     await unenrollFromMakeups(supabase, assessmentId, studentId);
-    if (existing)
-      await supabase
+    if (existing) {
+      const { error: writeError } = await supabase
         .from("grade")
         .update({ attendance: "present", value: null })
         .eq("id", existing.id);
+      if (writeError) return { error: failure("enregistrer la présence", { cause: writeError }) };
+    }
   } else {
     if (attendance === "absent_unexcused")
       await unenrollFromMakeups(supabase, assessmentId, studentId);
@@ -533,7 +554,7 @@ export async function setCopyAttendance(
       : await supabase
           .from("grade")
           .insert({ assessment_id: assessmentId, student_id: studentId, attendance, value });
-    if (error) return { error: failure("enregistrer") };
+    if (error) return { error: failure("enregistrer", { cause: error }) };
   }
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/correct`);

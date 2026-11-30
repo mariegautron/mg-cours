@@ -36,7 +36,7 @@ export async function generateOutline(moduleId: string): Promise<OutlineActionSt
   const { error } = existing
     ? await supabase.from("pedagogical_outline").update(payload).eq("id", existing.id)
     : await supabase.from("pedagogical_outline").insert(payload);
-  if (error) return { error: failure("générer la progression") };
+  if (error) return { error: failure("générer la progression", { cause: error }) };
 
   await advanceModule(moduleId, "outline_generated");
   revalidatePath(`/modules/${moduleId}`);
@@ -69,7 +69,7 @@ export async function markOutlineSent(moduleId: string): Promise<OutlineActionSt
     .from("pedagogical_outline")
     .update({ status: "sent", sent_at: sentAt, ...(pdfPath ? { pdf_path: pdfPath } : {}) })
     .eq("id", outline.id);
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
 
   await advanceModule(moduleId, "outline_sent");
   revalidatePath(`/modules/${moduleId}`);
@@ -88,7 +88,7 @@ export async function markOutlineValidated(moduleId: string): Promise<OutlineAct
     .from("pedagogical_outline")
     .update({ status: "validated", validated_at: new Date().toISOString() })
     .eq("id", outline.id);
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
 
   revalidatePath(`/modules/${moduleId}`);
   return {};

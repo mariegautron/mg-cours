@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -35,30 +36,36 @@ async function syncResources(
 
   const removed = [...existing.keys()].filter((id) => !wanted.has(id));
   if (removed.length) {
-    await supabase
-      .from("course_resource")
-      .delete()
-      .eq("course_id", courseId)
-      .in("resource_id", removed);
+    orThrow(
+      await supabase
+        .from("course_resource")
+        .delete()
+        .eq("course_id", courseId)
+        .in("resource_id", removed),
+    );
   }
   const added = resourceIds.filter((id) => !existing.has(id));
   if (added.length) {
-    await supabase.from("course_resource").insert(
-      added.map((resourceId) => ({
-        course_id: courseId,
-        resource_id: resourceId,
-        role: resourceIds[0] === resourceId ? ("primary" as const) : ("secondary" as const),
-      })),
+    orThrow(
+      await supabase.from("course_resource").insert(
+        added.map((resourceId) => ({
+          course_id: courseId,
+          resource_id: resourceId,
+          role: resourceIds[0] === resourceId ? ("primary" as const) : ("secondary" as const),
+        })),
+      ),
     );
   }
   for (const [i, resourceId] of resourceIds.entries()) {
     const role = i === 0 ? ("primary" as const) : ("secondary" as const);
     if (existing.has(resourceId) && existing.get(resourceId) !== role) {
-      await supabase
-        .from("course_resource")
-        .update({ role })
-        .eq("course_id", courseId)
-        .eq("resource_id", resourceId);
+      orThrow(
+        await supabase
+          .from("course_resource")
+          .update({ role })
+          .eq("course_id", courseId)
+          .eq("resource_id", resourceId),
+      );
     }
   }
 }
@@ -96,7 +103,7 @@ export async function createCourse(
     .select("id")
     .single();
 
-  if (error || !data) return { error: failure("enregistrer", { kept: true }) };
+  if (error || !data) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   await syncResources(supabase, data.id, parsed.data.resourceIds);
 
@@ -137,16 +144,23 @@ export async function updateCourse(
     })
     .eq("id", courseId);
 
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   // La séance change de date : ses évaluations rattachées la suivent (lot 6 du schéma). Une date
   // effacée ne vide pas celle des évaluations.
   if (parsed.data.sessionDate && parsed.data.sessionDate !== before?.session_date) {
-    await supabase
-      .from("assessment")
-      .update({ date: parsed.data.sessionDate })
-      .eq("course_id", courseId)
-      .eq("module_id", moduleId);
+    {
+      const { error: writeError } = await supabase
+        .from("assessment")
+        .update({ date: parsed.data.sessionDate })
+        .eq("course_id", courseId)
+        .eq("module_id", moduleId);
+      if (writeError)
+        return {
+          error:
+            "La séance est enregistrée, mais la date de ses évaluations n’a pas changé. Change-la dans chaque évaluation.",
+        };
+    }
   }
 
   await syncResources(supabase, courseId, parsed.data.resourceIds);
@@ -158,7 +172,7 @@ export async function updateCourse(
 export async function deleteCourse(moduleId: string, courseId: string) {
   "use server";
   const supabase = await createClient();
-  await supabase.from("course").delete().eq("id", courseId);
+  orThrow(await supabase.from("course").delete().eq("id", courseId));
   revalidatePath(`/modules/${moduleId}`);
 }
 
@@ -235,12 +249,12 @@ export async function setCourseExpectations(
     .from("course_expectation")
     .delete()
     .eq("course_id", courseId);
-  if (delError) return { error: failure("enregistrer") };
+  if (delError) return { error: failure("enregistrer", { cause: delError }) };
   if (wanted.length) {
     const { error } = await supabase
       .from("course_expectation")
       .insert(wanted.map((expectation_id) => ({ course_id: courseId, expectation_id })));
-    if (error) return { error: failure("enregistrer") };
+    if (error) return { error: failure("enregistrer", { cause: error }) };
   }
   revalidatePath(`/modules/${moduleId}/courses/${courseId}`);
   revalidatePath(`/modules/${moduleId}/expectations`);
@@ -276,7 +290,7 @@ export async function linkExpectationToCourse(
     const { error } = await supabase
       .from("course_expectation")
       .insert({ course_id: courseId, expectation_id: expectationId });
-    if (error) return { error: failure("enregistrer") };
+    if (error) return { error: failure("enregistrer", { cause: error }) };
   }
   revalidatePath(`/modules/${moduleId}/expectations`);
   revalidatePath(`/modules/${moduleId}/courses/${courseId}`);

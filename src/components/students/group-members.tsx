@@ -116,7 +116,7 @@ export function GroupMembers({
                   aria-label={`Retirer ${m.first_name} ${m.last_name} du groupe`}
                   onClick={() => {
                     setBusy(`remove-${m.id}`);
-                    startTransition(() => void removeMember(moduleId, groupId, m.id));
+                    startTransition(() => removeMember(moduleId, groupId, m.id));
                   }}
                 >
                   <UserMinus aria-hidden />

@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 
 /** Évaluations sans aucun groupe : celles qui attendent les groupes à venir. Fonction pure. */
@@ -32,11 +33,13 @@ export async function attachGroupsToUngroupedAssessments(
     (linked ?? []).map((l) => l.assessment_id),
   );
   if (waiting.length === 0) return;
-  await supabase
-    .from("assessment_group")
-    .insert(
-      waiting.flatMap((assessment_id) =>
-        groupIds.map((student_group_id) => ({ assessment_id, student_group_id })),
+  orThrow(
+    await supabase
+      .from("assessment_group")
+      .insert(
+        waiting.flatMap((assessment_id) =>
+          groupIds.map((student_group_id) => ({ assessment_id, student_group_id })),
+        ),
       ),
-    );
+  );
 }

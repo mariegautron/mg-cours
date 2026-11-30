@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { randomUUID } from "node:crypto";
 
 import { ASSESSMENT_FILES_BUCKET } from "@/lib/assessments/files";
@@ -219,9 +220,12 @@ export async function commitDeposit(
   ];
   const { error } = await admin.from("submission_item").insert(rows as never);
   if (error) {
-    await admin.storage
-      .from(ASSESSMENT_FILES_BUCKET)
-      .remove(files.map((file, i) => `${folder}/${i}-${storageName(file.name)}`));
+    logFailure(
+      "Fichiers d'un dépôt refusé",
+      await admin.storage
+        .from(ASSESSMENT_FILES_BUCKET)
+        .remove(files.map((file, i) => `${folder}/${i}-${storageName(file.name)}`)),
+    );
     return { ...(await readState(ctx)), error: "Le dépôt n’a pas pu être enregistré. Réessaie." };
   }
   // L'ancien rendu n'est plus supprimé : il est marqué « remplacé » (visible par Marie seulement) et ses
@@ -236,15 +240,22 @@ export async function commitDeposit(
         current.map((o) => o.id),
       );
     if (keepError) {
-      await admin
-        .from("submission_item")
-        .delete()
-        .in(
-          "id",
-          current.map((o) => o.id),
-        );
+      logFailure(
+        "Remplacement d'un dépôt",
+        await admin
+          .from("submission_item")
+          .delete()
+          .in(
+            "id",
+            current.map((o) => o.id),
+          ),
+      );
       const paths = current.map((o) => o.storage_path).filter((p): p is string => !!p);
-      if (paths.length) await admin.storage.from(ASSESSMENT_FILES_BUCKET).remove(paths);
+      if (paths.length)
+        logFailure(
+          "Fichiers remplacés",
+          await admin.storage.from(ASSESSMENT_FILES_BUCKET).remove(paths),
+        );
     }
   }
   return readState(ctx);

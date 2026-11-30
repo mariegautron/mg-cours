@@ -138,7 +138,7 @@ export async function saveExpectations(
   const removed = [...existingIds].filter((id) => !keptIds.has(id));
   if (removed.length) {
     const { error } = await supabase.from("module_expectation").delete().in("id", removed);
-    if (error) return { error: failure("enregistrer", { kept: true }) };
+    if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   }
 
   for (const [position, r] of rows.entries()) {
@@ -154,7 +154,7 @@ export async function saveExpectations(
         ? await supabase.from("module_expectation").update(values).eq("id", r.id)
         : await supabase.from("module_expectation").insert({ module_id: moduleId, ...values });
     if (isUniqueViolation(error)) return { error: EXPECTATION_EXISTS };
-    if (error) return { error: failure("enregistrer", { kept: true }) };
+    if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   }
 
   revalidatePath(`/modules/${moduleId}`);
@@ -203,17 +203,25 @@ export async function splitLongExpectations(moduleId: string): Promise<SplitLong
         .update({ label: plan.parts[0], position: position++ })
         .eq("id", row.id);
       if (isUniqueViolation(error)) return { ok: false, error: EXPECTATION_EXISTS };
-      if (error) return { ok: false, error: failure("découper", { kept: true }) };
+      if (error) return { ok: false, error: failure("découper", { kept: true, cause: error }) };
       for (const label of plan.parts.slice(1)) {
         const { error: insertError } = await supabase
           .from("module_expectation")
           .insert({ module_id: moduleId, kind: "objective", label, position: position++ });
         if (isUniqueViolation(insertError)) return { ok: false, error: EXPECTATION_EXISTS };
-        if (insertError) return { ok: false, error: failure("découper", { kept: true }) };
+        if (insertError)
+          return { ok: false, error: failure("découper", { kept: true, cause: insertError }) };
       }
     } else {
       if (row.position !== position) {
-        await supabase.from("module_expectation").update({ position }).eq("id", row.id);
+        {
+          const { error: writeError } = await supabase
+            .from("module_expectation")
+            .update({ position })
+            .eq("id", row.id);
+          if (writeError)
+            return { ok: false, error: failure("découper", { kept: true, cause: writeError }) };
+        }
       }
       position++;
     }
@@ -262,7 +270,7 @@ export async function addCustomExpectation(
     position: nextExpectationPosition((positions ?? []).map((p) => p.position)),
   });
   if (isUniqueViolation(error)) return { error: EXPECTATION_EXISTS };
-  if (error) return { error: failure("ajouter l’attendu", { kept: true }) };
+  if (error) return { error: failure("ajouter l’attendu", { kept: true, cause: error }) };
   revalidatePath(`/modules/${moduleId}`);
   revalidatePath(`/modules/${moduleId}/expectations`);
   revalidatePath(`/modules/${moduleId}/matching`);
@@ -287,7 +295,7 @@ export async function updateCustomExpectation(
     .eq("origin", "custom")
     .select("id");
   if (isUniqueViolation(error)) return { error: EXPECTATION_EXISTS };
-  if (error) return { error: failure("modifier l’attendu", { kept: true }) };
+  if (error) return { error: failure("modifier l’attendu", { kept: true, cause: error }) };
   if (!data?.length) return { error: "Cet attendu n’existe plus." };
   revalidatePath(`/modules/${moduleId}`);
   revalidatePath(`/modules/${moduleId}/expectations`);
@@ -307,7 +315,7 @@ export async function deleteCustomExpectation(
     .eq("id", expectationId)
     .eq("module_id", moduleId)
     .eq("origin", "custom");
-  if (error) return { error: failure("supprimer l’attendu") };
+  if (error) return { error: failure("supprimer l’attendu", { cause: error }) };
   revalidatePath(`/modules/${moduleId}`);
   revalidatePath(`/modules/${moduleId}/expectations`);
   revalidatePath(`/modules/${moduleId}/matching`);

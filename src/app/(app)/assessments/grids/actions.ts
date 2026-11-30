@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -92,7 +93,7 @@ async function deleteAxes(supabase: Supabase, gridId: string, keepIds: Set<strin
     .select("id")
     .eq("grading_grid_id", gridId);
   const stale = (existing ?? []).map((a) => a.id).filter((id) => !keepIds.has(id));
-  if (stale.length) await supabase.from("grid_axis").delete().in("id", stale);
+  if (stale.length) orThrow(await supabase.from("grid_axis").delete().in("id", stale));
 }
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -139,7 +140,7 @@ export async function createGrid(_prev: GridFormState, formData: FormData): Prom
     .insert({ name: parsed.data.name, description: parsed.data.description || null })
     .select("id")
     .single();
-  if (error || !data) return { error: failure("enregistrer") };
+  if (error || !data) return { error: failure("enregistrer", { cause: error }) };
 
   const axisIds = await saveAxes(supabase, data.id, validated.axes);
   if (!axisIds) return { error: failure("enregistrer") };
@@ -159,7 +160,7 @@ export async function createGrid(_prev: GridFormState, formData: FormData): Prom
       })),
     )
     .select("id, position");
-  if (criteriaError || !created) return { error: failure("enregistrer") };
+  if (criteriaError || !created) return { error: failure("enregistrer", { cause: criteriaError }) };
 
   const levels = new Map(
     created.map((row) => [row.id, validated.criteria[row.position].levels ?? []]),
@@ -219,7 +220,7 @@ async function cleanupGradeScores(
   for (const g of grades ?? []) {
     const scores = { ...((g.scores as Record<string, number>) ?? {}) };
     for (const k of deletedSet) delete scores[k];
-    await supabase.from("grade").update({ scores }).eq("id", g.id);
+    orThrow(await supabase.from("grade").update({ scores }).eq("id", g.id));
   }
 }
 
@@ -274,7 +275,7 @@ export async function updateGrid(
     .from("grading_grid")
     .update({ name: parsed.data.name, description: parsed.data.description || null })
     .eq("id", id);
-  if (gridError) return { error: failure("enregistrer") };
+  if (gridError) return { error: failure("enregistrer", { cause: gridError }) };
 
   const axisIds = await saveAxes(supabase, id, validated.axes);
   if (!axisIds) return { error: failure("enregistrer") };
@@ -296,7 +297,7 @@ export async function updateGrid(
         is_bonus: c.isBonus,
       })
       .eq("id", c.id);
-    if (error) return { error: failure("enregistrer") };
+    if (error) return { error: failure("enregistrer", { cause: error }) };
   }
 
   if (diff.toInsert.length) {
@@ -315,7 +316,7 @@ export async function updateGrid(
         })),
       )
       .select("id, position");
-    if (error || !inserted) return { error: failure("enregistrer") };
+    if (error || !inserted) return { error: failure("enregistrer", { cause: error }) };
     for (const row of inserted) {
       const source = diff.toInsert.find((c) => c.position === row.position);
       levelsByCriterion.set(row.id, source?.levels ?? []);
@@ -329,7 +330,7 @@ export async function updateGrid(
   if (diff.toDelete.length) {
     await cleanupGradeScores(supabase, affectedGradeIds, diff.toDelete);
     const { error } = await supabase.from("grid_criterion").delete().in("id", diff.toDelete);
-    if (error) return { error: failure("enregistrer") };
+    if (error) return { error: failure("enregistrer", { cause: error }) };
   }
 
   await deleteAxes(supabase, id, new Set(axisIds.values()));
@@ -341,7 +342,7 @@ export async function updateGrid(
 export async function deleteGrid(id: string) {
   "use server";
   const supabase = await createClient();
-  await supabase.from("grading_grid").delete().eq("id", id);
+  orThrow(await supabase.from("grading_grid").delete().eq("id", id));
   revalidatePath("/assessments/grids");
   redirect("/assessments/grids");
 }

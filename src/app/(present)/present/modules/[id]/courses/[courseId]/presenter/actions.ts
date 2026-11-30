@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -22,12 +23,15 @@ export async function recordProjection(input: {
     if (sectionKey !== null && (typeof sectionKey !== "string" || sectionKey.length > 300)) return;
     if (resourceId !== null && !UUID.test(resourceId)) return;
     const supabase = await createClient();
-    await supabase.from("projection_event").insert({
-      course_id: courseId,
-      section_key: sectionKey,
-      resource_id: resourceId,
-      kind,
-    });
+    logFailure(
+      "Trace de projection",
+      await supabase.from("projection_event").insert({
+        course_id: courseId,
+        section_key: sectionKey,
+        resource_id: resourceId,
+        kind,
+      }),
+    );
   } catch {
     // Ignoré volontairement.
   }

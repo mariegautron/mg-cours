@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import { Resend } from "resend";
@@ -32,7 +33,7 @@ export async function createFeedbackLink(moduleId: string): Promise<FeedbackActi
   const { error } = await supabase
     .from("module_feedback_link")
     .insert({ module_id: moduleId, token, token_hash: hashToken(token) });
-  if (error) return { error: failure("créer le lien") };
+  if (error) return { error: failure("créer le lien", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/feedback`);
   return { message: "Lien créé." };
 }
@@ -45,7 +46,7 @@ export async function revokeFeedbackLink(moduleId: string): Promise<FeedbackActi
     .update({ revoked_at: new Date().toISOString() })
     .eq("module_id", moduleId)
     .is("revoked_at", null);
-  if (error) return { error: failure("arrêter le questionnaire") };
+  if (error) return { error: failure("arrêter le questionnaire", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/feedback`);
   return { message: "Questionnaire arrêté." };
 }
@@ -102,10 +103,13 @@ export async function sendFeedbackEmails(moduleId: string): Promise<FeedbackActi
     }
   }
   if (sent > 0) {
-    await supabase
-      .from("module_feedback_link")
-      .update({ sent_at: new Date().toISOString() })
-      .eq("id", link.id);
+    logFailure(
+      "Date d'envoi du questionnaire",
+      await supabase
+        .from("module_feedback_link")
+        .update({ sent_at: new Date().toISOString() })
+        .eq("id", link.id),
+    );
   }
   revalidatePath(`/modules/${moduleId}/feedback`);
   const missing = students.length - withMail.length;

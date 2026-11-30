@@ -9,9 +9,11 @@ export const KEPT = "Ta saisie est conservée.";
 
 /**
  * « On n'a pas pu <action>. » + issue. `kept` : à mettre à `true` seulement si le formulaire garde
- * ce que Marie a saisi (sinon on ne promet rien).
+ * ce que Marie a saisi (sinon on ne promet rien). `cause` : l'erreur technique, jamais affichée,
+ * gardée dans les journaux.
  */
-export function failure(action: string, opts: { kept?: boolean } = {}): string {
+export function failure(action: string, opts: { kept?: boolean; cause?: unknown } = {}): string {
+  console.error(`[échec] ${action}`, opts.cause ?? "");
   return `On n’a pas pu ${action}. ${opts.kept ? `${KEPT} ${RETRY}` : RETRY}`;
 }
 

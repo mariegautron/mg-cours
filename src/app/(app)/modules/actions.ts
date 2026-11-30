@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { duplicateModuleContent } from "@/lib/modules/duplicate-server";
 import { nextPosition } from "@/lib/modules/reorder";
 import { revalidatePath } from "next/cache";
@@ -96,13 +97,16 @@ export async function createModule(
 
   const supabase = await createClient();
   const { data, error } = await supabase.from("module").insert(row).select("id").single();
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   if (scheduleRows.length) {
     const { error: coursesError } = await insertScheduleCourses(supabase, data.id, scheduleRows, 0);
     if (coursesError) {
       // Pas de module à moitié créé : on retire le module et on laisse la saisie en place.
-      await supabase.from("module").delete().eq("id", data.id);
+      logFailure(
+        "Retour en arrière : module",
+        await supabase.from("module").delete().eq("id", data.id),
+      );
       return { error: failure("créer les séances", { kept: true }) };
     }
   }
@@ -160,7 +164,7 @@ export async function addScheduleToModule(
     positions.length,
     nextPosition(positions),
   );
-  if (error) return { error: failure("créer les séances", { kept: true }) };
+  if (error) return { error: failure("créer les séances", { kept: true, cause: error }) };
 
   let datesError: unknown = null;
   if (confirmedDates) {
@@ -205,7 +209,7 @@ export async function updateModule(
 
   const supabase = await createClient();
   const { error } = await supabase.from("module").update(toRow(parsed.data)!).eq("id", id);
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   revalidatePath("/modules");
   revalidatePath(`/modules/${id}`);
@@ -228,7 +232,8 @@ async function removeFolder(
     if (entry.id) files.push(`${prefix}/${entry.name}`);
     else await removeFolder(supabase, bucket, `${prefix}/${entry.name}`);
   }
-  if (files.length) await supabase.storage.from(bucket).remove(files);
+  if (files.length)
+    logFailure("Fichiers du module", await supabase.storage.from(bucket).remove(files));
 }
 
 /**
@@ -270,12 +275,16 @@ export async function deleteModule(id: string, typedName: string): Promise<Delet
       error: "Ce module a une facture numérotée : il ne peut pas être supprimé. Termine-le.",
     };
   }
-  if (error) return { error: failure("supprimer le module") };
+  if (error) return { error: failure("supprimer le module", { cause: error }) };
 
   // La base est à jour : un échec de nettoyage du stockage ne doit pas défaire la suppression.
   try {
     const paths = removablePaths(own, elsewhere);
-    if (paths.length) await supabase.storage.from("module-documents").remove(paths);
+    if (paths.length)
+      logFailure(
+        "Documents du module",
+        await supabase.storage.from("module-documents").remove(paths),
+      );
     for (const a of assessments ?? []) {
       await removeFolder(supabase, ASSESSMENT_FILES_BUCKET, `${auth.user.id}/${a.id}`);
     }
@@ -364,7 +373,7 @@ export async function saveRetrospective(id: string, note: string): Promise<Finis
         .from("module_retrospective")
         .upsert({ module_id: id, note: cleaned.note }, { onConflict: "module_id" })
     : await supabase.from("module_retrospective").delete().eq("module_id", id);
-  if (error) return { error: failure("enregistrer ton retour") };
+  if (error) return { error: failure("enregistrer ton retour", { cause: error }) };
   refreshModule(id);
   revalidatePath(`/modules/${id}/finish`);
   return { ok: true };
@@ -394,7 +403,7 @@ export async function undoFinishModule(
         : { finished_at: RESTORED_ARCHIVED_AT, archived_at: RESTORED_ARCHIVED_AT },
     )
     .eq("id", id);
-  if (error) return { error: failure("annuler") };
+  if (error) return { error: failure("annuler", { cause: error }) };
   refreshModule(id);
   return { ok: true };
 }
@@ -406,7 +415,7 @@ export async function reopenModule(id: string): Promise<FinishModuleResult> {
     .from("module")
     .update({ finished_at: null, archived_at: null })
     .eq("id", id);
-  if (error) return { error: failure("rouvrir le module") };
+  if (error) return { error: failure("rouvrir le module", { cause: error }) };
   refreshModule(id);
   return { ok: true };
 }
@@ -423,7 +432,7 @@ export async function setAdminDoc(id: string, key: string, value: boolean): Prom
   if (!mod) return { error: NOT_FOUND.module };
   const adminDocs = { ...((mod.admin_docs as Record<string, boolean>) ?? {}), [key]: value };
   const { error } = await supabase.from("module").update({ admin_docs: adminDocs }).eq("id", id);
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
   revalidatePath(`/modules/${id}`);
   revalidatePath(`/modules/${id}/billing`);
   revalidatePath("/billing");
@@ -437,7 +446,7 @@ export async function setHiddenFromToday(id: string, hidden: boolean): Promise<A
     .from("module")
     .update({ hidden_from_today: hidden })
     .eq("id", id);
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
   revalidatePath(`/modules/${id}`);
   revalidatePath("/dashboard");
   return { saved: true };
@@ -448,7 +457,7 @@ export async function setSchoolTopics(id: string, text: string): Promise<AdminDo
   const value = text.trim().slice(0, 4000) || null;
   const supabase = await createClient();
   const { error } = await supabase.from("module").update({ school_topics: value }).eq("id", id);
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
   revalidatePath(`/modules/${id}`);
   revalidatePath("/dashboard");
   return { saved: true };

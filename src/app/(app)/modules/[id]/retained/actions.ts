@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +31,7 @@ export async function retainResource(moduleId: string, resourceId: string): Prom
       { module_id: moduleId, resource_id: resourceId },
       { onConflict: "module_id,resource_id", ignoreDuplicates: true },
     );
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
 
   revalidatePath(`/modules/${moduleId}`);
   revalidatePath("/resources");
@@ -40,11 +41,13 @@ export async function retainResource(moduleId: string, resourceId: string): Prom
 
 export async function unretainResource(moduleId: string, resourceId: string): Promise<void> {
   const supabase = await createClient();
-  await supabase
-    .from("module_resource")
-    .delete()
-    .eq("module_id", moduleId)
-    .eq("resource_id", resourceId);
+  orThrow(
+    await supabase
+      .from("module_resource")
+      .delete()
+      .eq("module_id", moduleId)
+      .eq("resource_id", resourceId),
+  );
   revalidatePath(`/modules/${moduleId}`);
   revalidatePath(`/resources/${resourceId}`);
 }

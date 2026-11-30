@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { attachGroupsToUngroupedAssessments } from "@/lib/assessments/attach-groups";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -140,7 +141,8 @@ export async function updateStudent(
       parsed.data.schoolYear ?? currentSchoolYear(),
       parsed.data.scholarGroup || null,
     );
-    if (promoError) return { error: failure("enregistrer la promotion", { kept: true }) };
+    if (promoError)
+      return { error: failure("enregistrer la promotion", { kept: true, cause: promoError }) };
   }
 
   if (error) {
@@ -160,7 +162,7 @@ export async function updateStudent(
 export async function deleteStudent(id: string) {
   "use server";
   const supabase = await createClient();
-  await supabase.from("student").delete().eq("id", id);
+  orThrow(await supabase.from("student").delete().eq("id", id));
   revalidatePath("/students");
   redirect("/students");
 }
@@ -446,7 +448,7 @@ export async function confirmStudentsImport(
     const { error } = await supabase
       .from("student_year")
       .upsert(enrollments, { onConflict: "student_id,year" });
-    if (error) return { error: failure("inscrire les étudiant·es à l’année") };
+    if (error) return { error: failure("inscrire les étudiant·es à l’année", { cause: error }) };
   }
 
   // US-77 : groupes du module (créés au besoin) puis appartenances, recalculés côté serveur.
@@ -471,7 +473,7 @@ export async function confirmStudentsImport(
           toCreate.map((name) => ({ module_id: target.moduleId!, name, type: "tp" as const })),
         )
         .select("id, name");
-      if (error || !made) return { error: failure("créer les groupes") };
+      if (error || !made) return { error: failure("créer les groupes", { cause: error }) };
       for (const g of made) idByGroup.set(g.name, g.id);
       groupsCreated = made.length;
       await attachGroupsToUngroupedAssessments(
@@ -496,7 +498,7 @@ export async function confirmStudentsImport(
       const { error } = await supabase
         .from("group_member")
         .upsert(links, { onConflict: "student_group_id,student_id", ignoreDuplicates: true });
-      if (error) return { error: failure("ajouter aux groupes") };
+      if (error) return { error: failure("ajouter aux groupes", { cause: error }) };
     }
     memberships = links.length;
     revalidatePath(`/modules/${target.moduleId}`);

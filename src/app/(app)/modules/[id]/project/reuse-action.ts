@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure, orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -73,7 +74,7 @@ export async function startFromProject(
       .from("module_project")
       .update(patch)
       .eq("id", existing.id);
-    if (upError) return { error: failure("remplacer le brief") };
+    if (upError) return { error: failure("remplacer le brief", { cause: upError }) };
     if (keepThemes && themes?.length) {
       const { data: current } = await supabase
         .from("project_theme")
@@ -91,7 +92,7 @@ export async function startFromProject(
         }));
       if (added.length) {
         const { error: themeError } = await supabase.from("project_theme").insert(added);
-        if (themeError) return { error: failure("copier les thèmes") };
+        if (themeError) return { error: failure("copier les thèmes", { cause: themeError }) };
       }
     }
     revalidatePath(`/modules/${moduleId}/project`);
@@ -108,7 +109,7 @@ export async function startFromProject(
     })
     .select("id")
     .single();
-  if (error || !created) return { error: failure("créer le projet") };
+  if (error || !created) return { error: failure("créer le projet", { cause: error }) };
 
   const plan = planProjectReuse(
     {
@@ -121,7 +122,10 @@ export async function startFromProject(
   );
 
   const rollback = async () => {
-    await supabase.from("module_project").delete().eq("id", created.id);
+    logFailure(
+      "Retour en arrière : projet",
+      await supabase.from("module_project").delete().eq("id", created.id),
+    );
   };
 
   if (plan.themes.length) {
@@ -149,13 +153,15 @@ export async function startFromProject(
       .eq("module_id", moduleId);
     const groupIds = (groups ?? []).map((g) => g.id);
     if (groupIds.length) {
-      await supabase
-        .from("assessment_group")
-        .insert(
-          newAssessments.flatMap((a) =>
-            groupIds.map((student_group_id) => ({ assessment_id: a.id, student_group_id })),
+      orThrow(
+        await supabase
+          .from("assessment_group")
+          .insert(
+            newAssessments.flatMap((a) =>
+              groupIds.map((student_group_id) => ({ assessment_id: a.id, student_group_id })),
+            ),
           ),
-        );
+      );
     }
   }
 

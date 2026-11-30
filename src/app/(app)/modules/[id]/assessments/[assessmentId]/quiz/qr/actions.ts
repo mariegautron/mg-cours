@@ -33,7 +33,7 @@ export async function createClassLink(
   const { error } = await supabase
     .from("quiz_class_link")
     .insert({ quiz_id: quiz.id, token, token_hash: hashToken(token) });
-  if (error) return { error: failure("créer le QR code") };
+  if (error) return { error: failure("créer le QR code", { cause: error }) };
   revalidatePath(qrPath(moduleId, assessmentId));
   return {};
 }
@@ -50,7 +50,7 @@ export async function revokeClassLink(
     .update({ revoked_at: new Date().toISOString() })
     .eq("quiz_id", quiz.id)
     .is("revoked_at", null);
-  if (error) return { error: failure("arrêter le QR code") };
+  if (error) return { error: failure("arrêter le QR code", { cause: error }) };
   revalidatePath(qrPath(moduleId, assessmentId));
   return {};
 }
@@ -77,9 +77,9 @@ export async function releaseName(
     .from("quiz_attempt")
     .update({ token_hash: hashToken(generateToken()), sent_at: null, used_at: null })
     .eq("id", attemptId);
-  if (tokenError) return { error: failure("libérer ce nom") };
+  if (tokenError) return { error: failure("libérer ce nom", { cause: tokenError }) };
   const { error } = await supabase.from("quiz_claim").delete().eq("attempt_id", attemptId);
-  if (error) return { error: failure("libérer ce nom") };
+  if (error) return { error: failure("libérer ce nom", { cause: error }) };
   revalidatePath(qrPath(moduleId, assessmentId));
   return {};
 }

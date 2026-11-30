@@ -64,7 +64,7 @@ export async function publishResults(
           .from("result_link")
           .update({ payload: payload as never })
           .eq("id", existing);
-        if (error) return { error: failure("publier les résultats") };
+        if (error) return { error: failure("publier les résultats", { cause: error }) };
         refreshed += 1;
         continue;
       }
@@ -75,7 +75,7 @@ export async function publishResults(
         token_hash: hashToken(token),
         payload: payload as never,
       });
-      if (error) return { error: failure("publier les résultats") };
+      if (error) return { error: failure("publier les résultats", { cause: error }) };
       created.push({
         studentId: r.id,
         name: r.name,
@@ -107,7 +107,7 @@ export async function regenerateResultLink(
     .eq("assessment_id", assessmentId)
     .eq("student_id", studentId)
     .is("revoked_at", null);
-  if (revokeError) return { error: failure("régénérer le lien") };
+  if (revokeError) return { error: failure("régénérer le lien", { cause: revokeError }) };
   const token = generateToken();
   const { error } = await supabase.from("result_link").insert({
     assessment_id: assessmentId,
@@ -115,7 +115,7 @@ export async function regenerateResultLink(
     token_hash: hashToken(token),
     payload: payload as never,
   });
-  if (error) return { error: failure("régénérer le lien") };
+  if (error) return { error: failure("régénérer le lien", { cause: error }) };
   refresh(moduleId, assessmentId);
   return {
     created: [
@@ -137,7 +137,7 @@ export async function revokeResultLink(
     .eq("assessment_id", assessmentId)
     .eq("student_id", studentId)
     .is("revoked_at", null);
-  if (error) return { error: failure("révoquer le lien") };
+  if (error) return { error: failure("révoquer le lien", { cause: error }) };
   refresh(moduleId, assessmentId);
   return {};
 }
@@ -169,7 +169,7 @@ export async function refreshPublishedResults(
         .from("result_link")
         .update({ payload: payload as never, published_at: new Date().toISOString() })
         .eq("id", linkId);
-      if (error) return { error: failure("mettre à jour les notes publiées") };
+      if (error) return { error: failure("mettre à jour les notes publiées", { cause: error }) };
       refreshed += 1;
     }
   }

@@ -43,7 +43,7 @@ export function DeleteSchoolButton({ id, name }: { id: string; name: string }) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={() => startTransition(() => void deleteSchool(id))}>
+          <AlertDialogAction onClick={() => startTransition(() => deleteSchool(id))}>
             Supprimer
           </AlertDialogAction>
         </AlertDialogFooter>

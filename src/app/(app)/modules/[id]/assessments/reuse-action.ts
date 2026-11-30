@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -44,10 +45,12 @@ export async function reuseAssessment(moduleId: string, formData: FormData): Pro
     );
   }
   // « Reprise : à relire » jusqu'au premier enregistrement (sans effet si la base n'est pas à jour).
-  await supabase
-    .from("assessment")
-    .update({ copied_from_id: source.id, needs_review: true })
-    .eq("id", created.id);
+  orThrow(
+    await supabase
+      .from("assessment")
+      .update({ copied_from_id: source.id, needs_review: true })
+      .eq("id", created.id),
+  );
   const { copied } = await copyAssessmentFiles(
     supabase,
     auth.user.id,
@@ -55,7 +58,7 @@ export async function reuseAssessment(moduleId: string, formData: FormData): Pro
     created.id,
   );
   if (copied.length)
-    await supabase.from("assessment").update({ files: copied }).eq("id", created.id);
+    orThrow(await supabase.from("assessment").update({ files: copied }).eq("id", created.id));
   revalidatePath(`/modules/${moduleId}/assessments`);
   redirect(`/modules/${moduleId}/assessments/${created.id}/edit`);
 }

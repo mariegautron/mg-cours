@@ -1,5 +1,7 @@
 "use server";
 
+import { failure } from "@/lib/messages";
+import { logFailure, orThrow } from "@/lib/supabase/result";
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
@@ -74,7 +76,10 @@ export async function createQuiz(moduleId: string, assessmentId: string): Promis
         `${path(moduleId, assessmentId)}?error=${encodeURIComponent(`Le QCM n’a pas pu être créé (${error.message}).`)}`,
       );
     if (!assessment.type)
-      await supabase.from("assessment").update({ type: "QCM" }).eq("id", assessmentId);
+      logFailure(
+        "Type de l'évaluation",
+        await supabase.from("assessment").update({ type: "QCM" }).eq("id", assessmentId),
+      );
   }
   refresh(moduleId, assessmentId);
   redirect(path(moduleId, assessmentId));
@@ -136,7 +141,14 @@ export async function saveQuizConfig(
 
   // Les règles ne changent plus une fois le QCM publié : des tirages existent peut-être déjà.
   if (draft) {
-    await supabase.from("quiz_draw_rule").delete().eq("quiz_id", quiz.id);
+    {
+      const { error: writeError } = await supabase
+        .from("quiz_draw_rule")
+        .delete()
+        .eq("quiz_id", quiz.id);
+      if (writeError)
+        return { errors: [failure("enregistrer les règles de tirage", { cause: writeError })] };
+    }
     const { error: ruleError } = await supabase.from("quiz_draw_rule").insert(
       config.rules.map((r, position) => ({
         quiz_id: quiz.id,
@@ -151,10 +163,13 @@ export async function saveQuizConfig(
     if (ruleError)
       return { errors: [`Les règles n’ont pas pu être enregistrées (${ruleError.message}).`] };
     // Barème = total des points du tirage, identique pour toutes et tous.
-    await supabase
-      .from("assessment")
-      .update({ max_score: quizTotalPoints(config.rules) })
-      .eq("id", assessmentId);
+    {
+      const { error: writeError } = await supabase
+        .from("assessment")
+        .update({ max_score: quizTotalPoints(config.rules) })
+        .eq("id", assessmentId);
+      if (writeError) return { errors: [failure("enregistrer le barème", { cause: writeError })] };
+    }
   }
   refresh(moduleId, assessmentId);
   return { saved: true };
@@ -205,10 +220,12 @@ export async function openQuizNow(
       );
   }
   const supabase = await createClient();
-  await supabase
-    .from("quiz")
-    .update({ status: "published", ...window })
-    .eq("id", quiz.id);
+  orThrow(
+    await supabase
+      .from("quiz")
+      .update({ status: "published", ...window })
+      .eq("id", quiz.id),
+  );
   refresh(moduleId, assessmentId);
   revalidatePath(target);
   redirect(target);
@@ -228,7 +245,13 @@ export async function passInClass(
   if (quiz.status === "draft") {
     const problems = await publishProblems(quiz);
     if (problems.length) return { error: `Publication impossible : ${problems.join(" ")}` };
-    await supabase.from("quiz").update({ status: "published" }).eq("id", quiz.id);
+    {
+      const { error: writeError } = await supabase
+        .from("quiz")
+        .update({ status: "published" })
+        .eq("id", quiz.id);
+      if (writeError) return { error: failure("publier le QCM", { cause: writeError }) };
+    }
   }
   const prepared = await prepareLinks(moduleId, assessmentId, {}, new FormData());
   // « Tout le monde a déjà un lien » n'est pas un problème ici : les copies existent.
@@ -263,7 +286,7 @@ export async function publishQuiz(moduleId: string, assessmentId: string): Promi
       `${path(moduleId, assessmentId)}?error=${encodeURIComponent(`Publication impossible : ${problems.join(" ")}`)}`,
     );
   const supabase = await createClient();
-  await supabase.from("quiz").update({ status: "published" }).eq("id", quiz.id);
+  orThrow(await supabase.from("quiz").update({ status: "published" }).eq("id", quiz.id));
   refresh(moduleId, assessmentId);
   redirect(path(moduleId, assessmentId));
 }
@@ -282,7 +305,7 @@ export async function unpublishQuiz(moduleId: string, assessmentId: string): Pro
     redirect(
       `${path(moduleId, assessmentId)}?error=${encodeURIComponent(`${count} copie${count > 1 ? "s sont" : " est"} déjà commencée${count > 1 ? "s" : ""} : le QCM ne peut plus repasser en brouillon.`)}`,
     );
-  await supabase.from("quiz").update({ status: "draft" }).eq("id", quiz.id);
+  orThrow(await supabase.from("quiz").update({ status: "draft" }).eq("id", quiz.id));
   refresh(moduleId, assessmentId);
   redirect(path(moduleId, assessmentId));
 }
@@ -306,11 +329,17 @@ async function doCloseQuiz(moduleId: string, assessmentId: string): Promise<void
   const quiz = await getQuizByAssessment(assessmentId);
   if (!quiz) redirect(path(moduleId, assessmentId));
   const supabase = await createClient();
-  await supabase
-    .from("quiz_attempt")
-    .update({ status: "submitted", submitted_at: new Date().toISOString(), submitted_late: false })
-    .eq("quiz_id", quiz.id)
-    .eq("status", "in_progress");
+  orThrow(
+    await supabase
+      .from("quiz_attempt")
+      .update({
+        status: "submitted",
+        submitted_at: new Date().toISOString(),
+        submitted_late: false,
+      })
+      .eq("quiz_id", quiz.id)
+      .eq("status", "in_progress"),
+  );
   const { data: attempts } = await supabase
     .from("quiz_attempt")
     .select("id")
@@ -319,7 +348,7 @@ async function doCloseQuiz(moduleId: string, assessmentId: string): Promise<void
     // Une copie déjà relue en entier garde sa note : clôturer ne la recalcule pas.
     .or("review_complete.is.null,review_complete.eq.false");
   for (const a of attempts ?? []) await regradeAttempt(supabase, a.id);
-  await supabase.from("quiz").update({ status: "closed" }).eq("id", quiz.id);
+  orThrow(await supabase.from("quiz").update({ status: "closed" }).eq("id", quiz.id));
   refresh(moduleId, assessmentId);
 }
 
@@ -511,10 +540,13 @@ export async function prepareLinks(
       if (res.ok) {
         mailed = true;
         emailed += 1;
-        await supabase
-          .from("quiz_attempt")
-          .update({ sent_at: new Date().toISOString() })
-          .eq("id", data.id);
+        logFailure(
+          "Date d'envoi du lien",
+          await supabase
+            .from("quiz_attempt")
+            .update({ sent_at: new Date().toISOString() })
+            .eq("id", data.id),
+        );
       } else notEmailed.push(`${name} (${res.reason})`);
     } else if (send) notEmailed.push(`${name} (pas d’adresse e-mail)`);
     links.push({
@@ -630,10 +662,13 @@ export async function regenerateLink(
       emailed = res.ok;
       emailReport = res.ok ? "E-mail envoyé." : `E-mail non envoyé : ${res.reason}.`;
       if (res.ok)
-        await supabase
-          .from("quiz_attempt")
-          .update({ sent_at: new Date().toISOString() })
-          .eq("id", attemptId);
+        logFailure(
+          "Date d'envoi du lien",
+          await supabase
+            .from("quiz_attempt")
+            .update({ sent_at: new Date().toISOString() })
+            .eq("id", attemptId),
+        );
     }
   }
   refresh(moduleId, assessmentId);
@@ -788,11 +823,14 @@ export async function reopenAttempt(
       })
       .eq("id", attemptId);
     if (error) return `La copie n’a pas pu être rouverte (${error.message}).`;
-    await supabase
-      .from("grade")
-      .update({ value: null })
-      .eq("student_id", attempt.student_id)
-      .eq("assessment_id", assessmentId);
+    {
+      const { error: writeError } = await supabase
+        .from("grade")
+        .update({ value: null })
+        .eq("student_id", attempt.student_id)
+        .eq("assessment_id", assessmentId);
+      if (writeError) return failure("retirer la note de la copie rouverte", { cause: writeError });
+    }
   });
 }
 

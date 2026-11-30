@@ -44,7 +44,7 @@ export function StudentActions({ id, name }: { id: string; name: string }) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Annuler</AlertDialogCancel>
-          <AlertDialogAction onClick={() => startTransition(() => void deleteStudent(id))}>
+          <AlertDialogAction onClick={() => startTransition(() => deleteStudent(id))}>
             Supprimer {name}
           </AlertDialogAction>
         </AlertDialogFooter>

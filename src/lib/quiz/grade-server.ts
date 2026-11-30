@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { buildReview, gradeAttempt } from "@/lib/quiz/grading";
@@ -58,7 +59,9 @@ export async function regradeAttempt(
 
   const value = grade.complete ? grade.score : null;
   if (existing) {
-    await supabase.from("grade").update({ value, attendance: "present" }).eq("id", existing.id);
+    orThrow(
+      await supabase.from("grade").update({ value, attendance: "present" }).eq("id", existing.id),
+    );
   } else if (value !== null) {
     const { error: insertError } = await supabase.from("grade").insert({
       owner_id: attempt.owner_id,

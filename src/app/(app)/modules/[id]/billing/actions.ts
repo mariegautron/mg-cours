@@ -143,7 +143,7 @@ async function markSent(moduleId: string, invoiceId: string): Promise<BillingAct
     .from("invoice")
     .update({ status: "sent", sent_at: new Date().toISOString() })
     .eq("id", invoiceId);
-  if (error) return { error: failure("enregistrer la facture comme envoyée") };
+  if (error) return { error: failure("enregistrer la facture comme envoyée", { cause: error }) };
   await advanceModule(moduleId, "invoice_sent");
   refresh(moduleId);
   return { ok: true };
@@ -167,7 +167,7 @@ export async function markInvoicePaid(moduleId: string): Promise<BillingActionSt
     .from("invoice")
     .update({ status: "paid", paid_on: new Date().toISOString().slice(0, 10) })
     .eq("id", invoice.id);
-  if (error) return { error: failure("enregistrer la facture comme payée") };
+  if (error) return { error: failure("enregistrer la facture comme payée", { cause: error }) };
   await advanceModule(moduleId, "paid");
   refresh(moduleId);
   return { ok: true };
@@ -203,7 +203,7 @@ export async function deleteInvoice(moduleId: string): Promise<BillingActionStat
   }
   const supabase = await createClient();
   const { error } = await supabase.from("invoice").delete().eq("id", invoice.id);
-  if (error) return { error: failure("supprimer la facture") };
+  if (error) return { error: failure("supprimer la facture", { cause: error }) };
   refresh(moduleId);
   return { ok: true };
 }
@@ -233,7 +233,7 @@ export async function setInvoiceStep(
       .from("module")
       .update({ iceberg_state: next })
       .eq("id", moduleId);
-    if (error) return { error: failure("enregistrer la facture") };
+    if (error) return { error: failure("enregistrer la facture", { cause: error }) };
   }
 
   try {

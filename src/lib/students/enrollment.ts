@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -51,9 +52,11 @@ export async function enroll(
   studentIds: string[],
 ): Promise<void> {
   if (studentIds.length === 0) return;
-  await supabase.from("module_student").upsert(
-    [...new Set(studentIds)].map((student_id) => ({ module_id: moduleId, student_id })),
-    { onConflict: "module_id,student_id", ignoreDuplicates: true },
+  orThrow(
+    await supabase.from("module_student").upsert(
+      [...new Set(studentIds)].map((student_id) => ({ module_id: moduleId, student_id })),
+      { onConflict: "module_id,student_id", ignoreDuplicates: true },
+    ),
   );
 }
 

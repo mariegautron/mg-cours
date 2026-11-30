@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import "server-only";
 
 import { makeupOverview, type MakeupGroup } from "@/lib/assessments/makeup-overview";
@@ -104,11 +105,13 @@ export async function unenrollFromMakeups(
       .eq("student_id", studentId)
       .maybeSingle();
     if (g?.value != null) continue;
-    await supabase
-      .from("assessment_student")
-      .delete()
-      .eq("assessment_id", m.id)
-      .eq("student_id", studentId);
+    orThrow(
+      await supabase
+        .from("assessment_student")
+        .delete()
+        .eq("assessment_id", m.id)
+        .eq("student_id", studentId),
+    );
     // QCM de rattrapage pas encore rendu : le lien est révoqué (plus de droit au rattrapage).
     const { data: quiz } = await supabase
       .from("quiz")
@@ -116,13 +119,15 @@ export async function unenrollFromMakeups(
       .eq("assessment_id", m.id)
       .maybeSingle();
     if (quiz)
-      await supabase
-        .from("quiz_attempt")
-        .update({ revoked_at: new Date().toISOString() })
-        .eq("quiz_id", quiz.id)
-        .eq("student_id", studentId)
-        .neq("status", "submitted")
-        .is("revoked_at", null);
+      orThrow(
+        await supabase
+          .from("quiz_attempt")
+          .update({ revoked_at: new Date().toISOString() })
+          .eq("quiz_id", quiz.id)
+          .eq("student_id", studentId)
+          .neq("status", "submitted")
+          .is("revoked_at", null),
+      );
   }
 }
 

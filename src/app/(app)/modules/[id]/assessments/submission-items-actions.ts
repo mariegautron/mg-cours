@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import { ASSESSMENT_FILES_BUCKET } from "@/lib/assessments/files";
@@ -53,7 +54,7 @@ export async function addSubmissionLink(
     label: label.trim().slice(0, LABEL_MAX_LENGTH),
     added_by: "teacher",
   });
-  if (error) return { error: failure("ajouter le lien", { kept: true }) };
+  if (error) return { error: failure("ajouter le lien", { kept: true, cause: error }) };
   refresh(moduleId, assessmentId);
   return { ok: true };
 }
@@ -74,11 +75,17 @@ export async function registerSubmissionFile(
   }
   const check = validateFile(file);
   if (!check.ok) {
-    await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([file.path]);
+    logFailure(
+      "Fichier refusé",
+      await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([file.path]),
+    );
     return { error: check.error };
   }
   if (!(await assessmentExists(moduleId, assessmentId))) {
-    await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([file.path]);
+    logFailure(
+      "Fichier refusé",
+      await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([file.path]),
+    );
     return { error: NOT_FOUND.assessment };
   }
   const { error } = await supabase.from("submission_item").insert({
@@ -93,7 +100,10 @@ export async function registerSubmissionFile(
     added_by: "teacher",
   });
   if (error) {
-    await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([file.path]);
+    logFailure(
+      "Fichier refusé",
+      await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([file.path]),
+    );
     return { error: failure("enregistrer le fichier") };
   }
   refresh(moduleId, assessmentId);
@@ -114,9 +124,12 @@ export async function deleteSubmissionItem(
     .maybeSingle();
   if (!item) return { error: "Cet élément n’existe plus." };
   const { error } = await supabase.from("submission_item").delete().eq("id", itemId);
-  if (error) return { error: failure("supprimer") };
+  if (error) return { error: failure("supprimer", { cause: error }) };
   if (item.storage_path)
-    await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([item.storage_path]);
+    logFailure(
+      "Fichier d'un rendu",
+      await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([item.storage_path]),
+    );
   refresh(moduleId, assessmentId);
   return { ok: true };
 }
@@ -150,7 +163,7 @@ export async function updateSubmitSettings(
     } as never)
     .eq("id", assessmentId)
     .eq("module_id", moduleId);
-  if (error) return { error: failure("enregistrer le mode de rendu") };
+  if (error) return { error: failure("enregistrer le mode de rendu", { cause: error }) };
   refresh(moduleId, assessmentId);
   return { ok: true };
 }
@@ -158,10 +171,13 @@ export async function updateSubmitSettings(
 /** Marque les dépôts d'étudiant·es de l'évaluation comme vus (la notification disparaît). Sans effet si la colonne manque. */
 export async function markDepositsSeen(assessmentId: string): Promise<void> {
   const supabase = await createClient();
-  await supabase
-    .from("submission_item")
-    .update({ teacher_seen_at: new Date().toISOString() } as never)
-    .eq("assessment_id", assessmentId)
-    .eq("added_by", "student")
-    .is("teacher_seen_at" as never, null);
+  logFailure(
+    "Dépôts vus",
+    await supabase
+      .from("submission_item")
+      .update({ teacher_seen_at: new Date().toISOString() } as never)
+      .eq("assessment_id", assessmentId)
+      .eq("added_by", "student")
+      .is("teacher_seen_at" as never, null),
+  );
 }

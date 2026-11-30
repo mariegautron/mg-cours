@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure } from "@/lib/supabase/result";
 import { kindOption, type AssessmentKind } from "@/lib/assessments/kind";
 import { SCHOOL_GRADE_TYPE, validateSchoolGrade } from "@/lib/assessments/module-notes";
 import { prepareMakeupInAdvance } from "@/app/(app)/modules/[id]/assessments/makeup-action";
@@ -138,11 +139,14 @@ async function defaultOralStart(
     .eq("id", courseId)
     .maybeSingle();
   if (!course?.start_time) return;
-  await supabase
-    .from("assessment")
-    .update({ oral_start_time: course.start_time })
-    .eq("id", assessmentId)
-    .is("oral_start_time", null);
+  logFailure(
+    "Heure de début de l'oral",
+    await supabase
+      .from("assessment")
+      .update({ oral_start_time: course.start_time })
+      .eq("id", assessmentId)
+      .is("oral_start_time", null),
+  );
 }
 
 const subjectColumns = (d: {
@@ -250,7 +254,7 @@ export async function createAssessment(
     .select("id")
     .single();
 
-  if (error || !data) return { error: failure("enregistrer", { kept: true }) };
+  if (error || !data) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   const { error: groupsError } = groupIds.length
     ? await supabase
@@ -258,7 +262,10 @@ export async function createAssessment(
         .insert(groupIds.map((student_group_id) => ({ assessment_id: data.id, student_group_id })))
     : { error: null };
   if (groupsError) {
-    await supabase.from("assessment").delete().eq("id", data.id);
+    logFailure(
+      "Retour en arrière : évaluation",
+      await supabase.from("assessment").delete().eq("id", data.id),
+    );
     return { error: failure("enregistrer", { kept: true }) };
   }
 
@@ -388,7 +395,7 @@ export async function updateAssessment(
     const { error: addError } = await supabase
       .from("assessment_group")
       .insert(added.map((student_group_id) => ({ assessment_id: assessmentId, student_group_id })));
-    if (addError) return { error: failure("enregistrer", { kept: true }) };
+    if (addError) return { error: failure("enregistrer", { kept: true, cause: addError }) };
   }
   if (removed.length) {
     // Les notes de groupe des groupes retirés disparaissent (sinon elles compteraient encore) ;
@@ -425,7 +432,12 @@ export async function deleteAssessment(moduleId: string, assessmentId: string) {
   const { error } = await supabase.from("assessment").delete().eq("id", assessmentId);
   // Les fichiers du sujet ne servent plus à rien : on les retire du stockage privé.
   const paths = (assessments ?? []).flatMap((a) => parseResourceFiles(a.files).map((f) => f.path));
-  if (!error && paths.length) await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove(paths);
+  if (error) throw error;
+  if (paths.length)
+    logFailure(
+      "Fichiers du sujet",
+      await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove(paths),
+    );
   revalidatePath(`/modules/${moduleId}/assessments`);
   redirect(`/modules/${moduleId}/assessments`);
 }
@@ -700,7 +712,7 @@ async function saveGrade(
       .from("group_grade_member")
       .delete()
       .eq("grade_id", gradeId);
-    if (clearError) return { error: failure("enregistrer") };
+    if (clearError) return { error: failure("enregistrer", { cause: clearError }) };
     if (memberOverrides.overrides.size > 0) {
       const { error: insertError } = await supabase.from("group_grade_member").insert(
         [...memberOverrides.overrides].map(([studentId, o]) => ({
@@ -711,7 +723,7 @@ async function saveGrade(
           justification: o.justification,
         })),
       );
-      if (insertError) return { error: failure("enregistrer") };
+      if (insertError) return { error: failure("enregistrer", { cause: insertError }) };
     }
   }
 
@@ -870,8 +882,11 @@ export async function deleteAssessmentFile(assessmentId: string, path: string) {
     .from("assessment")
     .update({ files: files.filter((f) => f.path !== path) })
     .eq("id", assessmentId);
-  if (error) return;
-  await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([path]);
+  if (error) throw error;
+  logFailure(
+    "Fichier du sujet",
+    await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([path]),
+  );
   revalidatePath(`/modules/${assessment.module_id}/assessments/${assessmentId}`);
 }
 
@@ -969,14 +984,17 @@ export async function createSchoolGrade(
     })
     .select("id")
     .single();
-  if (error || !data) return { error: failure("enregistrer", { kept: true }) };
+  if (error || !data) return { error: failure("enregistrer", { kept: true, cause: error }) };
   const { error: groupsError } = groups.length
     ? await supabase
         .from("assessment_group")
         .insert(groups.map((g) => ({ assessment_id: data.id, student_group_id: g.id })))
     : { error: null };
   if (groupsError) {
-    await supabase.from("assessment").delete().eq("id", data.id);
+    logFailure(
+      "Retour en arrière : évaluation",
+      await supabase.from("assessment").delete().eq("id", data.id),
+    );
     return { error: failure("enregistrer", { kept: true }) };
   }
   revalidatePath(`/modules/${moduleId}/assessments`);

@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
 import { failure } from "@/lib/messages";
@@ -27,7 +28,7 @@ export async function addPhrase(_prev: PhraseState, formData: FormData): Promise
   if (text.length > 300) return { error: "300 caractères maximum." };
   const supabase = await createClient();
   const { error } = await supabase.from("appreciation_phrase").insert({ part, text });
-  if (error) return { error: failure("enregistrer") };
+  if (error) return { error: failure("enregistrer", { cause: error }) };
   revalidatePath("/settings");
   return { ok: true };
 }
@@ -42,13 +43,13 @@ export async function updatePhrase(
   if (text.length > 300) return { error: "300 caractères maximum." };
   const supabase = await createClient();
   const { error } = await supabase.from("appreciation_phrase").update({ text }).eq("id", id);
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   revalidatePath("/settings");
   return { ok: true };
 }
 
 export async function deletePhrase(id: string) {
   const supabase = await createClient();
-  await supabase.from("appreciation_phrase").delete().eq("id", id);
+  orThrow(await supabase.from("appreciation_phrase").delete().eq("id", id));
   revalidatePath("/settings");
 }

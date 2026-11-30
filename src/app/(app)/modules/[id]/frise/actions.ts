@@ -68,7 +68,7 @@ export async function updateModuleLink(
     .eq("module_id", moduleId)
     .is("revoked_at", null)
     .select("id");
-  if (error) return { error: failure("mettre à jour le lien") };
+  if (error) return { error: failure("mettre à jour le lien", { cause: error }) };
   if (!data?.length) return { error: "Aucun lien actif : crée-le d’abord." };
   revalidatePath(`/modules/${moduleId}/frise`);
   const notes = await publishModuleNotes(moduleId);
@@ -145,7 +145,7 @@ export async function publishModuleLink(
     token_hash: hashToken(token),
     payload,
   });
-  if (error) return { error: failure("créer le lien") };
+  if (error) return { error: failure("créer le lien", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/frise`);
   return { url: moduleShareUrl(clientEnv.NEXT_PUBLIC_APP_URL, token) };
 }
@@ -158,7 +158,7 @@ export async function revokeModuleLink(moduleId: string): Promise<ShareState> {
     .update({ revoked_at: new Date().toISOString() })
     .eq("module_id", moduleId)
     .is("revoked_at", null);
-  if (error) return { error: failure("révoquer le lien") };
+  if (error) return { error: failure("révoquer le lien", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/frise`);
   return { revoked: true };
 }
@@ -174,7 +174,7 @@ export async function markAssessmentReady(
     .update({ prep_status: "ready" })
     .eq("id", assessmentId)
     .eq("module_id", moduleId);
-  if (error) return { error: failure("changer le statut du sujet") };
+  if (error) return { error: failure("changer le statut du sujet", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/frise`);
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
   return {};
@@ -192,7 +192,7 @@ export async function setAssessmentPrepStatus(
     .update({ prep_status: status })
     .eq("id", assessmentId)
     .eq("module_id", moduleId);
-  if (error) return { error: failure("changer l’état du sujet") };
+  if (error) return { error: failure("changer l’état du sujet", { cause: error }) };
   revalidatePath(`/modules/${moduleId}/assessments`);
   revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
   revalidatePath(`/modules/${moduleId}/frise`);

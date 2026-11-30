@@ -1,5 +1,6 @@
 "use server";
 
+import { logFailure, orThrow } from "@/lib/supabase/result";
 import { retainResource } from "@/app/(app)/modules/[id]/retained/actions";
 import { addCourseResource } from "@/app/(app)/modules/[id]/courses/workspace-actions";
 import { revalidatePath } from "next/cache";
@@ -76,7 +77,7 @@ export async function createResource(
     .select("id")
     .single();
 
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   await retainIfAsked(data.id, formData);
   revalidatePath("/resources");
@@ -111,7 +112,7 @@ export async function updateResource(
     })
     .eq("id", id);
 
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   revalidatePath("/resources");
   revalidatePath(`/resources/${id}`);
@@ -182,7 +183,7 @@ export async function createDraftResource(formData: FormData): Promise<void> {
     status: "progress",
     intent_note: intentNote || null,
   });
-  if (error) return;
+  if (error) throw error;
   revalidatePath("/resources");
 }
 
@@ -249,10 +250,12 @@ export async function searchResourceContent(
 
 async function setArchived(id: string, archived: boolean) {
   const supabase = await createClient();
-  await supabase
-    .from("resource")
-    .update({ archived_at: archived ? new Date().toISOString() : null })
-    .eq("id", id);
+  orThrow(
+    await supabase
+      .from("resource")
+      .update({ archived_at: archived ? new Date().toISOString() : null })
+      .eq("id", id),
+  );
   revalidatePath("/resources");
   revalidatePath(`/resources/${id}`);
 }
@@ -277,8 +280,12 @@ export async function deleteResource(id: string) {
     .maybeSingle();
   const paths = parseResourceFiles(current?.files).map((f) => f.path);
   const { error } = await supabase.from("resource").delete().eq("id", id);
-  if (error) return;
-  if (paths.length) await supabase.storage.from(RESOURCE_FILES_BUCKET).remove(paths);
+  if (error) throw error;
+  if (paths.length)
+    logFailure(
+      "Fichiers de la ressource",
+      await supabase.storage.from(RESOURCE_FILES_BUCKET).remove(paths),
+    );
   revalidatePath("/resources");
   redirect("/resources");
 }
@@ -340,8 +347,11 @@ export async function deleteResourceFile(resourceId: string, path: string) {
     .from("resource")
     .update({ files: files.filter((f) => f.path !== path) })
     .eq("id", resourceId);
-  if (error) return;
-  await supabase.storage.from(RESOURCE_FILES_BUCKET).remove([path]);
+  if (error) throw error;
+  logFailure(
+    "Fichier de la ressource",
+    await supabase.storage.from(RESOURCE_FILES_BUCKET).remove([path]),
+  );
   revalidatePath(`/resources/${resourceId}`);
 }
 
@@ -358,7 +368,7 @@ export async function restoreResourceVersion(resourceId: string, versionId: stri
   if (!version) return;
 
   const { error } = await supabase.from("resource").update(version).eq("id", resourceId);
-  if (error) return;
+  if (error) throw error;
 
   revalidatePath("/resources");
   revalidatePath(`/resources/${resourceId}`);
@@ -452,7 +462,7 @@ export async function duplicateResource(
     })
     .select("id")
     .single();
-  if (error || !copy) return { error: failure("dupliquer la ressource") };
+  if (error || !copy) return { error: failure("dupliquer la ressource", { cause: error }) };
 
   // Fichiers : vraie copie dans le dossier de la nouvelle ressource.
   const storage = supabase.storage.from(RESOURCE_FILES_BUCKET);
@@ -463,7 +473,7 @@ export async function duplicateResource(
     if (!copyError) files.push({ ...f, path });
   }
   // Les images du contenu se résolvent par nom dans le dossier de la ressource : mêmes noms ici.
-  if (files.length) await supabase.from("resource").update({ files }).eq("id", copy.id);
+  if (files.length) orThrow(await supabase.from("resource").update({ files }).eq("id", copy.id));
 
   // Mêmes questions liées (mini-QCM).
   const { data: links } = await supabase
@@ -471,9 +481,11 @@ export async function duplicateResource(
     .select("question_id")
     .eq("resource_id", resourceId);
   if (links?.length) {
-    await supabase
-      .from("resource_question")
-      .insert(links.map((l) => ({ resource_id: copy.id, question_id: l.question_id })));
+    orThrow(
+      await supabase
+        .from("resource_question")
+        .insert(links.map((l) => ({ resource_id: copy.id, question_id: l.question_id }))),
+    );
   }
 
   // Séance d'origine : seulement si elle appartient au module choisi.

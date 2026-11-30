@@ -38,7 +38,7 @@ export async function saveOralObservation(
       .delete()
       .eq("assessment_id", assessmentId)
       .eq("student_id", studentId);
-    if (error) return { error: failure("retirer l’observation") };
+    if (error) return { error: failure("retirer l’observation", { cause: error }) };
   } else {
     const { data: existing, error: readError } = await supabase
       .from("student_observation")
@@ -46,7 +46,7 @@ export async function saveOralObservation(
       .eq("assessment_id", assessmentId)
       .eq("student_id", studentId)
       .maybeSingle();
-    if (readError) return { error: failure("enregistrer", { kept: true }) };
+    if (readError) return { error: failure("enregistrer", { kept: true, cause: readError }) };
     const { error } = existing
       ? await supabase
           .from("student_observation")
@@ -61,7 +61,7 @@ export async function saveOralObservation(
           note,
           is_private: isPrivate,
         });
-    if (error) return { error: failure("enregistrer", { kept: true }) };
+    if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   }
   revalidatePath(`/students/${studentId}`);
   revalidatePath(`/modules/${moduleId}/appreciations`, "layout");

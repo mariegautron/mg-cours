@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { orderResources } from "@/lib/modules/session-builder";
 import {
   carriedFirst,
@@ -31,12 +32,14 @@ async function setOrder(supabase: Supabase, courseId: string, order: string[]) {
     .select("deliverable")
     .eq("course_id", courseId)
     .maybeSingle();
-  await supabase
-    .from("course_plan")
-    .upsert(
-      { course_id: courseId, deliverable: data?.deliverable ?? "", resource_order: order },
-      { onConflict: "course_id" },
-    );
+  orThrow(
+    await supabase
+      .from("course_plan")
+      .upsert(
+        { course_id: courseId, deliverable: data?.deliverable ?? "", resource_order: order },
+        { onConflict: "course_id" },
+      ),
+  );
 }
 
 /** `null` si la colonne n'existe pas encore : le report n'a alors pas lieu (clôture inchangée). */
@@ -66,14 +69,16 @@ async function undoEntries(supabase: Supabase, courseId: string, entries: readon
       .eq("resource_id", e.resourceId)
       .maybeSingle();
     if (!there) {
-      await supabase.from("course_resource").insert({
-        course_id: courseId,
-        resource_id: e.resourceId,
-        role: e.link.role,
-        activity_type: e.link.activity_type,
-        duration_minutes: e.link.duration_minutes,
-        pedagogical_objective: e.link.pedagogical_objective,
-      });
+      orThrow(
+        await supabase.from("course_resource").insert({
+          course_id: courseId,
+          resource_id: e.resourceId,
+          role: e.link.role,
+          activity_type: e.link.activity_type,
+          duration_minutes: e.link.duration_minutes,
+          pedagogical_objective: e.link.pedagogical_objective,
+        }),
+      );
     }
   }
   let order = await currentOrder(supabase, courseId);
@@ -87,20 +92,28 @@ async function undoEntries(supabase: Supabase, courseId: string, entries: readon
     }
   }
   for (const [target, ids] of byTarget) {
-    await supabase.from("course_resource").delete().eq("course_id", target).in("resource_id", ids);
+    orThrow(
+      await supabase
+        .from("course_resource")
+        .delete()
+        .eq("course_id", target)
+        .in("resource_id", ids),
+    );
     await setOrder(supabase, target, withoutIds(await currentOrder(supabase, target), ids));
   }
 }
 
 async function saveCarryOver(supabase: Supabase, courseId: string, value: CarryOver) {
-  await supabase
-    .from("course")
-    .update({
-      carried_over: (value.carried.length || value.skipped.length
-        ? value
-        : null) as unknown as Json,
-    })
-    .eq("id", courseId);
+  orThrow(
+    await supabase
+      .from("course")
+      .update({
+        carried_over: (value.carried.length || value.skipped.length
+          ? value
+          : null) as unknown as Json,
+      })
+      .eq("id", courseId),
+  );
 }
 
 /**
@@ -173,14 +186,16 @@ export async function applyCarryOver(
           }
         }
       }
-      await supabase
-        .from("course_resource")
-        .delete()
-        .eq("course_id", courseId)
-        .in(
-          "resource_id",
-          entries.map((e) => e.resourceId),
-        );
+      orThrow(
+        await supabase
+          .from("course_resource")
+          .delete()
+          .eq("course_id", courseId)
+          .in(
+            "resource_id",
+            entries.map((e) => e.resourceId),
+          ),
+      );
       if (addedIds.length) {
         await setOrder(
           supabase,

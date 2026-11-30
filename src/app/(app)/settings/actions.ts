@@ -1,5 +1,6 @@
 "use server";
 
+import { orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -55,7 +56,7 @@ export async function saveProfile(
   const { error } = existing
     ? await supabase.from("teacher_profile").update(row).eq("id", existing.id)
     : await supabase.from("teacher_profile").insert(row);
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   revalidatePath("/settings");
   return { saved: true };
@@ -81,7 +82,7 @@ export async function createSchool(
     })
     .select("id")
     .single();
-  if (error || !created) return { error: failure("enregistrer", { kept: true }) };
+  if (error || !created) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   revalidatePath("/settings");
   // Étape suivante de « Nouvelle école » : ses règles de notation.
@@ -110,7 +111,7 @@ export async function updateSchool(
       pa_identifier: d.paIdentifier || null,
     })
     .eq("id", id);
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
   revalidatePath("/settings");
   redirect(`/settings?saved=${encodeURIComponent(d.name)}#schools`);
@@ -119,7 +120,7 @@ export async function updateSchool(
 export async function deleteSchool(id: string) {
   "use server";
   const supabase = await createClient();
-  await supabase.from("school").delete().eq("id", id);
+  orThrow(await supabase.from("school").delete().eq("id", id));
   revalidatePath("/settings");
   redirect("/settings");
 }
@@ -247,7 +248,7 @@ export async function changePassword(
   });
   if (checkError) return { error: "Ce n’est pas ton mot de passe actuel." };
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: failure("changer ton mot de passe", { kept: false }) };
+  if (error) return { error: failure("changer ton mot de passe", { kept: false, cause: error }) };
   return { saved: true };
 }
 
@@ -272,7 +273,7 @@ export async function saveStudentContact(
     .from("teacher_profile")
     .update({ student_contact_email: email || null })
     .eq("id", existing.id);
-  if (error) return { error: failure("enregistrer", { kept: true }) };
+  if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   revalidatePath("/settings");
   return { saved: true };
 }
