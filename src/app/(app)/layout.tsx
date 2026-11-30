@@ -1,5 +1,8 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { ClickTracker } from "@/components/clicks/click-tracker";
+import { CLICKS_COOKIE, clicksEnabled } from "@/lib/clicks/clicks";
 import { BottomNav } from "@/components/bottom-nav";
 import { ModuleNavProvider } from "@/components/modules/module-nav-context";
 import { TopBar } from "@/components/nav/top-bar";
@@ -80,8 +83,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     total: counts.get(m.id)?.total ?? 0,
   }));
 
+  const measureClicks = clicksEnabled((await cookies()).get(CLICKS_COOKIE)?.value);
+
   return (
     <NavigationStatusProvider>
+      {measureClicks ? <ClickTracker /> : null}
       {/* Lien d'évitement (RGAA 12.7) : premier élément focusable, visible au focus. */}
       <a
         href="#contenu"

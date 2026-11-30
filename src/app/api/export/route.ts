@@ -75,7 +75,7 @@ const TABLES = [
 /**
  * Hors export : jetons d'accès (même hachés) et traces techniques sans valeur pour Marie :
  * module_share_link, module_student_link, module_feedback_link, result_link, quiz_class_link,
- * quiz_claim, quiz_ip_failure, projection_event, import_ref. Le carnet d'observations
+ * quiz_claim, quiz_ip_failure, projection_event, import_ref, ui_event. Le carnet d'observations
  * ne sort jamais de l'appli (garde-fou du carnet de séance).
  */
 

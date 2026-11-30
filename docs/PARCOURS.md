@@ -148,6 +148,19 @@ Le menu latéral, son bouton et les phases sous le fil d'Ariane disparaissent. L
   actions principales restent dans la page, sans identifiant `data-action` (elles ne seront donc pas
   comptées par le suivi des clics).
 
+#### Lot B6 : suivi des clics
+
+Écrit le 1er décembre, **pas encore essayé**. La migration `20261220000000_ui_event.sql` est à
+appliquer avant le déploiement.
+
+- Un seul écouteur, dans l'appli de Marie seulement (ni projection, ni espace étudiant·es). Il note
+  l'action (`data-action`), la clé de la page et l'heure. Jamais d'adresse, de nom, de note ni de
+  contenu. Envoi toutes les 10 s et quand l'onglet est caché ; un lot perdu n'est pas renvoyé.
+- Les lignes de plus de 180 jours sont effacées à chaque envoi. Chaque compte n'écrit et ne lit que
+  les siennes. Elles ne sont pas dans l'export.
+- Réglages › Compte : l'interrupteur (actif par défaut, réglé **par navigateur**) et « Mes actions les
+  plus utilisées » sur 30 jours. Si la table manque, seul ce tableau affiche une erreur.
+
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 
 Chemins à jour pour la QA (table unique `src/lib/nav/places.ts`) :

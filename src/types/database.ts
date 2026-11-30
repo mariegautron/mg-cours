@@ -3610,6 +3610,30 @@ export type Database = {
         }
         Relationships: []
       }
+      ui_event: {
+        Row: {
+          action: string
+          at: string
+          id: string
+          page: string
+          user_id: string
+        }
+        Insert: {
+          action: string
+          at?: string
+          id?: string
+          page: string
+          user_id?: string
+        }
+        Update: {
+          action?: string
+          at?: string
+          id?: string
+          page?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

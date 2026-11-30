@@ -13,6 +13,7 @@ import {
 import { readProfileForm, readSchoolForm } from "@/lib/settings/schema";
 import { createClient } from "@/lib/supabase/server";
 import { failure } from "@/lib/messages";
+import { CLICKS_COOKIE } from "@/lib/clicks/clicks";
 import { DENSITY_COOKIE, readDensity } from "@/lib/settings/density";
 import { readTextSize, TEXT_SIZE_COOKIE } from "@/lib/settings/text-size";
 
@@ -274,4 +275,14 @@ export async function saveStudentContact(
   if (error) return { error: failure("enregistrer", { kept: true }) };
   revalidatePath("/settings");
   return { saved: true };
+}
+
+/** Mesure des clics : active par défaut, coupée par un cookie sur ce navigateur. */
+export async function saveClickTracking(enabled: boolean): Promise<void> {
+  const { cookies } = await import("next/headers");
+  (await cookies()).set(CLICKS_COOKIE, enabled ? "on" : "off", {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  });
 }

@@ -1,5 +1,8 @@
 import { ObjectTabs } from "@/components/assessments/object-tabs";
+import { ClickSettings } from "@/components/clicks/click-settings";
 import { PageHeader } from "@/components/ui/page-header";
+import { CLICKS_COOKIE, clicksEnabled } from "@/lib/clicks/clicks";
+import { listTopClicks } from "@/lib/clicks/queries";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
@@ -42,6 +45,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const cookieStore = await cookies();
   const textSize = readTextSize(cookieStore.get(TEXT_SIZE_COOKIE)?.value);
   const density = readDensity(cookieStore.get(DENSITY_COOKIE)?.value);
+  const measureClicks = clicksEnabled(cookieStore.get(CLICKS_COOKIE)?.value);
+  const topClicks = await listTopClicks();
 
   return (
     <div className="max-w-6xl space-y-6">
@@ -226,6 +231,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                   <p className="text-muted-foreground text-sm">Connexion et sécurité.</p>
                   <AccountSection />
                 </section>
+                <ClickSettings enabled={measureClicks} top={topClicks} />
               </div>
             ),
           },
