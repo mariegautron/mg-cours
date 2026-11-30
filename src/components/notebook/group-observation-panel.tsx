@@ -8,6 +8,7 @@ import { ActionError } from "@/components/action-error";
 import { ObservationItem } from "@/components/notebook/observation-item";
 import type { NotebookState } from "@/app/(app)/modules/[id]/courses/[courseId]/notebook/actions";
 import { Button } from "@/components/ui/button";
+import { PrivateCheckbox } from "@/components/notebook/private-checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CHOOSABLE_OBSERVATION_TAGS } from "@/lib/notebook/notebook";
@@ -78,6 +79,7 @@ export function GroupObservationPanel({
                     autoFocus
                   />
                 </div>
+                <PrivateCheckbox />
                 <fieldset>
                   <legend className="mb-2 text-sm font-medium">
                     Étiquette pour le groupe {g.name}
@@ -141,6 +143,7 @@ export function GroupObservationPanel({
                   studentId={o.student_group_id}
                   tag={o.tag}
                   note={o.note}
+                  isPrivate={o.is_private}
                   heading={
                     <span className="font-medium">
                       Groupe {nameOf.get(o.student_group_id) ?? "—"}

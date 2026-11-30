@@ -5,6 +5,11 @@ import { ChevronLeft, ChevronRight, Flag } from "lucide-react";
 
 import { setSlotStatus } from "@/app/(app)/modules/[id]/assessments/[assessmentId]/oral/actions";
 import { GradingSession, type SessionSection } from "@/components/assessments/grading-session";
+import {
+  OralObservations,
+  type OralObservation,
+  type OralObservationGroup,
+} from "@/components/assessments/oral-observations";
 import { OralSpace, type OralSpaceInit } from "@/components/assessments/oral-space";
 import { OralTimer } from "@/components/assessments/oral-timer";
 import type { PlanSlot } from "@/components/assessments/oral-plan";
@@ -40,6 +45,8 @@ export function OralStage({
   absenceRule,
   spaces,
   oralCriteria,
+  observationGroups,
+  oralObservations,
 }: {
   moduleId: string;
   assessmentId: string;
@@ -54,6 +61,9 @@ export function OralStage({
   /** Espaces de correction par groupe ; absent si la table n'est pas encore en base (ancienne grille). */
   spaces?: Record<string, { members: { id: string; name: string }[]; init: OralSpaceInit }>;
   oralCriteria?: OralCriterion[];
+  /** Saisie des observations par personne, dans l’ordre de passage. */
+  observationGroups: OralObservationGroup[];
+  oralObservations: Record<string, OralObservation>;
 }) {
   const [activeGroupId, setActiveGroupId] = useState(
     () => (firstWaiting(slots) ?? slots[slots.length - 1])?.groupId ?? "",
@@ -152,6 +162,14 @@ export function OralStage({
         key={active.id}
         durationMinutes={active.effectiveMinutes}
         onStart={() => setStarted((prev) => new Set(prev).add(active.id))}
+      />
+
+      <OralObservations
+        moduleId={moduleId}
+        assessmentId={assessmentId}
+        groups={observationGroups}
+        activeGroupId={active.groupId}
+        initial={oralObservations}
       />
 
       <section aria-labelledby="stage-grid" className="space-y-3">

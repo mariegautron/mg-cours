@@ -10,6 +10,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 
 import { ActionError } from "@/components/action-error";
+import { PrivateMark } from "@/components/notebook/private-checkbox";
 import { CommentField } from "@/components/assessments/comment-field";
 import type { GradeFormState } from "@/app/(app)/modules/[id]/assessments/actions";
 import { Button } from "@/components/ui/button";
@@ -1400,7 +1401,10 @@ export function GradeForm({
                   {" · "}
                   {o.tag}
                 </span>
-                {o.note ? ` — ${o.note}` : ""}
+                {o.note ? (
+                  <span className={o.isPrivate ? "italic" : undefined}> — {o.note}</span>
+                ) : null}{" "}
+                {o.isPrivate ? <PrivateMark /> : null}
               </li>
             ))}
           </ul>

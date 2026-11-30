@@ -147,6 +147,7 @@ export default async function CourseNotebookPage({
                     studentId={o.student?.id ?? ""}
                     tag={o.tag}
                     note={o.note}
+                    isPrivate={o.is_private}
                     students={students}
                     heading={
                       <>

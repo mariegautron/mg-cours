@@ -52,6 +52,7 @@ async function groupBasis(
       .from("group_observation")
       .select("id, tag, note, created_at, course:course_id(title, session_date)")
       .eq("student_group_id", g.id)
+      .eq("is_private", false)
       .order("created_at", { ascending: true });
     return {
       id: g.id,
@@ -106,6 +107,7 @@ export async function getAppreciationBasis(
       .select("id, tag, note, created_at, course:course_id(title, session_date)")
       .eq("module_id", moduleId)
       .eq("student_id", studentId)
+      .eq("is_private", false)
       .order("created_at", { ascending: true }),
     groupBasis(moduleId, studentId),
   ]);

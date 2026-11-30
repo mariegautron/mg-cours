@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ObservationItem } from "@/components/notebook/observation-item";
+import { PrivateCheckbox } from "@/components/notebook/private-checkbox";
 import { GroupObservationPanel } from "@/components/notebook/group-observation-panel";
 import type { CourseObservation, GroupObservationRow } from "@/lib/notebook/queries";
 import {
@@ -87,8 +88,13 @@ export function ObservationPanel({
     name: string;
     tag: ObservationTag;
     note: string;
+    isPrivate: boolean;
   } | null>(null);
-  const [retry, setRetry] = useState<{ studentId: string; note: string } | null>(null);
+  const [retry, setRetry] = useState<{
+    studentId: string;
+    note: string;
+    isPrivate: boolean;
+  } | null>(null);
   const [seenState, setSeenState] = useState(state);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const [noteLength, setNoteLength] = useState(0);
@@ -122,7 +128,11 @@ export function ObservationPanel({
   if (seenState !== state) {
     setSeenState(state);
     if (state.error && optimistic) {
-      setRetry({ studentId: optimistic.studentId, note: optimistic.note });
+      setRetry({
+        studentId: optimistic.studentId,
+        note: optimistic.note,
+        isPrivate: optimistic.isPrivate,
+      });
       setOpenId(optimistic.studentId);
       setOptimistic(null);
       setToastOn(false);
@@ -243,6 +253,10 @@ export function ObservationPanel({
             ) : null}
           </p>
         </div>
+        <PrivateCheckbox
+          id={`${panelId}-private`}
+          defaultChecked={retry?.studentId === s.id ? retry.isPrivate : undefined}
+        />
         <fieldset>
           <legend className="mb-2 text-sm font-medium">Étiquette pour {name}</legend>
           <div className="@container">
@@ -257,13 +271,15 @@ export function ObservationPanel({
                   aria-pressed={selectedTag === t.value}
                   pendingLabel="Notée"
                   disabled={pending}
-                  onClick={() => {
+                  onClick={(e) => {
+                    const box = e.currentTarget.form?.elements.namedItem("isPrivate");
                     setUndone(null);
                     setOptimistic({
                       studentId: s.id,
                       name,
                       tag: t.value,
                       note: noteRef.current?.value ?? "",
+                      isPrivate: box instanceof HTMLInputElement && box.checked,
                     });
                     setToastOn(true);
                     // On referme tout de suite, après le départ du formulaire.
@@ -492,6 +508,7 @@ export function ObservationPanel({
                     studentId={o.student_group_id}
                     tag={o.tag}
                     note={o.note}
+                    isPrivate={o.is_private}
                     heading={
                       <span className="font-medium">
                         Groupe {groupList?.find((g) => g.id === o.student_group_id)?.name ?? "—"}
@@ -507,6 +524,7 @@ export function ObservationPanel({
                     studentId={o.student?.id ?? ""}
                     tag={o.tag}
                     note={o.note}
+                    isPrivate={o.is_private}
                     students={students}
                     heading={
                       <span className="font-medium">

@@ -10,6 +10,7 @@ export interface JournalObservation {
   id: string;
   tag: ObservationTag;
   note: string | null;
+  is_private: boolean;
   created_at: string;
   module: { id: string; name: string } | null;
   course: { title: string } | null;
@@ -70,6 +71,7 @@ export function StudentJournal({
                   studentId={studentId}
                   tag={o.tag}
                   note={o.note}
+                  isPrivate={o.is_private}
                   heading={
                     <>
                       <time dateTime={o.created_at} className="font-semibold">

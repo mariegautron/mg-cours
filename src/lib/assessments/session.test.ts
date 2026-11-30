@@ -24,6 +24,16 @@ describe("correctionProgress", () => {
     expect(correctionProgress([{ corrected: false, dirty: false }]).label).toBe("0/1 corrigée");
     expect(correctionProgress([]).label).toBe("0/0 corrigée");
   });
+
+  it("compte une absence excusée comme traitée, à part des copies notées", () => {
+    const p = correctionProgress([
+      { corrected: true, dirty: false },
+      { corrected: true, dirty: false },
+      { corrected: true, excused: true, dirty: false },
+    ]);
+    expect(p.done).toBe(3);
+    expect(p.label).toBe("2 notées + 1 absence excusée sur 3");
+  });
 });
 
 describe("neighborId", () => {
@@ -65,6 +75,7 @@ describe("observationsForCopy", () => {
     studentName: "Lea Test",
     tag: "Participation",
     note: null,
+    isPrivate: false,
     createdAt: "2026-10-01T10:00:00Z",
     ...over,
   });

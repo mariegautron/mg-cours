@@ -76,6 +76,7 @@ export interface ObservationLine {
   studentName: string;
   tag: string;
   note: string | null;
+  isPrivate: boolean;
   createdAt: string;
 }
 

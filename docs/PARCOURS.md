@@ -46,6 +46,12 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
 - **Lot B** (P8, P12) : Évaluations du module → « Notes de la classe » : une ligne par personne, une
   colonne par évaluation (note sur 20, « R » pour un rattrapage, absence excusée en toutes lettres),
   moyennes groupe, individuelle et finale, en-têtes fixes au défilement, « Exporter le tableau (CSV) ».
+- **Lot C** (P5, P8, P14 ; migration `20261218000000_private_observations.sql` à appliquer avant le
+  push) : case « Privé » sur chaque observation (personne ou groupe) ; une observation privée reste
+  visible pour Marie (cadenas, « Privé », italique) mais n'entre jamais dans la base des
+  appréciations, les brouillons ni la vue de classe. Oral : « Observations par personne » sous le
+  chronomètre, le groupe affiché suit le passage, enregistrement à la sortie du champ, « 2/4
+  personnes avec une observation » par groupe.
 
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 

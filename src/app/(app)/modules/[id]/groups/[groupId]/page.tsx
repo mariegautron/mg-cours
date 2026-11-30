@@ -116,6 +116,7 @@ export default async function GroupPage({ params }: PageProps<"/modules/[id]/gro
                   studentId={groupId}
                   tag={o.tag}
                   note={o.note}
+                  isPrivate={o.is_private}
                   heading={
                     <>
                       <time dateTime={o.created_at} className="font-semibold">

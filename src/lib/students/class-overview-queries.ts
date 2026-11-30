@@ -18,7 +18,8 @@ export async function loadClassOverview(
 ): Promise<{ overview: OverviewRow[]; groupRows: GroupOverviewRow[] }> {
   const [groups, observations, appreciations, rules, averages] = await Promise.all([
     listModuleGroups(id),
-    listModuleObservations(id),
+    // Vue qui sert à écrire les appréciations : sans les observations privées.
+    listModuleObservations(id).then((rows) => rows.filter((o) => !o.is_private)),
     listAppreciations(id),
     getSchoolRulesForModule(id),
     moduleStudentAverages(id),
@@ -52,6 +53,7 @@ export async function loadClassOverview(
     ? await supabase
         .from("group_observation")
         .select("student_group_id, tag")
+        .eq("is_private", false)
         .in(
           "student_group_id",
           groups.map((g) => g.id),

@@ -197,6 +197,18 @@ export default async function OralPage({
           subject={mod.name}
           absenceRule={schoolRule}
           spaces={Object.keys(spaces).length > 0 ? spaces : undefined}
+          observationGroups={orderedSlots.map((slot) => ({
+            id: slot.groupId,
+            name: slot.groupName,
+            members: (assessment.groups.find((g) => g.id === slot.groupId)?.members ?? []).map(
+              (m) => ({ id: m.id, name: `${m.first_name} ${m.last_name}` }),
+            ),
+          }))}
+          oralObservations={Object.fromEntries(
+            moduleObservations
+              .filter((o) => o.assessment_id === assessmentId)
+              .map((o) => [o.student_id, { note: o.note ?? "", isPrivate: o.is_private }]),
+          )}
           oralCriteria={Object.keys(spaces).length > 0 ? oralCriteria : undefined}
         />
       ) : (

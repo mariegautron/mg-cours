@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { saveCourseClosure } from "@/app/(app)/modules/[id]/courses/[courseId]/notebook/actions";
 import { ClosureForm } from "@/components/notebook/closure-form";
 import { ProjectionStatus } from "@/components/notebook/projection-status";
+import { PrivateMark } from "@/components/notebook/private-checkbox";
 import { Pill } from "@/components/dashboard/pill";
 import { Button } from "@/components/ui/button";
 import { loadCourseSubjects } from "@/lib/assessments/present-data";
@@ -101,9 +102,11 @@ export default async function CourseClosePage({
                   <strong>
                     {o.student ? `${o.student.first_name} ${o.student.last_name}` : "—"}
                   </strong>{" "}
-                  · {OBSERVATION_TAG_LABELS[o.tag]}
+                  · {OBSERVATION_TAG_LABELS[o.tag]} {o.is_private ? <PrivateMark /> : null}
                   {o.note?.trim() ? (
-                    <span className="text-muted-foreground block">« {o.note.trim()} »</span>
+                    <span className={`text-muted-foreground block ${o.is_private ? "italic" : ""}`}>
+                      « {o.note.trim()} »
+                    </span>
                   ) : null}
                 </span>
                 <span className="text-muted-foreground">{time(o.created_at)}</span>

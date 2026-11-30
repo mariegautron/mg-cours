@@ -36,7 +36,12 @@ describe("notebookStudents", () => {
 describe("readObservationForm", () => {
   it("accepte une étiquette seule, la note vide devient null", () => {
     const r = readObservationForm(form({ studentId: UUID, tag: "participation", note: "  " }));
-    expect(r.success && r.data).toEqual({ studentId: UUID, tag: "participation", note: null });
+    expect(r.success && r.data).toEqual({
+      studentId: UUID,
+      tag: "participation",
+      note: null,
+      isPrivate: false,
+    });
   });
 
   it("refuse une étiquette inconnue ou un·e étudiant·e invalide", () => {

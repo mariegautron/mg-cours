@@ -13,6 +13,7 @@ import { ActionError } from "@/components/action-error";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PrivateCheckbox, PrivateMark } from "@/components/notebook/private-checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -30,6 +31,7 @@ export function ObservationItem({
   studentId,
   tag,
   note,
+  isPrivate,
   heading,
   students,
   scope = "student",
@@ -39,6 +41,7 @@ export function ObservationItem({
   studentId: string;
   tag: ObservationTag;
   note: string | null;
+  isPrivate: boolean;
   /** Ligne d'en-tête (date, personne, séance…). */
   heading: React.ReactNode;
   /** Si fourni, la personne peut être changée. */
@@ -108,6 +111,7 @@ export function ObservationItem({
               rows={4}
             />
           </div>
+          <PrivateCheckbox defaultChecked={isPrivate} />
           {state.error ? <ActionError error={state.error} /> : null}
           <div className="flex gap-2">
             <Button type="submit" size="touch" disabled={pending}>
@@ -124,8 +128,11 @@ export function ObservationItem({
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {heading}
               <Badge variant="outline">{OBSERVATION_TAG_LABELS[tag]}</Badge>
+              {isPrivate ? <PrivateMark /> : null}
             </p>
-            {note ? <p className="mt-1 whitespace-pre-wrap">{note}</p> : null}
+            {note ? (
+              <p className={`mt-1 whitespace-pre-wrap ${isPrivate ? "italic" : ""}`}>{note}</p>
+            ) : null}
           </div>
           <div className="flex shrink-0 gap-1">
             <Button type="button" variant="outline" size="touch" onClick={() => setEditing(true)}>

@@ -50,7 +50,7 @@ export async function addObservation(
 ): Promise<NotebookState> {
   const parsed = readObservationForm(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Saisie invalide." };
-  const { studentId, tag, note } = parsed.data;
+  const { studentId, tag, note, isPrivate } = parsed.data;
 
   if (!(await courseBelongsToModule(moduleId, courseId))) return { error: NOT_FOUND.course };
 
@@ -77,6 +77,7 @@ export async function addObservation(
       student_id: studentId,
       tag,
       note,
+      is_private: isPrivate,
     })
     .select("id")
     .single();
@@ -99,7 +100,7 @@ export async function updateObservation(
 ): Promise<NotebookState> {
   const parsed = readObservationForm(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Saisie invalide." };
-  const { studentId, tag, note } = parsed.data;
+  const { studentId, tag, note, isPrivate } = parsed.data;
   const supabase = await createClient();
   const { data: before } = await supabase
     .from("student_observation")
@@ -109,7 +110,7 @@ export async function updateObservation(
   if (!before) return { error: "Cette observation n’existe plus." };
   const { error } = await supabase
     .from("student_observation")
-    .update({ student_id: studentId, tag, note })
+    .update({ student_id: studentId, tag, note, is_private: isPrivate })
     .eq("id", observationId);
   if (error) return { error: failure("enregistrer", { kept: true }) };
   if (before.course_id) refresh(before.module_id, before.course_id);
@@ -288,7 +289,7 @@ export async function addGroupObservation(
 ): Promise<NotebookState> {
   const parsed = readGroupObservationForm(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Saisie invalide." };
-  const { groupId, tag, note } = parsed.data;
+  const { groupId, tag, note, isPrivate } = parsed.data;
   if (!(await courseBelongsToModule(moduleId, courseId))) return { error: NOT_FOUND.course };
 
   const supabase = await createClient();
@@ -302,7 +303,14 @@ export async function addGroupObservation(
 
   const { data: created, error } = await supabase
     .from("group_observation")
-    .insert({ module_id: moduleId, course_id: courseId, student_group_id: groupId, tag, note })
+    .insert({
+      module_id: moduleId,
+      course_id: courseId,
+      student_group_id: groupId,
+      tag,
+      note,
+      is_private: isPrivate,
+    })
     .select("id")
     .single();
   if (error || !created) return { error: failure("enregistrer") };
@@ -323,11 +331,11 @@ export async function updateGroupObservation(
 ): Promise<NotebookState> {
   const parsed = readGroupObservationForm(formData);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Saisie invalide." };
-  const { groupId, tag, note } = parsed.data;
+  const { groupId, tag, note, isPrivate } = parsed.data;
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("group_observation")
-    .update({ student_group_id: groupId, tag, note })
+    .update({ student_group_id: groupId, tag, note, is_private: isPrivate })
     .eq("id", observationId)
     .select("module_id, course_id")
     .maybeSingle();

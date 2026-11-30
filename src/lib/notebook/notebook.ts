@@ -55,12 +55,14 @@ export const observationSchema = z.object({
   studentId: z.uuid("Étudiant·e invalide."),
   tag: z.enum(TAG_VALUES, "Choisis une étiquette."),
   note: optionalText(1000),
+  isPrivate: z.boolean(),
 });
 
 export const groupObservationSchema = z.object({
   groupId: z.uuid("Groupe invalide."),
   tag: z.enum(TAG_VALUES, "Choisis une étiquette."),
   note: optionalText(1000),
+  isPrivate: z.boolean(),
 });
 
 export function readGroupObservationForm(formData: FormData) {
@@ -68,6 +70,7 @@ export function readGroupObservationForm(formData: FormData) {
     groupId: formData.get("groupId") ?? "",
     tag: formData.get("tag") || formData.get("tagDefault") || "",
     note: formData.get("note") ?? "",
+    isPrivate: formData.get("isPrivate") === "on",
   });
 }
 
@@ -77,6 +80,7 @@ export function readObservationForm(formData: FormData) {
     // `tagDefault` : étiquette choisie au clavier, utilisée quand aucun bouton d'étiquette n'a envoyé le formulaire.
     tag: formData.get("tag") || formData.get("tagDefault") || "",
     note: formData.get("note") ?? "",
+    isPrivate: formData.get("isPrivate") === "on",
   });
 }
 

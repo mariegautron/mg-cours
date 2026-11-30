@@ -1143,6 +1143,7 @@ export type Database = {
           course_id: string | null
           created_at: string
           id: string
+          is_private: boolean
           module_id: string
           note: string | null
           owner_id: string
@@ -1154,6 +1155,7 @@ export type Database = {
           course_id?: string | null
           created_at?: string
           id?: string
+          is_private?: boolean
           module_id: string
           note?: string | null
           owner_id?: string
@@ -1165,6 +1167,7 @@ export type Database = {
           course_id?: string | null
           created_at?: string
           id?: string
+          is_private?: boolean
           module_id?: string
           note?: string | null
           owner_id?: string
@@ -3337,9 +3340,11 @@ export type Database = {
       }
       student_observation: {
         Row: {
+          assessment_id: string | null
           course_id: string | null
           created_at: string
           id: string
+          is_private: boolean
           module_id: string
           note: string | null
           owner_id: string
@@ -3348,9 +3353,11 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assessment_id?: string | null
           course_id?: string | null
           created_at?: string
           id?: string
+          is_private?: boolean
           module_id: string
           note?: string | null
           owner_id?: string
@@ -3359,9 +3366,11 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assessment_id?: string | null
           course_id?: string | null
           created_at?: string
           id?: string
+          is_private?: boolean
           module_id?: string
           note?: string | null
           owner_id?: string
@@ -3370,6 +3379,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "student_observation_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "assessment"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "student_observation_course_id_fkey"
             columns: ["course_id"]

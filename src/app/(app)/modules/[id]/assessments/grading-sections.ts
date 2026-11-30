@@ -17,6 +17,7 @@ export function toObservationLines(rows: ModuleObservation[]): ObservationLine[]
     studentName: o.student ? `${o.student.first_name} ${o.student.last_name}` : "",
     tag: OBSERVATION_TAG_LABELS[o.tag] ?? o.tag,
     note: o.note,
+    isPrivate: o.is_private,
     createdAt: o.created_at,
   }));
 }

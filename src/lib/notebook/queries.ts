@@ -8,6 +8,8 @@ export interface CourseObservation {
   id: string;
   tag: ObservationTag;
   note: string | null;
+  /** « Privé » : jamais repris ailleurs (appréciation, export, espace). */
+  is_private: boolean;
   created_at: string;
   student: { id: string; first_name: string; last_name: string } | null;
 }
@@ -17,7 +19,7 @@ export async function listCourseObservations(courseId: string): Promise<CourseOb
   const supabase = await createClient();
   const { data } = await supabase
     .from("student_observation")
-    .select("id, tag, note, created_at, student:student_id(id, first_name, last_name)")
+    .select("id, tag, note, is_private, created_at, student:student_id(id, first_name, last_name)")
     .eq("course_id", courseId)
     .order("created_at", { ascending: false });
   return (data ?? []) as unknown as CourseObservation[];
@@ -27,6 +29,8 @@ export interface StudentObservation {
   id: string;
   tag: ObservationTag;
   note: string | null;
+  /** « Privé » : jamais repris ailleurs (appréciation, export, espace). */
+  is_private: boolean;
   created_at: string;
   course: { id: string; title: string; session_date: string | null } | null;
   module: { id: string; name: string } | null;
@@ -38,7 +42,7 @@ export async function listStudentObservations(studentId: string): Promise<Studen
   const { data } = await supabase
     .from("student_observation")
     .select(
-      "id, tag, note, created_at, course:course_id(id, title, session_date), module:module_id(id, name)",
+      "id, tag, note, is_private, created_at, course:course_id(id, title, session_date), module:module_id(id, name)",
     )
     .eq("student_id", studentId)
     .order("created_at", { ascending: false });
@@ -49,8 +53,12 @@ export interface ModuleObservation {
   id: string;
   tag: ObservationTag;
   note: string | null;
+  /** « Privé » : jamais repris ailleurs (appréciation, export, espace). */
+  is_private: boolean;
   created_at: string;
   student_id: string;
+  /** Oral pendant lequel l’observation a été saisie. */
+  assessment_id: string | null;
   student: { first_name: string; last_name: string } | null;
 }
 
@@ -59,7 +67,9 @@ export async function listModuleObservations(moduleId: string): Promise<ModuleOb
   const supabase = await createClient();
   const { data } = await supabase
     .from("student_observation")
-    .select("id, tag, note, created_at, student_id, student:student_id(first_name, last_name)")
+    .select(
+      "id, tag, note, is_private, created_at, student_id, assessment_id, student:student_id(first_name, last_name)",
+    )
     .eq("module_id", moduleId)
     .order("created_at", { ascending: false });
   return (data ?? []) as unknown as ModuleObservation[];
@@ -91,6 +101,8 @@ export interface GroupObservationRow {
   id: string;
   tag: ObservationTag;
   note: string | null;
+  /** « Privé » : jamais repris ailleurs (appréciation, export, espace). */
+  is_private: boolean;
   created_at: string;
   student_group_id: string;
   course: { id: string; title: string; session_date: string | null } | null;
@@ -105,7 +117,7 @@ export async function listCourseGroupObservations(
     const { data, error } = await supabase
       .from("group_observation")
       .select(
-        "id, tag, note, created_at, student_group_id, course:course_id(id, title, session_date)",
+        "id, tag, note, is_private, created_at, student_group_id, course:course_id(id, title, session_date)",
       )
       .eq("course_id", courseId)
       .order("created_at", { ascending: false });
@@ -122,7 +134,7 @@ export async function listGroupObservations(groupId: string): Promise<GroupObser
     const { data, error } = await supabase
       .from("group_observation")
       .select(
-        "id, tag, note, created_at, student_group_id, course:course_id(id, title, session_date)",
+        "id, tag, note, is_private, created_at, student_group_id, course:course_id(id, title, session_date)",
       )
       .eq("student_group_id", groupId)
       .order("created_at", { ascending: false });
