@@ -2,7 +2,6 @@ import { isSessionReady } from "@/lib/prep-status";
 import Link from "next/link";
 
 import { Pill } from "@/components/dashboard/pill";
-import { DisclosureMenu } from "@/components/ui/disclosure-menu";
 import { Notice } from "@/components/ui/notice";
 import type { CourseWithResources } from "@/lib/modules/queries";
 import { sessionToTeach, todayInParis } from "@/lib/modules/next-session";
@@ -14,7 +13,6 @@ import {
   statusLabel,
 } from "@/lib/modules/workspace";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
 
 /** Colonne étroite de la maquette « Séances » : toutes les séances du module, la courante surlignée. */
 export function SessionList({
@@ -56,8 +54,6 @@ export function SessionList({
       .filter((c) => !c.completion && c.session_date && c.session_date >= today)
       .sort((a, b) => a.session_date!.localeCompare(b.session_date!))[0]?.id ??
     (focus && (!focus.session_date || focus.session_date >= today) ? focus.id : null);
-  // Bouton secondaire commun (DA « Atelier », 32 px).
-  const BTN = buttonVariants({ variant: "secondary" });
   const heading = courses.length > 1 ? `Les ${courses.length} séances` : "La séance";
   const summary = `${minutes ? `${hoursLabel(minutes)} sur ${totalHours} h · ` : ""}${ready} sur ${courses.length} ${courses.length > 1 ? "prêtes" : "prête"}`;
   const body = (
@@ -141,47 +137,6 @@ export function SessionList({
           </p>
         </div>
       ) : null}
-      <div className="mx-1.5 mt-3 flex flex-wrap items-start gap-2">
-        {/* Un seul bouton d'ajout, avec ses trois façons de faire. */}
-        <DisclosureMenu label="Ajouter une séance">
-          <ul className="space-y-1">
-            <li>
-              <Link
-                href={`/modules/${moduleId}/courses/new`}
-                className="hover:bg-muted flex min-h-11 items-center rounded-lg px-3 text-sm"
-              >
-                Une séance vide
-              </Link>
-            </li>
-            <li>
-              <Link
-                href={`/modules/${moduleId}/schedule`}
-                className="hover:bg-muted flex min-h-11 items-center rounded-lg px-3 text-sm"
-              >
-                Importer des dates
-              </Link>
-            </li>
-            <li>
-              <Link
-                href={`/modules/${moduleId}/import-courses`}
-                className="hover:bg-muted flex min-h-11 items-center rounded-lg px-3 text-sm"
-              >
-                Depuis un autre module
-              </Link>
-            </li>
-          </ul>
-        </DisclosureMenu>
-        {courses.length ? (
-          <Link href={`/modules/${moduleId}/planning`} className={BTN}>
-            Planning
-          </Link>
-        ) : null}
-        {courses.length ? (
-          <Link href={`/modules/${moduleId}/frise`} className={BTN}>
-            Espace étudiant·es
-          </Link>
-        ) : null}
-      </div>
     </>
   );
 

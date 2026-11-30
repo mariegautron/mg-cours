@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { loadRoster } from "@/lib/students/enrollment";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Pencil, Presentation } from "lucide-react";
+import { CopyPlus, Pencil } from "lucide-react";
 
 import { Pill } from "@/components/dashboard/pill";
 import { PhaseSteps } from "@/components/modules/phase-steps";
@@ -15,7 +15,7 @@ import { listToCorrect } from "@/lib/dashboard/overview-queries";
 import { modulePhase, phaseFromParam, PREPARE_STEP_KEYS, stepsFor } from "@/lib/modules/phases";
 import { listUpcomingAssessments } from "@/lib/assessments/day-j-queries";
 import { daysBetween } from "@/lib/dashboard/todo";
-import { formatSessionDay } from "@/lib/dashboard/today";
+import { formatSessionDay, timeInParis } from "@/lib/dashboard/today";
 import { formatTimeRange } from "@/lib/modules/course-duration";
 import { getExpectationCoverageView } from "@/lib/modules/expectation-coverage-queries";
 import { createClient } from "@/lib/supabase/server";
@@ -44,10 +44,12 @@ import { isPaid, isSent } from "@/lib/invoice/simple";
 import { loadMakeupGroups } from "@/lib/assessments/makeup-queries";
 import { listModuleGroups } from "@/lib/students/queries";
 import { trameStatus } from "@/lib/ynov/trame";
-import { DisclosureMenu } from "@/components/ui/disclosure-menu";
+import { DeleteModuleDialog } from "@/components/modules/delete-module-dialog";
+import { OpenInWindowButton } from "@/components/present/open-in-window-button";
+import { PageHeader } from "@/components/ui/page-header";
+import { sessionPrimaryAction } from "@/lib/dashboard/primary-action";
 import { HiddenFromTodayToggle } from "@/components/modules/hidden-from-today-toggle";
 import { isHiddenFromToday } from "@/lib/dashboard/module-labels";
-import { buttonVariants } from "@/components/ui/button";
 
 export async function generateMetadata({
   params,
@@ -58,10 +60,6 @@ export async function generateMetadata({
   const mod = await getModule(id);
   return { title: mod?.name ?? "Module" };
 }
-
-// Bouton secondaire commun (DA « Atelier », 32 px).
-
-const BTN = buttonVariants({ variant: "secondary" });
 
 const INVOICE_LABEL = {
   draft: "En préparation",
@@ -82,7 +80,7 @@ function Card({
   aside?: React.ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="bg-card rounded-xl border p-5 shadow-sm">
+    <section aria-labelledby={id} className="bg-card rounded-xl border p-4">
       <div className="mb-3 flex items-center gap-2.5">
         <h2 id={id} className="text-sm font-semibold">
           {title}
@@ -200,18 +198,20 @@ export default async function ModulePage({
   // La moyenne de la classe n'est plus redite ici : elle est dans la page Évaluations du module.
   const retro = finishedView ? await getRetrospectiveNote(id) : null;
   const dueIn = trame.dueDate ? daysBetween(today, trame.dueDate.toISOString().slice(0, 10)) : null;
-  // Phase du module (lot N4) : calculée, ou choisie dans le fil de phase (?phase=…).
+  // Seule la phase en cours est affichée (une ancienne adresse `?phase=` reste acceptée).
   const currentPhase = modulePhase({ today, closed, courses });
   const shownPhase = phaseFromParam(sp.phase) ?? currentPhase;
   // Avis des étudiant·es (phase Clôturer) : fait dès qu'une réponse est arrivée.
   const feedbackCount =
     shownPhase === "close"
-      ? (
-          await (await createClient())
+      ? ((
+          await (
+            await createClient()
+          )
             .from("module_feedback")
             .select("id", { count: "exact", head: true })
             .eq("module_id", id)
-        ).count ?? 0
+        ).count ?? 0)
       : 0;
   // « Cette semaine » (phase Enseigner) : seulement ce qui est à faire dans les 7 jours.
   const inWeek = (d: string | null) => !!d && d >= today && daysBetween(today, d) <= 7;
@@ -257,6 +257,21 @@ export default async function ModulePage({
       action: "Voir",
       href: `/modules/${id}/rattrapages`,
     });
+  // Bouton plein : la prochaine séance (préparer, commencer ou clôturer selon le moment).
+  const nextCourse = upcoming?.course ?? null;
+  const nextAction =
+    nextCourse && !nextCourse.completion
+      ? sessionPrimaryAction({
+          moduleId: id,
+          courseId: nextCourse.id,
+          isToday: upcoming?.isToday ?? false,
+          endTime: nextCourse.end_time,
+          now: timeInParis(),
+        })
+      : null;
+  const offerFinish = !closed && currentPhase === "close";
+  // « Présenter le module » : avant et pendant la première séance.
+  const beforeSecondSession = !closed && doneCourses === 0;
   const meta = [
     mod.school?.name ?? "École non renseignée",
     mod.level,
@@ -267,36 +282,66 @@ export default async function ModulePage({
 
   return (
     <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-muted-foreground mb-1.5 text-[0.8125rem] font-medium">
-            Module · {schoolYearOf(mod.year)}
-          </p>
-          <h1>{mod.name}</h1>
-          <p className="text-muted-foreground mt-1.5">{meta}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Pill>{mod.total_hours} h</Pill>
-          <Pill tone={notes.satisfied ? "ok" : "plain"}>
-            Prévues {planned.length} / {notes.requirement.total} · Notées {notes.enteredTotal} /{" "}
-            {notes.requirement.total}
-          </Pill>
-          <Link href={`/present/modules/${mod.id}`} className={BTN}>
-            <Presentation aria-hidden className="mr-2 size-4" />
-            Présenter le module
-          </Link>
-          <Link href={`/modules/${mod.id}/edit`} className={BTN}>
-            <Pencil aria-hidden className="mr-2 size-4" />
-            Modifier
-          </Link>
-          <DisclosureMenu label="Plus" srLabel="d’actions sur le module" panelClassName="right-0">
-            <HiddenFromTodayToggle moduleId={mod.id} hidden={isHiddenFromToday(mod)} />
-          </DisclosureMenu>
-        </div>
-      </header>
+      <PageHeader
+        title={mod.name}
+        meta={
+          <>
+            {schoolYearOf(mod.year)} · {meta} · <strong>{mod.total_hours} h</strong> · notes prévues{" "}
+            <strong>
+              {planned.length} / {notes.requirement.total}
+            </strong>
+          </>
+        }
+        primary={
+          nextAction
+            ? { id: "w-next", label: nextAction.label, href: nextAction.href }
+            : offerFinish
+              ? { id: "w-fin", label: "Terminer le module", href: `/modules/${id}/finish` }
+              : null
+        }
+        secondary={[
+          beforeSecondSession
+            ? {
+                id: "w-present",
+                element: (
+                  <OpenInWindowButton href={`/present/modules/${id}`} variant="secondary">
+                    Présenter le module
+                  </OpenInWindowButton>
+                ),
+              }
+            : null,
+        ]}
+        more={[
+          {
+            id: "w-edit",
+            label: "Modifier (nom, heures, tarif)",
+            href: `/modules/${id}/edit`,
+            icon: <Pencil aria-hidden />,
+          },
+          {
+            id: "w-hide",
+            element: <HiddenFromTodayToggle moduleId={id} hidden={isHiddenFromToday(mod)} />,
+          },
+          {
+            id: "w-dup",
+            label: "Dupliquer le module",
+            href: `/modules/${id}/edit#dup-name`,
+            icon: <CopyPlus aria-hidden />,
+          },
+          {
+            id: "w-del",
+            danger: true,
+            element: <DeleteModuleDialog id={id} name={mod.name} variant="outline" />,
+          },
+        ]}
+      />
 
       {!mod.school_id ? (
-        <p role="note" className="border-primary/50 bg-primary/10 rounded-xl border p-3 text-sm">
+        <p
+          role="note"
+          data-action="w-school"
+          className="border-status-todo bg-muted rounded-xl border p-3 text-sm"
+        >
           École non choisie : règles par défaut appliquées (celles de Nantes Ynov Campus).{" "}
           <Link
             href={`/modules/${mod.id}/edit`}
@@ -317,22 +362,14 @@ export default async function ModulePage({
           }
         >
           {ficheMessage.text}{" "}
-          {ficheMessage.tone === "warn" ? (
-            <Link href={`/modules/${mod.id}/expectations`} className="underline underline-offset-2">
-              Ouvrir les attendus
-            </Link>
-          ) : null}
         </p>
       ) : null}
 
       {pendingCarry.length ? (
         <p role="status" className="rounded-xl border border-dashed p-3 text-sm">
           <strong>À reporter, en attente :</strong> {pendingCarry.join(", ")}. Il n’y a pas de
-          séance suivante pour les accueillir.{" "}
-          <Link href={`/modules/${mod.id}/courses/new`} className="underline underline-offset-2">
-            Ajouter une séance
-          </Link>
-          , puis « Modifier la clôture » de la séance pour les y placer.
+          séance suivante pour les accueillir. Ajoute une séance (Séances › Liste), puis « Modifier
+          la clôture » de la séance pour les y placer.
         </p>
       ) : null}
 
@@ -460,11 +497,6 @@ export default async function ModulePage({
                       : "Ce que tu retiens de ce module, à écrire sur la page « Terminer le module »."}
                   </p>
                 )}
-                {hero?.offerFinish ? (
-                  <Link href={`/modules/${mod.id}/finish`} className={BTN}>
-                    Terminer le module
-                  </Link>
-                ) : null}
               </Card>
               <Card id="consultable" title="Ce qui reste consultable">
                 <p className="text-muted-foreground text-sm">
@@ -474,20 +506,6 @@ export default async function ModulePage({
             </>
           ) : (
             <>
-              {makeupsPending > 0 ? (
-                <Card id="rattrapages" title="Rattrapages">
-                  <p>
-                    <strong>{makeupsPending} à faire</strong> : absences excusées à rattraper avant
-                    les appréciations et l’envoi des notes.
-                  </p>
-                  <Link
-                    href={`/modules/${id}/rattrapages`}
-                    className="font-semibold underline underline-offset-2"
-                  >
-                    Voir les rattrapages
-                  </Link>
-                </Card>
-              ) : null}
               <Card id="avenir" title="À venir">
                 {upcoming ? (
                   <>
@@ -561,12 +579,6 @@ export default async function ModulePage({
                       {expCoverage.summary.byAssessment} par une évaluation ·{" "}
                       {expCoverage.summary.byNone} par aucun
                     </span>
-                    <Link
-                      href={`/modules/${id}/expectations#couverture`}
-                      className="text-primary text-xs underline underline-offset-2"
-                    >
-                      Voir la couverture
-                    </Link>
                   </dd>
                   <dt className="text-muted-foreground">Grilles prêtes</dt>
                   <dd>
