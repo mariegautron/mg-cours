@@ -21,7 +21,7 @@ const heading = Bricolage_Grotesque({
 });
 
 const mono = JetBrains_Mono({
-  variable: "--font-geist-mono",
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
 });
 
