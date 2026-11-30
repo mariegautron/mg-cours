@@ -226,6 +226,8 @@ export type Database = {
       }
       assessment: {
         Row: {
+          submit_accepts: string
+          submit_mode: string
           review_graded: boolean
           copied_from_id: string | null
           needs_review: boolean
@@ -268,6 +270,8 @@ export type Database = {
           score_scale: Json | null
         }
         Insert: {
+          submit_accepts?: string
+          submit_mode?: string
           review_graded?: boolean
           copied_from_id?: string | null
           needs_review?: boolean
@@ -310,6 +314,8 @@ export type Database = {
           score_scale?: Json | null
         }
         Update: {
+          submit_accepts?: string
+          submit_mode?: string
           review_graded?: boolean
           copied_from_id?: string | null
           needs_review?: boolean
@@ -3464,6 +3470,11 @@ export type Database = {
       }
       submission_item: {
         Row: {
+          batch_id: string | null
+          replaced_at: string | null
+          submitted_at: string | null
+          submitted_by_student_id: string | null
+          teacher_seen_at: string | null
           added_by: string
           assessment_id: string
           created_at: string
@@ -3481,6 +3492,11 @@ export type Database = {
           url: string | null
         }
         Insert: {
+          batch_id?: string | null
+          replaced_at?: string | null
+          submitted_at?: string | null
+          submitted_by_student_id?: string | null
+          teacher_seen_at?: string | null
           added_by?: string
           assessment_id: string
           created_at?: string
@@ -3498,6 +3514,11 @@ export type Database = {
           url?: string | null
         }
         Update: {
+          batch_id?: string | null
+          replaced_at?: string | null
+          submitted_at?: string | null
+          submitted_by_student_id?: string | null
+          teacher_seen_at?: string | null
           added_by?: string
           assessment_id?: string
           created_at?: string

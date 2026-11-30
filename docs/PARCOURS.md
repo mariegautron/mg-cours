@@ -106,6 +106,14 @@ Le menu latéral, son bouton et les phases sous le fil d'Ariane disparaissent. L
   la page de l'évaluation. Nouvel onglet **Notes** (`/modules/[id]/notes`) : tableau croisé,
   moyennes et CSV du lot B. Couverture des attendus : Programme › Attendus et couverture. « Partir
   d'un projet existant » : Évaluations › Projet fil rouge.
+- **B3 · Une évaluation** (P7, P8, P12) : bouton plein selon le moment (Préparer le sujet → Présenter
+  le sujet → Corriger (n) ou Faire passer l'oral → Envoyer les résultats → Voir les résultats) ;
+  onglets **Copies · Sujet · Grille · Attendus**, une ancienne adresse avec ancre (`#dayj-top`) ouvre
+  le bon onglet ; résumé à droite (anneau, moyenne, publication, rattrapages, tableau Hyperplanning
+  après publication, jour de fin estimé d'après les jours de correction dès 3 copies notées).
+  « Prêt pour le jour J ? » et l'état du sujet : onglet Sujet. Horaires de l'oral, rendus déposés et
+  ZIP, rattrapage : onglet Copies. Note bonus : « Modifier ». PDF, e-mail, note de l'école,
+  suppression : « Plus ».
 
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 

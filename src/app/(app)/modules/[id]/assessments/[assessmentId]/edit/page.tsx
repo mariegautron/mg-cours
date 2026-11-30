@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 
 import { updateAssessment } from "@/app/(app)/modules/[id]/assessments/actions";
 import { AssessmentForm } from "@/components/assessments/assessment-form";
+import { BonusSettings } from "@/components/assessments/bonus-settings";
+import { assessmentKindOf, kindBlocks } from "@/lib/assessments/kind";
+import { parseScale } from "@/lib/assessments/score-scale";
 import { AssessmentFiles } from "@/components/assessments/assessment-files";
 import { getAssessment, listGrids } from "@/lib/assessments/queries";
 import { getSchoolRulesForModule } from "@/lib/settings/rules-queries";
@@ -69,6 +72,19 @@ export default async function EditAssessmentPage({
           />
         </section>
       </AssessmentForm>
+      {!assessment.is_group_grade && kindBlocks(assessmentKindOf(assessment)).makeupAndBonus ? (
+        <section aria-labelledby="bonus" className="max-w-xl space-y-2 border-t pt-4">
+          <h2 id="bonus" className="text-sm font-semibold">
+            Note bonus
+          </h2>
+          <BonusSettings
+            moduleId={id}
+            assessmentId={assessmentId}
+            isBonus={assessment.is_bonus}
+            scale={assessment.is_bonus ? parseScale(assessment.score_scale) : null}
+          />
+        </section>
+      ) : null}
     </div>
   );
 }
