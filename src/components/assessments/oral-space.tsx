@@ -647,6 +647,9 @@ export function OralSpace({
                           {" "}
                           : palier {i + 1} sur {current.levels.length}
                         </span>
+                        {on ? (
+                          <span className="ml-1 font-sans text-xs font-semibold">✓ choisi</span>
+                        ) : null}
                       </span>
                       <span className="line-clamp-3 text-xs leading-snug" title={level.description}>
                         {level.description}

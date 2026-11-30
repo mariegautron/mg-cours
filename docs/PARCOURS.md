@@ -61,6 +61,20 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
   (« modifiée après validation, à 9 h 05 »). « Tout copier », le CSV et la publication nomment les
   personnes non validées ; seules les validées sont publiées. Un texte déjà reporté ou publié avant
   ce lot compte comme validé.
+- **Lot E** (P8, correction en « questions ouvertes ») :
+  - « Proposé » = contour pointillé et mot « proposé » ; « choisi » = plein et « ✓ choisi ». La
+    proposition reste affichée après le choix (« proposé : B, d'après … »).
+  - Palier proposé seulement d'après une réponse déjà validée et très proche (60 % de mots en
+    commun), dans cette évaluation, son rattrapage ou une évaluation dupliquée. « 3 notions de
+    l'attendu sur 5 » est un indice, jamais une note. Commentaires déjà écrits pour le même critère
+    et le même palier, en un clic.
+  - « Comparer » : colonnes A à D, « À comparer » (réponses proches aux paliers différents, ou au
+    moins 2 notions de plus et un palier plus bas), « Voir côte à côte ».
+  - « Valider les propositions de cette question (n) » : seulement les réponses sans note et les
+    propositions non contestées, après confirmation.
+  - Réponse à gauche (62 %), paliers, points et commentaire à droite.
+  - Correction classique, rendus et oral : aucune réponse écrite à comparer, donc aucune proposition ;
+    le palier retenu y porte « ✓ choisi » (cartes de paliers et lettres).
 
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 

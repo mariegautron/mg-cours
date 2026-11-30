@@ -12,7 +12,10 @@ import {
   writeReviews,
   type WriteResult,
 } from "@/app/(app)/modules/[id]/assessments/[assessmentId]/correct/open-actions";
+import { LetterChoice } from "@/components/assessments/letter-choice";
+import { OpenCompare } from "@/components/assessments/open-compare";
 import { useVersionedFields, type FieldSaver } from "@/components/assessments/use-oral-fields";
+import { useConfirm } from "@/components/use-confirm";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,6 +28,16 @@ import {
   suggestedCriterionLetter,
   type AnswerEntry,
 } from "@/lib/assessments/open-review";
+import {
+  commentBank,
+  coverageLabel,
+  fairnessAlerts,
+  prepareAnswer,
+  proposalFor,
+  type FairAnswer,
+  type PreparedAnswer,
+} from "@/lib/assessments/open-fairness";
+import { appendComment } from "@/lib/assessments/levels";
 import { isLetter, LETTERS, levelFor, type OralCriterion } from "@/lib/assessments/oral-space";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +89,8 @@ const fmt = (n: number) => String(Math.round(n * 100) / 100).replace(".", ",");
 
 /**
  * Relecture des questions ouvertes tirées au sort : trois vues, validation réponse par réponse,
- * puis écriture dans l'évaluation. Correction à la main, sans aucune analyse automatique.
+ * puis écriture dans l'évaluation. Un palier n'est proposé que d'après une réponse déjà corrigée et
+ * très proche ; rien n'est choisi sans un geste de Marie.
  */
 export function OpenReview({
   moduleId,
@@ -85,6 +99,7 @@ export function OpenReview({
   criteria,
   initialLinks,
   copies,
+  related,
 }: {
   moduleId: string;
   assessmentId: string;
@@ -92,6 +107,8 @@ export function OpenReview({
   criteria: OralCriterion[];
   initialLinks: Record<string, string[]>;
   copies: ReviewCopy[];
+  /** Réponses déjà corrigées ailleurs (rattrapage, évaluation dupliquée) : modèles en lecture. */
+  related: FairAnswer[];
 }) {
   const router = useRouter();
   const [view, setView] = useState<View>("overview");
@@ -103,6 +120,11 @@ export function OpenReview({
   const [writeResult, setWriteResult] = useState<WriteResult | null>(null);
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const [done, setDone] = useState("");
+  const [comparing, setComparing] = useState(false);
+  const [pair, setPair] = useState<[string, string] | null>(null);
+  const [applying, setApplying] = useState(false);
+  const [confirm, confirmDialog] = useConfirm();
   const rootRef = useRef<HTMLDivElement>(null);
 
   const initial = useMemo(() => {
@@ -175,6 +197,54 @@ export function OpenReview({
     criteria.filter((k) => (links[q.questionId] ?? []).includes(k.id));
 
   const submitted = copies.filter((c) => c.submitted);
+
+  // Le texte des réponses ne change pas : ses mots et ses notions sont préparés une seule fois.
+  const prepared = useMemo(() => {
+    const out = new Map<string, PreparedAnswer>();
+    for (const c of copies)
+      if (c.submitted)
+        for (const q of c.drawn) {
+          const key = `${c.id}|${q.position}`;
+          out.set(
+            key,
+            prepareAnswer({
+              key,
+              questionId: q.questionId,
+              name: c.name,
+              text: c.answers[String(q.position)] ?? "",
+              expected: q.expected,
+              letter: "",
+              points: null,
+              comment: "",
+              validated: false,
+              criteria: [],
+              source: null,
+            }),
+          );
+        }
+    return out;
+  }, [copies]);
+  const relatedPrepared = useMemo(() => related.map(prepareAnswer), [related]);
+  const currentAnswers: PreparedAnswer[] = submitted.flatMap((c) =>
+    c.drawn.flatMap((q) => {
+      const base = prepared.get(`${c.id}|${q.position}`);
+      if (!base) return [];
+      const entry = entryOf(c, q.position);
+      return [
+        {
+          ...base,
+          letter: entry.letter,
+          points: entry.points,
+          comment: entry.comment,
+          validated: answerState(entry) === "validated",
+          criteria: criteriaFor(q).map((k) => k.label),
+        },
+      ];
+    }),
+  );
+  const answerOf = new Map(currentAnswers.map((a) => [a.key, a]));
+  const allAnswers = [...currentAnswers, ...relatedPrepared];
+
   const totals = submitted.reduce(
     (acc, c) => {
       const p = copyProgress(liteOf(c), entriesOf(c));
@@ -269,6 +339,15 @@ export function OpenReview({
     const locked = lockedIds.has(c.id);
     const key = `${c.id}|q:${q.position}`;
     const linked = criteriaFor(q);
+    const answer = answerOf.get(`${c.id}|${q.position}`);
+    const proposal = answer ? proposalFor(answer, allAnswers) : null;
+    const notions = answer ? coverageLabel(answer.coverage) : null;
+    const comments =
+      answer && !locked
+        ? commentBank(answer, entry.letter || proposal?.letter || "", allAnswers).filter(
+            (text) => !entry.comment.includes(text),
+          )
+        : [];
     return (
       <article
         key={`${c.id}-${q.position}`}
@@ -276,96 +355,123 @@ export function OpenReview({
         data-answer-card
         aria-label={`Question ${q.position} de ${c.name}`}
         onKeyDown={(e) => onCardKey(e, c, q)}
-        className="bg-card space-y-2 rounded-xl border p-3"
+        className="bg-card grid gap-x-4 gap-y-2 rounded-xl border p-3 lg:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold">
-            {opts.showName ? `${c.name} · ` : ""}Question {q.position} · {fmt(q.points)} pt
-            {q.points > 1 ? "s" : ""}
-          </h3>
-          <span
-            className={cn(
-              "rounded-full border px-2.5 text-xs font-bold",
-              state === "validated" && "border-status-ready text-mint",
-              state === "modified" && "border-status-todo text-sun",
-              state === "pending" && "border-status-published text-sky",
-            )}
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold">
+              {opts.showName ? `${c.name} · ` : ""}Question {q.position} · {fmt(q.points)} pt
+              {q.points > 1 ? "s" : ""}
+            </h3>
+            <span
+              className={cn(
+                "rounded-full border px-2.5 text-xs font-bold",
+                state === "validated" && "border-status-ready text-mint",
+                state === "modified" && "border-status-todo text-sun",
+                state === "pending" && "border-status-published text-sky",
+              )}
+            >
+              {ANSWER_STATE_LABELS[state]}
+            </span>
+            {notions ? <span className="text-muted-foreground text-xs">{notions}</span> : null}
+          </div>
+          {opts.showExpected ? (
+            <details className="text-sm">
+              <summary className="cursor-pointer font-medium">
+                Énoncé et attendu (pour toi seule)
+              </summary>
+              <p className="mt-1 whitespace-pre-wrap">{q.statement}</p>
+              <p className="bg-muted/50 mt-1 rounded p-2 whitespace-pre-wrap">
+                {q.expected || "Pas d’attendu rédigé."}
+              </p>
+            </details>
+          ) : null}
+          <p
+            tabIndex={0}
+            role="region"
+            aria-label={`Réponse de ${c.name}`}
+            className="bg-muted/30 focus-visible:ring-ring max-h-36 overflow-y-auto rounded-lg p-2 text-sm whitespace-pre-wrap focus-visible:ring-2 focus-visible:outline-none"
           >
-            {ANSWER_STATE_LABELS[state]}
-          </span>
+            {c.answers[String(q.position)]?.trim() || "Pas de réponse."}
+          </p>
         </div>
-        {opts.showExpected ? (
-          <details className="text-sm">
-            <summary className="cursor-pointer font-medium">
-              Énoncé et attendu (pour toi seule)
-            </summary>
-            <p className="mt-1 whitespace-pre-wrap">{q.statement}</p>
-            <p className="bg-muted/50 mt-1 rounded p-2 whitespace-pre-wrap">
-              {q.expected || "Pas d’attendu rédigé."}
-            </p>
-          </details>
-        ) : null}
-        <p className="bg-muted/30 rounded-lg p-2 text-sm whitespace-pre-wrap">
-          {c.answers[String(q.position)]?.trim() || "Pas de réponse."}
-        </p>
-        <div
-          role="group"
-          aria-label="Paliers"
-          className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4"
-        >
-          {LETTERS.map((letter) => {
-            const on = val(`${key}:letter`) === letter;
-            const level = linked[0] ? levelFor(linked[0], letter) : null;
-            return (
-              <button
-                key={letter}
-                type="button"
-                aria-pressed={on}
-                disabled={locked}
-                onClick={() => chooseLetter(c, q, letter)}
-                className={cn(
-                  "focus-visible:ring-ring flex min-h-14 flex-col gap-0.5 rounded-xl border-[1.5px] p-2 text-left text-xs focus-visible:ring-2 focus-visible:outline-none disabled:opacity-60",
-                  on ? "border-primary bg-primary/10" : "hover:bg-accent",
-                )}
-              >
-                <span className="font-heading text-base leading-none font-bold">{letter}</span>
-                <span className="leading-snug">{level?.description ?? ""}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="space-y-1 text-sm">
-            <span className="block font-medium">Points (sur {fmt(q.points)})</span>
+        <div className="min-w-0 space-y-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <div role="group" aria-label="Paliers" className="flex gap-1">
+              {LETTERS.map((letter) => (
+                <LetterChoice
+                  key={letter}
+                  letter={letter}
+                  chosen={entry.letter === letter}
+                  proposed={proposal?.letter === letter}
+                  description={linked[0] ? levelFor(linked[0], letter)?.description : undefined}
+                  disabled={locked}
+                  onClick={() => chooseLetter(c, q, letter)}
+                />
+              ))}
+            </div>
             <Input
               inputMode="decimal"
-              className="w-24"
+              aria-label={`Points de ${c.name} (sur ${fmt(q.points)})`}
+              className="h-11 w-16"
               disabled={locked}
               value={val(`${key}:points`)}
               onChange={(e) => f.set(`${key}:points`, e.target.value)}
             />
-          </label>
-          <Button
-            type="button"
-            size="sm"
-            disabled={locked || !isLetter(entry.letter) || entry.points === null}
-            onClick={() => void validate(c, q.position)}
-          >
-            {state === "validated" ? "Validée" : "Valider (Entrée)"}
-          </Button>
-        </div>
-        {conflict(`${key}:letter`)}
-        {conflict(`${key}:points`)}
-        <label className="block space-y-1 text-sm">
-          <span className="font-medium">Commentaire pour cette question</span>
+            <span className="text-muted-foreground text-sm">/ {fmt(q.points)}</span>
+            <Button
+              type="button"
+              size="touch"
+              variant="secondary"
+              disabled={locked || !isLetter(entry.letter) || entry.points === null}
+              onClick={() => void validate(c, q.position)}
+            >
+              {state === "validated" ? "Validée" : "Valider"}
+            </Button>
+          </div>
+          {proposal ? (
+            <p className="text-muted-foreground text-xs">
+              proposé : {proposal.letter}, d’après {proposal.from}
+              {proposal.contested
+                ? ". Des réponses proches ont d’autres paliers : compare avant de choisir."
+                : ""}
+            </p>
+          ) : null}
+          {conflict(`${key}:letter`)}
+          {conflict(`${key}:points`)}
           <Textarea
-            rows={2}
+            rows={4}
+            aria-label={`Commentaire pour la question ${q.position} de ${c.name}`}
+            placeholder="Commentaire pour cette question"
             disabled={locked}
             value={val(`${key}:comment`)}
             onChange={(e) => f.set(`${key}:comment`, e.target.value)}
+            className="field-sizing-content min-h-22"
           />
-        </label>
-        {conflict(`${key}:comment`)}
+          {comments.length > 0 ? (
+            <details className="text-sm">
+              <summary className="cursor-pointer">
+                Commentaires proposés pour ce palier ({comments.length})
+              </summary>
+              <ul className="mt-1 space-y-1">
+                {comments.map((text) => (
+                  <li key={text}>
+                    <button
+                      type="button"
+                      className="hover:bg-accent focus-visible:ring-ring min-h-11 w-full rounded-lg border border-dashed px-2 py-1 text-left focus-visible:ring-2 focus-visible:outline-none"
+                      onClick={() =>
+                        f.set(`${key}:comment`, appendComment(entry.comment, text), true)
+                      }
+                    >
+                      {text}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          {conflict(`${key}:comment`)}
+        </div>
       </article>
     );
   };
@@ -378,6 +484,70 @@ export function OpenReview({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const currentQuestionId = questionId || questionsIndex[0]?.questionId || "";
+  const currentQuestion = questionsIndex.find((q) => q.questionId === currentQuestionId);
+  const questionCards = submitted.flatMap((c) =>
+    c.drawn.filter((q) => q.questionId === currentQuestionId).map((q) => ({ c, q })),
+  );
+  const questionAnswers = currentAnswers.filter((a) => a.questionId === currentQuestionId);
+  const alerts = fairnessAlerts(questionAnswers);
+  // Propositions applicables : réponse sans palier ni points, copie modifiable, rien de contesté.
+  const applicable = questionCards.flatMap(({ c, q }) => {
+    const answer = answerOf.get(`${c.id}|${q.position}`);
+    const entry = entryOf(c, q.position);
+    if (!answer || lockedIds.has(c.id) || entry.letter || entry.points !== null) return [];
+    const proposal = proposalFor(answer, allAnswers);
+    if (!proposal || proposal.contested) return [];
+    // Points du modèle, dans la limite du barème de cette question ; sinon ceux du palier.
+    const points =
+      proposal.points !== null && proposal.points <= q.points
+        ? proposal.points
+        : prefillPoints(proposal.letter, q.points, criteriaFor(q));
+    return points === null ? [] : [{ c, q, letter: proposal.letter, points }];
+  });
+
+  async function applyProposals() {
+    const list = applicable;
+    const n = list.length;
+    if (
+      !(await confirm({
+        title: `Valider ${n} proposition${n > 1 ? "s" : ""} ?`,
+        description: `Le palier et les points proposés sont choisis et validés pour : ${list.map((x) => x.c.name).join(", ")}. Les propositions contestées et les réponses déjà notées ne changent pas.`,
+        confirmLabel: `Valider ${n} proposition${n > 1 ? "s" : ""}`,
+      }))
+    )
+      return;
+    setApplying(true);
+    setDone("");
+    setMessage("");
+    let count = 0;
+    const failures: string[] = [];
+    try {
+      for (const { c, q, letter, points } of list) {
+        f.set(`${c.id}|q:${q.position}:letter`, letter, true);
+        f.set(`${c.id}|q:${q.position}:points`, String(points), true);
+      }
+      await f.flush();
+      for (const { c, q, letter, points } of list) {
+        const res = await validateAnswer(moduleId, assessmentId, c.id, q.position);
+        if (res.error) {
+          failures.push(`${c.name} : ${res.error}`);
+          continue;
+        }
+        count += 1;
+        const comment = val(`${c.id}|q:${q.position}:comment`);
+        setValidated((prev) => ({
+          ...prev,
+          [`${c.id}|${q.position}`]: { letter, points, comment },
+        }));
+      }
+    } catch {
+      failures.push("La validation s’est arrêtée : vérifie les réponses, puis réessaie.");
+    } finally {
+      setApplying(false);
+    }
+    if (failures.length > 0) setMessage(failures.join(" "));
+    setDone(`${count} proposition${count > 1 ? "s" : ""} validée${count > 1 ? "s" : ""}.`);
+  }
 
   const selected = copies.find((c) => c.id === copyId) ?? copies[0];
   const nextCopy = (() => {
@@ -480,9 +650,16 @@ export function OpenReview({
                         {qs.map((q) => {
                           const e = entryOf(c, q.position);
                           const st = answerState(e);
+                          const answer = answerOf.get(`${c.id}|${q.position}`);
+                          const proposed = answer ? proposalFor(answer, allAnswers)?.letter : null;
                           return (
                             <span key={q.position} className="mr-2 inline-block">
                               {isLetter(e.letter) ? e.letter : "·"}
+                              {proposed ? (
+                                <span className="text-muted-foreground ml-1 text-xs">
+                                  (proposé : {proposed})
+                                </span>
+                              ) : null}
                               <span className="sr-only"> {ANSWER_STATE_LABELS[st]}</span>
                               <span
                                 aria-hidden
@@ -521,7 +698,11 @@ export function OpenReview({
         <span className="font-medium">Question</span>
         <select
           value={currentQuestionId}
-          onChange={(e) => setQuestionId(e.target.value)}
+          onChange={(e) => {
+            setQuestionId(e.target.value);
+            setPair(null);
+            setDone("");
+          }}
           className="border-input bg-background min-h-11 w-full max-w-xl rounded-md border px-3"
         >
           {questionsIndex.map((q) => (
@@ -531,22 +712,83 @@ export function OpenReview({
           ))}
         </select>
       </label>
-      {(() => {
-        const first = questionsIndex.find((q) => q.questionId === currentQuestionId);
-        return first ? (
-          <section
-            aria-label="Attendu"
-            className="bg-muted/50 space-y-1 rounded-xl border p-3 text-sm"
-          >
-            <h2 className="text-sm font-semibold">Attendu (pour toi seule)</h2>
-            <p className="whitespace-pre-wrap">{first.expected || "Pas d’attendu rédigé."}</p>
-          </section>
-        ) : null;
-      })()}
-      {submitted.flatMap((c) =>
-        c.drawn
-          .filter((q) => q.questionId === currentQuestionId)
-          .map((q) => answerCard(c, q, { showExpected: false, showName: true })),
+      {currentQuestion ? (
+        <details className="bg-muted/50 rounded-xl border px-3 py-1 text-sm">
+          <summary className="min-h-11 cursor-pointer py-2 font-semibold">
+            Attendu et paliers (pour toi seule)
+          </summary>
+          <p className="whitespace-pre-wrap">
+            {currentQuestion.expected || "Pas d’attendu rédigé."}
+          </p>
+          {criteriaFor(currentQuestion)
+            .slice(0, 1)
+            .map((k) => (
+              <ul key={k.id} aria-label={`Paliers : ${k.label}`} className="my-2 space-y-0.5">
+                {LETTERS.map((letter) => {
+                  const level = levelFor(k, letter);
+                  return level ? (
+                    <li key={letter}>
+                      <strong>{letter}</strong> : {level.description || "sans description"}
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+            ))}
+        </details>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="touch"
+          variant="secondary"
+          aria-pressed={comparing}
+          onClick={() => {
+            setComparing((v) => !v);
+            setPair(null);
+          }}
+        >
+          Comparer{alerts.length > 0 ? ` · ${alerts.length} à comparer` : ""}
+        </Button>
+        <Button
+          type="button"
+          size="touch"
+          variant="secondary"
+          disabled={applying || applicable.length === 0}
+          onClick={() => void applyProposals()}
+        >
+          {applying
+            ? "Validation…"
+            : `Valider les propositions de cette question (${applicable.length})`}
+        </Button>
+        <p role="status" className="text-sm">
+          {done}
+        </p>
+      </div>
+      {comparing ? (
+        <>
+          {pair ? (
+            <section aria-label="Deux réponses côte à côte" className="space-y-2">
+              <div className="grid gap-3 xl:grid-cols-2">
+                {pair.map((key) => {
+                  const found = questionCards.find((x) => `${x.c.id}|${x.q.position}` === key);
+                  return found
+                    ? answerCard(found.c, found.q, { showExpected: false, showName: true })
+                    : null;
+                })}
+              </div>
+              <Button type="button" size="touch" variant="ghost" onClick={() => setPair(null)}>
+                Fermer les deux réponses
+              </Button>
+            </section>
+          ) : null}
+          <OpenCompare
+            answers={questionAnswers}
+            alerts={alerts}
+            onCompare={(a, b) => setPair([a, b])}
+          />
+        </>
+      ) : (
+        questionCards.map(({ c, q }) => answerCard(c, q, { showExpected: false, showName: true }))
       )}
     </div>
   );
@@ -630,7 +872,7 @@ export function OpenReview({
             {conflict(`${selected.id}|global`)}
             <h3 className="text-sm font-semibold">Lettre de chaque critère</h3>
             <p className="text-muted-foreground text-xs">
-              Pré-choisie seulement quand tous les paliers de ses questions sont identiques.
+              Proposée seulement quand tous les paliers de ses questions sont identiques.
             </p>
             {criteria
               // Tous les critères à noter : sans question rattachée, Marie choisit la lettre elle-même.
@@ -649,10 +891,12 @@ export function OpenReview({
                   <div key={k.id} className="flex flex-wrap items-center gap-2 text-sm">
                     <span className="min-w-40 font-medium">{k.label}</span>
                     {LETTERS.map((letter) => (
-                      <button
+                      <LetterChoice
                         key={letter}
-                        type="button"
-                        aria-pressed={chosen === letter}
+                        letter={letter}
+                        chosen={chosen === letter}
+                        proposed={suggested === letter}
+                        description={levelFor(k, letter)?.description}
                         disabled={lockedIds.has(selected.id)}
                         onClick={() =>
                           f.set(
@@ -661,20 +905,10 @@ export function OpenReview({
                             true,
                           )
                         }
-                        className={cn(
-                          "focus-visible:ring-ring min-h-9 min-w-9 rounded-lg border font-bold focus-visible:ring-2 focus-visible:outline-none",
-                          chosen === letter
-                            ? "border-primary bg-primary/10"
-                            : suggested === letter && !chosen
-                              ? "border-primary border-dashed"
-                              : "hover:bg-accent",
-                        )}
-                      >
-                        {letter}
-                      </button>
+                      />
                     ))}
-                    {suggested && !chosen ? (
-                      <span className="text-muted-foreground text-xs">proposée : {suggested}</span>
+                    {suggested ? (
+                      <span className="text-muted-foreground text-xs">proposé : {suggested}</span>
                     ) : null}
                     {qs.length === 0 ? (
                       <span className="text-muted-foreground text-xs">
@@ -741,6 +975,7 @@ export function OpenReview({
 
   return (
     <div ref={rootRef} className="space-y-3">
+      {confirmDialog}
       <div className="bg-background/95 sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-3 py-2 backdrop-blur">
         <p className="font-semibold">
           {totals.v} réponse{totals.v > 1 ? "s" : ""} validée{totals.v > 1 ? "s" : ""} sur{" "}
@@ -853,8 +1088,14 @@ export function OpenReview({
                     {plan.perCriterion.map((line) => (
                       <li key={line.criterionId}>
                         <span className="text-foreground">
-                          {line.label} : {line.letter}
+                          {line.label} : {line.letter} ✓ choisi
                         </span>
+                        {(() => {
+                          const proposed = suggestedCriterionLetter(
+                            line.questions.map((q) => val(`${c.id}|q:${q.position}:letter`)),
+                          );
+                          return proposed ? ` (proposé : ${proposed})` : "";
+                        })()}
                         {line.questions.length
                           ? ` · ${line.questions
                               .map((q) => `Q${q.position} ${fmt(q.points)}/${fmt(q.max)}`)

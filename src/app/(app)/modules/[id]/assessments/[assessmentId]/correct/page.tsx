@@ -7,7 +7,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { QcmAnswersPanel } from "@/components/assessments/qcm-answers-panel";
 import type { DrawnQuestion } from "@/lib/quiz/types";
-import { readAnswer } from "@/lib/quiz/grading";
+import { answerText } from "@/lib/quiz/answer-text";
+import { loadRelatedAnswers } from "@/lib/assessments/open-corpus";
 import { createClient } from "@/lib/supabase/server";
 import { makeupHrefs } from "@/lib/assessments/makeup-queries";
 import { RenduReview, type RenduCopy } from "@/components/assessments/rendu-review";
@@ -240,8 +241,10 @@ export default async function CorrectPage({
 
   // Questions ouvertes tirées au sort : l'écran de relecture remplace la correction par copie.
   if (quiz?.correction_mode === "open_questions") {
-    const ctx = await loadOpenReviewContext(await createClient(), assessmentId);
+    const supabase = await createClient();
+    const ctx = await loadOpenReviewContext(supabase, assessmentId);
     if (ctx) {
+      const related = await loadRelatedAnswers(supabase, assessmentId);
       const copies: ReviewCopy[] = ctx.attempts.map((a) => {
         const entries = readEntries(a.review?.questions);
         const versions = Object.fromEntries(
@@ -267,23 +270,7 @@ export default async function CorrectPage({
           })),
           // Réponse lisible quel que soit le type : texte libre, nombre, ou choix cochés.
           answers: Object.fromEntries(
-            a.drawn.map((q, i) => {
-              const raw =
-                a.answers[String(i + 1)] ?? a.answers[q.question_id] ?? a.answers[String(i)];
-              const ans = readAnswer(raw, q);
-              const text = !ans
-                ? ""
-                : "text" in ans
-                  ? ans.text
-                  : "number" in ans
-                    ? ans.number
-                    : ans.choices.length
-                      ? ans.choices
-                          .map((c) => `☑ ${q.choices[c]?.text ?? `choix ${c + 1}`}`)
-                          .join("\n")
-                      : "";
-              return [String(i + 1), text];
-            }),
+            a.drawn.map((q, i) => [String(i + 1), answerText(q, i, a.answers)]),
           ),
           // Copie corrigée par l'ancienne page : points repris, en lecture.
           entries:
@@ -354,6 +341,7 @@ export default async function CorrectPage({
             criteria={ctx.criteria}
             initialLinks={ctx.links}
             copies={copies}
+            related={related}
           />
         </div>
       );

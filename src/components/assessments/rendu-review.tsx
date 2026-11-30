@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { saveOralField } from "@/app/(app)/modules/[id]/assessments/[assessmentId]/oral/space-actions";
 import { OralSpace, type OralSpaceInit } from "@/components/assessments/oral-space";
 import { SubmissionItems } from "@/components/assessments/submission-items";
+import { LetterChoice } from "@/components/assessments/letter-choice";
 import { Button } from "@/components/ui/button";
 import type { OralCriterion } from "@/lib/assessments/oral-space";
 import { lateLabel, lateMinutes, parisDayTime } from "@/lib/deposits/rules";
@@ -333,19 +334,13 @@ export function RenduReview({
                           className="flex gap-1"
                         >
                           {(["A", "B", "C", "D"] as const).map((l) => (
-                            <button
+                            <LetterChoice
                               key={l}
-                              type="button"
-                              aria-pressed={letterOf(c, criterionId) === l}
+                              letter={l}
+                              chosen={letterOf(c, criterionId) === l}
+                              proposed={false}
                               onClick={() => void setLetterFromView(c, criterionId, l)}
-                              className={
-                                letterOf(c, criterionId) === l
-                                  ? "border-primary bg-primary/10 min-h-9 min-w-9 rounded-md border font-bold"
-                                  : "hover:bg-accent min-h-9 min-w-9 rounded-md border font-bold"
-                              }
-                            >
-                              {l}
-                            </button>
+                            />
                           ))}
                         </span>
                       )}
