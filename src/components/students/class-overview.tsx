@@ -150,9 +150,7 @@ export function ClassOverview({
                 </th>
                 {COLUMNS.map((c) => (
                   <td key={c.key} className="px-3 py-2 text-right tabular-nums">
-                    {c.key === "average"
-                      ? ""
-                      : g[c.key as Exclude<SortKey, "name" | "average">]}
+                    {c.key === "average" ? "" : g[c.key as Exclude<SortKey, "name" | "average">]}
                   </td>
                 ))}
                 <td className="px-2 py-2" />

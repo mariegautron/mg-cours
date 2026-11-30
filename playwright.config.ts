@@ -1,3 +1,4 @@
+// En CI seulement : le serveur de test lance `pnpm build`, trop lourd pour le PC de développement.
 import { defineConfig, devices } from "@playwright/test";
 
 // Port et dossier de build surchargeables (E2E_PORT, NEXT_DIST_DIR) pour lancer les e2e depuis

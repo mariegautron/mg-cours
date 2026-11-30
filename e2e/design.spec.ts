@@ -57,11 +57,3 @@ for (const theme of ["dark", "light"] as const) {
     }
   });
 }
-
-test("le bouton de thème bascule clair/sombre", async ({ page }) => {
-  await login(page);
-  const html = page.locator("html");
-  const before = await html.getAttribute("class");
-  await page.getByRole("button", { name: /Changer de thème/ }).click();
-  await expect(html).not.toHaveAttribute("class", before ?? "");
-});

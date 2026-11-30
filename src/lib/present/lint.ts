@@ -7,13 +7,7 @@ import { blockLines, slideTitle, type SlideSpec } from "./slides";
  * elles lisent le découpage de `buildSlides` et signalent ce qui rendra mal en classe.
  */
 
-export type LintCode =
-  | "tiny"
-  | "title-only"
-  | "dense"
-  | "heavy"
-  | "topic-title"
-  | "image-alt";
+export type LintCode = "tiny" | "title-only" | "dense" | "heavy" | "topic-title" | "image-alt";
 
 export interface LintWarning {
   code: LintCode;
@@ -88,7 +82,10 @@ export function lintSlide(spec: SlideSpec): LintWarning[] {
     });
   }
   for (const b of spec.blocks) {
-    if (b.type === "image" && (!b.alt.trim() || /\.(png|jpe?g|gif|svg|webp)$/i.test(b.alt.trim()))) {
+    if (
+      b.type === "image" &&
+      (!b.alt.trim() || /\.(png|jpe?g|gif|svg|webp)$/i.test(b.alt.trim()))
+    ) {
       out.push({ code: "image-alt", message: "Image sans texte alternatif décrivant le schéma." });
     }
   }

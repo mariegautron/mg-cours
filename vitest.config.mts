@@ -10,6 +10,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/lib/**"],
+      // Pas encore de seuil : lire d'abord la mesure donnée par la CI.
+      reporter: ["text-summary"],
     },
   },
 });

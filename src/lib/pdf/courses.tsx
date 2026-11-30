@@ -131,9 +131,7 @@ function CoursePages({ mod, course }: { mod: ExportModule; course: ExportCourse 
           Séance {course.number} — {course.title}
         </Text>
         <Text style={styles.meta}>
-          {[date, mod.level, String(mod.year), mod.teacherName || null]
-            .filter(Boolean)
-            .join(" · ")}
+          {[date, mod.level, String(mod.year), mod.teacherName || null].filter(Boolean).join(" · ")}
         </Text>
 
         {course.objectives.length ? (

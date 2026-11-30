@@ -21,7 +21,15 @@ export interface FinishInput {
 }
 
 export interface FinishItem {
-  key: "sessions" | "notes" | "makeups" | "appreciations" | "documents" | "invoice" | "agreement" | "feedback";
+  key:
+    | "sessions"
+    | "notes"
+    | "makeups"
+    | "appreciations"
+    | "documents"
+    | "invoice"
+    | "agreement"
+    | "feedback";
   label: string;
   detail: string;
   done: boolean;

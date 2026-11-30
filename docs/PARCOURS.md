@@ -161,6 +161,16 @@ appliquer avant le déploiement.
 - Réglages › Compte : l'interrupteur (actif par défaut, réglé **par navigateur**) et « Mes actions les
   plus utilisées » sur 30 jours. Si la table manque, seul ce tableau affiche une erreur.
 
+### Audit du code (nuit du 1er décembre)
+
+- **Lot 0, dépôt d'un rendu** : la date limite était fausse d'une heure pour une heure située juste
+  avant ou juste après un changement d'heure (exemple : le 29 mars à 1 h 30). Corrigé.
+- **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
+  d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
+- **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès
+  aux données, QCM et sa sécurité, résultats par lien, accessibilité), 92 anciens retirés (ils restent
+  dans l'historique git). Les scénarios gardés n'ont pas été rejoués sur la nouvelle navigation.
+
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 
 Chemins à jour pour la QA (table unique `src/lib/nav/places.ts`) :

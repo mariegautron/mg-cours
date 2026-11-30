@@ -48,7 +48,9 @@ export function deadlineOf(date: string | null, time: string | null): Date | nul
   const mm = m ? Number(m[2]) : 59;
   const [y, mo, d] = date.split("-").map(Number);
   const guess = new Date(Date.UTC(y, mo - 1, d, hh, mm));
-  return new Date(guess.getTime() - parisOffsetMinutes(guess) * 60000);
+  // Deux passes : près d'un changement d'heure, le décalage se lit à l'instant réel, pas à l'estimation.
+  const first = new Date(guess.getTime() - parisOffsetMinutes(guess) * 60000);
+  return new Date(guess.getTime() - parisOffsetMinutes(first) * 60000);
 }
 
 /** Minutes de retard (0 si dans les temps ou sans date limite). */

@@ -63,7 +63,8 @@ export function suspectLines(published: string | null | undefined): string[] {
  * Caractères que la police du PDF sait imprimer : Latin-1 et la typographie française courante.
  * Le reste (emoji, symboles) est retiré et compté, pour le signaler à Marie.
  */
-const PRINTABLE = /[\u0009\u000A\u000D\u0020-\u007E\u00A0-\u00FF\u0152\u0153\u2013\u2014\u2018\u2019\u201C\u201D\u2026\u20AC\u202F]/u;
+const PRINTABLE =
+  /[\u0009\u000A\u000D\u0020-\u007E\u00A0-\u00FF\u0152\u0153\u2013\u2014\u2018\u2019\u201C\u201D\u2026\u20AC\u202F]/u;
 
 export function pdfSafe(raw: string): { text: string; dropped: number } {
   let dropped = 0;

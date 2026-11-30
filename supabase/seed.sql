@@ -61,8 +61,11 @@ begin
   on conflict (id) do nothing;
 
   -- 6 séances (unités pédagogiques de la fiche) -----------------------
+  -- Pas de « on conflict » ici : l'unicité (module_id, position) est différée (lot 7 du schéma).
   insert into public.course (owner_id, module_id, title, position, type, learning_objectives)
-  values
+  select v.owner_id, v.module_id, v.title, v.position, v.type::public.course_type,
+         v.learning_objectives
+  from (values
     (uid, module_id, 'Introduction à l''Agilité', 1, 'lecture',
      array['Valeurs et principes', 'Agile vs cycle en V', 'Rôles Scrum', 'Frameworks existants']),
     (uid, module_id, 'Création d''un backlog produit', 2, 'workshop',
@@ -75,7 +78,8 @@ begin
      array['Daily', 'Review', 'Rétrospective', 'Construire une rétrospective']),
     (uid, module_id, 'Simulation complète', 6, 'workshop',
      array['Animer une rétrospective', 'Analyse de la simulation', 'Débrief global'])
-  on conflict do nothing;
+  ) as v (owner_id, module_id, title, position, type, learning_objectives)
+  where not exists (select 1 from public.course c where c.module_id = v.module_id);
 
   -- Commentaires prédéfinis -----------------------------------------
   insert into public.predefined_comment (owner_id, text, category, tags)

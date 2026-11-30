@@ -10,7 +10,11 @@
     "siret": "",
     "siret_closed": [],
     "naf": "",
-    "vat": { "applicable": false, "mention": "TVA non applicable, art. 293 B du CGI", "number": null },
+    "vat": {
+      "applicable": false,
+      "mention": "TVA non applicable, art. 293 B du CGI",
+      "number": null
+    },
     "activity_number": { "value": "", "granted_on": "", "receipt": "" },
     "bank": { "name": "", "iban": "", "bic": "", "to_confirm": false, "note": "" },
     "invoicing_software": "",
