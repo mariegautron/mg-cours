@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { activeModuleNav, moduleNavItems, moduleSectionLabel } from "./nav";
+import { activeModuleNav, moduleNavItems } from "./nav";
 
 describe("menu d'un module (table de navigation)", () => {
   it("7 entrées dans l'ordre", () => {
@@ -24,6 +24,5 @@ describe("menu d'un module (table de navigation)", () => {
     expect(activeModuleNav("/modules/m1/expectations", "m1")).toBe("program");
     expect(activeModuleNav("/modules/m1", "m1")).toBe("week");
     expect(activeModuleNav("/modules/m2/billing", "m1")).toBeNull();
-    expect(moduleSectionLabel("/modules/m1", "m1")).toBe("Cette semaine");
   });
 });

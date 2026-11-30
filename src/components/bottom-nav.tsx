@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Ellipsis } from "lucide-react";
 
-import { NAV_ICONS } from "@/components/app-sidebar";
+import { NAV_ICONS } from "@/components/nav/nav-icons";
 import { ModuleSideNav } from "@/components/modules/module-side-nav";
 import { LinkPending } from "@/components/navigation-status";
 import { GlobalSearch } from "@/components/search/global-search";
@@ -17,17 +17,17 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { activeEntry, entriesForForm } from "@/lib/nav/menu";
+import { activeEntry, bottomEntries } from "@/lib/nav/menu";
 
 /**
  * Menu du téléphone (< 768 px, US-118) : barre du bas à quatre entrées + « Plus » (tiroir avec le
  * reste, la recherche, le thème et le compte). Cibles de 44 px minimum, aucun défilement
- * horizontal dès 320 px. Masquée dès la tablette (le rail prend le relais).
+ * horizontal dès 320 px. Masquée dès la tablette (la barre du haut prend le relais).
  */
 export function BottomNav({ email }: { email: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const { main, drawer } = entriesForForm("bottom");
+  const { main, drawer } = bottomEntries();
   const current = activeEntry(pathname);
   const drawerActive = drawer.some((e) => e.key === current);
   const item =
@@ -41,7 +41,7 @@ export function BottomNav({ email }: { email: string }) {
       >
         <ul className="flex">
           {main.map((e) => {
-            const Icon = NAV_ICONS[e.key].icon;
+            const Icon = NAV_ICONS[e.key];
             const active = current === e.key;
             return (
               <li key={e.key} className="flex min-w-0 flex-1">
@@ -80,11 +80,11 @@ export function BottomNav({ email }: { email: string }) {
             </SheetDescription>
           </SheetHeader>
           <GlobalSearch />
-          <ModuleSideNav variant="drawer" onNavigate={() => setOpen(false)} />
+          <ModuleSideNav onNavigate={() => setOpen(false)} />
           <nav aria-label="Autres pages">
             <ul className="space-y-1">
               {drawer.map((e) => {
-                const Icon = NAV_ICONS[e.key].icon;
+                const Icon = NAV_ICONS[e.key];
                 return (
                   <li key={e.key}>
                     <Link

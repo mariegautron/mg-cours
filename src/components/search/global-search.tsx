@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { Dialog } from "radix-ui";
 
+import { cn } from "@/lib/utils";
+
 import {
   GROUP_LIMIT,
   MIN_QUERY_LENGTH,
@@ -42,19 +44,16 @@ const DEBOUNCE_MS = 200;
 const SLOW_MS = 5000;
 
 /**
- * Recherche globale (US-117) : champ « Rechercher… » du menu et raccourci Ctrl K / ⌘K. Boîte de
+ * Recherche globale : boîte de
  * dialogue (focus piégé, Échap ferme, focus rendu au déclencheur) avec motif « combobox » :
  * flèches haut/bas, Entrée, résultats annoncés poliment. Aucune animation.
  */
 export function GlobalSearch({
   variant = "field",
-  hotkey = false,
   className,
 }: {
-  /** « field » : champ « Rechercher… » ; « icon » : bouton rond (rail, en-tête). */
-  variant?: "field" | "icon";
-  /** Une seule instance écoute Ctrl K / ⌘K (celle de l'en-tête, toujours montée). */
-  hotkey?: boolean;
+  /** Champ (tiroir du téléphone), bouton carré (en-tête du téléphone) ou icône de la barre du haut. */
+  variant?: "field" | "icon" | "bar";
   className?: string;
 }) {
   const router = useRouter();
@@ -81,23 +80,6 @@ export function GlobalSearch({
   const flat = shown.flatMap((g) => g.results);
   const trimmed = query.trim();
   const searchable = normalize(trimmed).length >= MIN_QUERY_LENGTH;
-
-  useEffect(() => {
-    if (!hotkey) return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        // Ouvre par le déclencheur VISIBLE (menu, rail ou en-tête) : le focus lui revient à la fermeture.
-        const visible = Array.from(
-          document.querySelectorAll<HTMLElement>("[data-search-trigger]"),
-        ).find((el) => el.offsetParent !== null);
-        if (visible) visible.click();
-        else setOpen((v) => !v);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [hotkey]);
 
   useEffect(() => {
     if (!searchable) return;
@@ -181,24 +163,32 @@ export function GlobalSearch({
   return (
     <Dialog.Root open={open} onOpenChange={reset}>
       <Dialog.Trigger asChild>
-        {variant === "icon" ? (
+        {variant === "field" ? (
           <button
             type="button"
             data-search-trigger
-            aria-label="Rechercher (raccourci : Ctrl K ou ⌘ K)"
-            className={`border-input bg-background text-muted-foreground hover:text-foreground focus-visible:ring-ring flex size-11 items-center justify-center rounded-lg border focus-visible:ring-2 focus-visible:outline-none ${className ?? ""}`}
+            data-action="bar-search"
+            className={`border-input bg-background text-muted-foreground hover:text-foreground focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none ${className ?? ""}`}
           >
-            <Search aria-hidden className="size-5" />
+            <Search aria-hidden className="size-4 shrink-0" />
+            <span className="flex-1 text-left">Rechercher…</span>
           </button>
         ) : (
           <button
             type="button"
             data-search-trigger
-            className={`border-input bg-background text-muted-foreground hover:text-foreground focus-visible:ring-ring flex min-h-11 w-full items-center gap-2 rounded-lg border px-3 text-sm focus-visible:ring-2 focus-visible:outline-none ${className ?? ""}`}
+            data-action="bar-search"
+            aria-label="Rechercher"
+            title="Rechercher"
+            className={cn(
+              "text-muted-foreground hover:text-foreground focus-visible:ring-ring flex items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:outline-none",
+              variant === "bar"
+                ? "relative h-8.5 px-2.5 after:absolute after:inset-x-0 after:-inset-y-[5px] after:content-['']"
+                : "border-input bg-background size-11 border",
+              className,
+            )}
           >
-            <Search aria-hidden className="size-4 shrink-0" />
-            <span className="flex-1 text-left">Rechercher…</span>
-            <span className="sr-only">(raccourci : Ctrl K ou ⌘ K)</span>
+            <Search aria-hidden className={variant === "bar" ? "size-4" : "size-5"} />
           </button>
         )}
       </Dialog.Trigger>

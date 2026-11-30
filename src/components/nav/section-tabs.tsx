@@ -3,10 +3,7 @@ import Link from "next/link";
 import type { NavLink } from "@/lib/nav/places";
 import { cn } from "@/lib/utils";
 
-/**
- * Onglets d'une section (lot N2). Apparence volontairement minimale et isolée ici : la DA des
- * onglets et du menu sera retravaillée par Arnaud, en un seul endroit.
- */
+/** Sous-onglets d'une section : petits boutons de 30 px (zone cliquable de 44 px). */
 export function SectionTabs({
   tabs,
   active,
@@ -18,19 +15,19 @@ export function SectionTabs({
 }) {
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label={label} className="border-b">
-      <ul className="flex flex-wrap gap-x-1">
+    <nav aria-label={label}>
+      <ul className="flex flex-wrap gap-x-1.5 gap-y-3.5">
         {tabs.map((t) => {
           const on = t.key === active;
           return (
-            <li key={t.key}>
+            <li key={t.key} className="flex">
               <Link
                 href={t.href}
                 aria-current={on ? "page" : undefined}
                 className={cn(
-                  "-mb-px inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium",
+                  "relative inline-flex h-7.5 items-center rounded-lg border px-3 text-[0.8125rem] font-medium after:absolute after:inset-x-0 after:-inset-y-[7px] after:content-['']",
                   on
-                    ? "border-primary text-foreground"
+                    ? "border-btn-border bg-sidebar-accent text-foreground"
                     : "text-muted-foreground hover:text-foreground border-transparent",
                 )}
               >

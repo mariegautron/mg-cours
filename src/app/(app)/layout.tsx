@@ -1,17 +1,16 @@
 import { redirect } from "next/navigation";
 
-import { AccountMenu } from "@/components/account-menu";
-import { AppSidebar } from "@/components/app-sidebar";
 import { BottomNav } from "@/components/bottom-nav";
 import { ModuleNavProvider } from "@/components/modules/module-nav-context";
+import { TopBar } from "@/components/nav/top-bar";
 import { PlaceNav, PlaceNavProvider } from "@/components/nav/place-nav";
 import { OpenOnHash } from "@/components/nav/open-on-hash";
-import { RailSync } from "@/components/rail-sync";
 import { GlobalSearch } from "@/components/search/global-search";
 import { NavigationStatusProvider } from "@/components/navigation-status";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { chipLabels } from "@/lib/nav/module-chips";
+import { loadWorkCounts, type WorkCount } from "@/lib/nav/work-counts";
 import { createClient } from "@/lib/supabase/server";
 import { isHiddenFromToday, moduleLabels } from "@/lib/dashboard/module-labels";
 import { todayInParis } from "@/lib/modules/next-session";
@@ -26,9 +25,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/login");
-  // « Mes modules en cours » du menu : non archivés, non terminés, non masqués d'Aujourd'hui.
+  // « Mes modules en cours » de la barre du haut : non archivés, non terminés, non masqués d'Aujourd'hui.
   const allModules = await listModules({ includeArchived: true });
-  // Deux modules du même nom (une année sur l'autre) : l'année scolaire partout (menu, fil d'Ariane).
+  // Deux modules du même nom (une année sur l'autre) : l'année scolaire partout (jetons et info-bulles).
   const labels = moduleLabels(allModules);
   // « Mes modules en cours » : la même règle qu'Aujourd'hui (`isCurrentModule`), triés par
   // séance la plus proche. Modules non terminés, non masqués.
@@ -62,11 +61,24 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     .map((m) => ({
       id: m.id,
       name: m.name,
-      // Année toujours visible en tête (« 26-27 ») : deux modules aux noms proches se distinguent
-      // même quand la ligne est coupée.
       year: `${String(m.year % 100).padStart(2, "0")}-${String((m.year + 1) % 100).padStart(2, "0")}`,
     }));
-  const moduleNames = Object.fromEntries(allModules.map((m) => [m.id, labels.get(m.id) ?? m.name]));
+  const counts = await loadWorkCounts(
+    runningModules.map((m) => m.id),
+    today,
+  ).catch((error: unknown) => {
+    // Un compteur illisible ne doit pas empêcher toute l'appli de s'ouvrir.
+    console.error("Compteurs de la barre du haut", error);
+    return new Map<string, WorkCount>();
+  });
+  const shortNames = chipLabels(runningModules);
+  const chips = runningModules.map((m) => ({
+    id: m.id,
+    label: shortNames.get(m.id) ?? m.name,
+    name: labels.get(m.id) ?? m.name,
+    copies: counts.get(m.id)?.copies ?? 0,
+    total: counts.get(m.id)?.total ?? 0,
+  }));
 
   return (
     <NavigationStatusProvider>
@@ -78,34 +90,25 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         Aller au contenu
       </a>
       <ModuleNavProvider>
-        <PlaceNavProvider moduleNames={moduleNames}>
-          <SidebarProvider>
-            <RailSync />
-            <AppSidebar runningModules={runningModules} />
-            <SidebarInset className="min-w-0">
-              <header className="flex h-14 items-center gap-2 border-b px-4">
-                <SidebarTrigger className="max-md:hidden" />
-                <div className="min-w-0 flex-1 max-md:hidden">
-                  <AccountMenu email={user.email ?? ""} />
-                </div>
-                <span className="flex-1 md:hidden" />
-                {/* Seule instance qui écoute Ctrl K ; le bouton n'est visible qu'au téléphone. */}
-                <GlobalSearch variant="icon" hotkey className="md:hidden" />
-                <ThemeToggle />
-              </header>
-              <OfflineBanner />
-              <div
-                id="contenu"
-                tabIndex={-1}
-                className="flex-1 p-4 pb-20 outline-none sm:p-6 md:pb-6"
-              >
-                <PlaceNav />
-                <OpenOnHash />
-                {children}
-              </div>
-            </SidebarInset>
-            <BottomNav email={user.email ?? ""} />
-          </SidebarProvider>
+        <PlaceNavProvider>
+          <div className="flex min-h-dvh flex-col">
+            <TopBar modules={chips} email={user.email ?? ""} />
+            <header className="flex h-14 items-center justify-end gap-2 border-b px-4 md:hidden">
+              <GlobalSearch variant="icon" />
+              <ThemeToggle />
+            </header>
+            <OfflineBanner />
+            <main
+              id="contenu"
+              tabIndex={-1}
+              className="flex min-w-0 flex-1 flex-col p-4 pb-20 outline-none md:px-7 md:pt-4.5 md:pb-6"
+            >
+              <PlaceNav />
+              <OpenOnHash />
+              {children}
+            </main>
+          </div>
+          <BottomNav email={user.email ?? ""} />
         </PlaceNavProvider>
       </ModuleNavProvider>
     </NavigationStatusProvider>

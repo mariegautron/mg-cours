@@ -5,9 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 
-import { useOpenModule } from "@/components/modules/module-nav-context";
 import { SectionTabs } from "@/components/nav/section-tabs";
-import { ACTION_LABELS, GLOBAL_ENTRIES, placeOf, tabsOf } from "@/lib/nav/places";
+import { ACTION_LABELS, GLOBAL_ENTRIES, moduleEntries, placeOf, tabsOf } from "@/lib/nav/places";
 
 /** Fin du fil d'Ariane fournie par la page (objet, puis sous-page éventuelle). */
 type Crumb = { label: string; href?: string };
@@ -15,23 +14,14 @@ type Crumb = { label: string; href?: string };
 const Ctx = createContext<{
   crumbs: Crumb[];
   setCrumbs: (c: Crumb[]) => void;
-  moduleNames: Record<string, string>;
 }>({
   crumbs: [],
   setCrumbs: () => {},
-  moduleNames: {},
 });
 
-export function PlaceNavProvider({
-  children,
-  moduleNames = {},
-}: {
-  children: React.ReactNode;
-  /** Nom de chaque module (dès le rendu serveur, sans attendre l'hydratation). */
-  moduleNames?: Record<string, string>;
-}) {
+export function PlaceNavProvider({ children }: { children: React.ReactNode }) {
   const [crumbs, setCrumbs] = useState<Crumb[]>([]);
-  const value = useMemo(() => ({ crumbs, setCrumbs, moduleNames }), [crumbs, moduleNames]);
+  const value = useMemo(() => ({ crumbs, setCrumbs }), [crumbs]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -80,27 +70,18 @@ export function ObjectCrumbs({
  */
 export function PlaceNav() {
   const pathname = usePathname();
-  const openModule = useOpenModule();
-  const { crumbs, moduleNames } = useContext(Ctx);
+  const { crumbs } = useContext(Ctx);
   const place = placeOf(pathname);
   if (!place) return null;
 
-  const trail: Crumb[] = [];
-  if (place.moduleId) {
-    trail.push({ label: "Modules", href: "/modules" });
-    trail.push({
-      label:
-        moduleNames[place.moduleId] ??
-        (openModule?.id === place.moduleId ? openModule.name : "Module"),
-      href: `/modules/${place.moduleId}`,
-    });
-    if (place.crumbHref !== `/modules/${place.moduleId}`)
-      trail.push({ label: place.crumb, href: place.crumbHref });
-  } else {
-    const entry = GLOBAL_ENTRIES.find((e) => e.key === place.menu)!;
-    trail.push({ label: entry.label, href: entry.href });
-    if (place.crumbHref !== entry.href) trail.push({ label: place.crumb, href: place.crumbHref });
-  }
+  // La barre du haut dit déjà le module et la section : le fil commence à l'entrée, et n'existe
+  // que sous un objet ou une page d'action.
+  const entry = place.moduleId
+    ? moduleEntries(place.moduleId).find((e) => e.key === place.moduleEntry)
+    : GLOBAL_ENTRIES.find((e) => e.key === place.menu);
+  const trail: Crumb[] = entry ? [{ label: entry.label, href: entry.href }] : [];
+  if (entry && place.crumbHref !== entry.href && place.tab)
+    trail.push({ label: place.crumb, href: place.crumbHref });
   trail.push(...crumbs);
   // Page d'action plus bas que la section, sans objet déclaré : son libellé termine le fil.
   if (
@@ -117,11 +98,14 @@ export function PlaceNav() {
   // Onglets seulement sur les pages qui sont elles-mêmes un onglet (pas sur une évaluation, un QCM…).
   const allTabs = tabsOf(place);
   const tabs = allTabs.some((t) => t.href === pathname) ? allTabs : [];
+  const isSection = pathname === entry?.href || tabs.length > 0;
+  const showTrail = !isSection && trail.length > 0;
+  if (!showTrail && tabs.length < 2) return null;
 
   return (
-    <div className="mb-4 space-y-2">
-      {trail.length > 1 || trail[0].href !== pathname ? (
-        <nav aria-label="Fil d’Ariane" className="text-muted-foreground text-[0.8125rem]">
+    <div className="mb-3.5">
+      {showTrail ? (
+        <nav aria-label="Fil d’Ariane" className="text-muted-foreground -my-2.5 text-[0.8125rem]">
           <ol className="flex flex-wrap items-center gap-1">
             {trail.map((c, i) => (
               <li key={`${i}-${c.label}`} className="flex items-center gap-1">

@@ -76,6 +76,22 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
   - Correction classique, rendus et oral : aucune réponse écrite à comparer, donc aucune proposition ;
     le palier retenu y porte « ✓ choisi » (cartes de paliers et lettres).
 
+### Direction B « Barre du haut » (même nuit)
+
+Le menu latéral, son bouton et les phases sous le fil d'Ariane disparaissent. Les adresses ne changent pas.
+
+- **B1 · Barre du haut** (tous les parcours, dès 768 px ; le téléphone garde la barre du bas) :
+  - rangée 1 : marelle, Aujourd'hui, jetons des modules en cours (4 au plus, puis « + » vers Tous les
+    modules), Tous les modules, Étudiant·es, Bibliothèque, Facturation, Rechercher, Réglages (menu
+    Réglages / Se déconnecter). Sous 1 280 px utiles, les pages globales passent dans « ⋯ » ;
+  - jeton : nom court et compteur (copies à corriger + rattrapages à organiser + séances des
+    14 derniers jours à clôturer) ; changer de module garde la section ;
+  - rangée 2, dans un module : Cette semaine, Séances, Évaluations (copies à corriger), Classe, Espace
+    étudiant·es, Programme, Clôture. Quand la place manque, les trois dernières passent dans « Plus » ;
+  - fil d'Ariane seulement sous un objet ou une action, à partir de l'entrée (« Évaluations › Oral de
+    fin de projet › Corriger ») ; sous-onglets en petits boutons ;
+  - plus de raccourci ni de mention Ctrl K ; le thème se règle dans Réglages › Apparence.
+
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 
 Chemins à jour pour la QA (table unique `src/lib/nav/places.ts`) :

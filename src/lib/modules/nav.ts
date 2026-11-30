@@ -21,9 +21,3 @@ export function activeModuleNav(pathname: string, moduleId: string): ModuleNavKe
   const place = placeOf(pathname);
   return place?.moduleId === moduleId ? place.moduleEntry : null;
 }
-
-/** Libellé de la section pour le fil d'Ariane (`null` hors de ce module). */
-export function moduleSectionLabel(pathname: string, moduleId: string): string | null {
-  const place = placeOf(pathname);
-  return place?.moduleId === moduleId ? place.crumb : null;
-}
