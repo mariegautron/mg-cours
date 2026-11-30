@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SchoolGradeForm } from "@/components/assessments/school-grade-form";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { schoolYearOf } from "@/lib/modules/list-state";
 import { reuseAssessment } from "@/app/(app)/modules/[id]/assessments/reuse-action";
@@ -31,15 +32,32 @@ export default async function AddAssessmentPage({
 
   return (
     <div className="mx-auto max-w-[112rem] space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1>Ajouter une évaluation</h1>
-          <p className="text-muted-foreground mt-1">
-            Plusieurs façons de faire, au choix. Les évaluations déjà prévues sont dans la vue
-            d’ensemble.
+      <PageHeader
+        title="Ajouter une évaluation"
+        meta="Crée-la, ou pars de quelque chose qui existe déjà."
+        primary={{
+          id: "a-create",
+          label: "Créer une évaluation",
+          href: `/modules/${id}/assessments/new`,
+        }}
+        secondary={[
+          {
+            id: "a-step",
+            label: "Créer un point d’étape",
+            href: `/modules/${id}/assessments/new?type=etape`,
+          },
+          otherAssessments.length > 0
+            ? { id: "a-reuse", label: "Reprendre une évaluation", href: "#from-module" }
+            : null,
+        ]}
+        help={
+          <p>
+            Un point d’étape est un dépôt commenté par critère (en avance, sur la bonne voie, à
+            revoir), rattaché à l’évaluation notée qui le prend en compte. Il est hors moyenne, sauf
+            si tu coches « Noté ».
           </p>
-        </div>
-      </div>
+        }
+      />
 
       <div className="max-w-[48rem]">
         <div className="w-full min-w-0 space-y-4">
@@ -48,35 +66,6 @@ export default async function AddAssessmentPage({
               Façons d’ajouter une évaluation
             </h2>
             <div className="flex flex-col gap-2.5">
-              <section aria-labelledby="create" className="bg-muted/40 rounded-xl border p-4">
-                <h3 id="create" className="text-sm font-semibold">
-                  En créer une nouvelle
-                </h3>
-                <p className="text-muted-foreground mt-0.5 mb-3 text-sm">
-                  Sujet, grille, groupes, date : le formulaire complet.
-                </p>
-                <Button asChild>
-                  <Link href={`/modules/${id}/assessments/new`}>Créer une évaluation</Link>
-                </Button>
-              </section>
-              <section
-                aria-labelledby="create-review"
-                className="bg-muted/40 rounded-xl border p-4"
-              >
-                <h3 id="create-review" className="text-sm font-semibold">
-                  Point d’étape
-                </h3>
-                <p className="text-muted-foreground mt-0.5 mb-3 text-sm">
-                  Un dépôt commenté par critère (en avance, sur la bonne voie, à revoir), rattaché à
-                  l’évaluation notée qui le prend en compte. Non noté par défaut (hors moyenne), ou
-                  noté si tu coches « Noté ».
-                </p>
-                <Button asChild variant="outline">
-                  <Link href={`/modules/${id}/assessments/new?type=etape`}>
-                    Créer un point d’étape
-                  </Link>
-                </Button>
-              </section>
               {otherAssessments.length > 0 ? (
                 <section
                   aria-labelledby="from-module"
@@ -106,7 +95,9 @@ export default async function AddAssessmentPage({
                         </option>
                       ))}
                     </select>
-                    <Button type="submit">Reprendre</Button>
+                    <Button type="submit" variant="secondary">
+                      Reprendre
+                    </Button>
                   </form>
                 </section>
               ) : null}
@@ -120,10 +111,7 @@ export default async function AddAssessmentPage({
                 </p>
                 {grids.length === 0 ? (
                   <p className="text-muted-foreground text-sm">
-                    Aucune grille pour l’instant.{" "}
-                    <Link href="/assessments/grids/new" className="underline underline-offset-2">
-                      Créer une grille
-                    </Link>
+                    Aucune grille pour l’instant : elle se crée dans l’évaluation, onglet Grille.
                   </p>
                 ) : (
                   <ul className="grid gap-2 sm:grid-cols-2">

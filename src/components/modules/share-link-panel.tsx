@@ -11,8 +11,6 @@ import {
   type ShareState,
 } from "@/app/(app)/modules/[id]/frise/actions";
 import { revokeResultLink } from "@/app/(app)/modules/[id]/assessments/results-links-actions";
-import { StudentLinksPanel } from "@/components/modules/student-links-panel";
-import type { StudentLinkRow } from "@/lib/modules/frise-queries";
 import { DEFAULT_ESPACE_OPTIONS, type EspaceOptions } from "@/lib/modules/espace";
 import { ActionError } from "@/components/action-error";
 import { Button } from "@/components/ui/button";
@@ -32,7 +30,6 @@ export function ShareLinkPanel({
   available,
   active,
   counts,
-  studentLinks,
   evaluationList = [],
 }: {
   moduleId: string;
@@ -44,12 +41,6 @@ export function ShareLinkPanel({
     quizUrl: string | null;
     stale: boolean;
   } | null;
-  studentLinks: {
-    available: boolean;
-    students: number;
-    active: number;
-    rows: StudentLinkRow[];
-  };
   /** Ce que contiendrait chaque partie si elle était publiée : sert à l'aperçu. */
   counts: EspaceCounts;
   /** Évaluations du module : lesquelles partiront, lesquelles restent privées et pourquoi. */
@@ -110,8 +101,8 @@ export function ShareLinkPanel({
       </h2>
       <p className="text-muted-foreground text-sm">
         Ce que tu coches ci-dessous part dans l’espace personnel de chaque étudiant·e (un seul lien
-        par personne, plus bas). Rien d’autre : ni noms des autres, ni corrigés, ni consignes
-        privées. Un lien de la classe déjà donné continue de marcher tel quel.
+        par personne, onglet « Liens et accès »). Rien d’autre : ni noms des autres, ni corrigés, ni
+        consignes privées. Un lien de la classe déjà donné continue de marcher tel quel.
       </p>
       {!available ? (
         <p className="text-sm">
@@ -172,6 +163,7 @@ export function ShareLinkPanel({
                 après la mise à jour.{" "}
                 {active ? (
                   <Button
+                    variant="secondary"
                     type="button"
                     size="sm"
                     disabled={pending}
@@ -209,6 +201,7 @@ export function ShareLinkPanel({
               changé depuis le {new Date(active.publishedAt).toLocaleDateString("fr-FR")} : mets le
               lien à jour pour que les étudiant·es voient la dernière version.{" "}
               <Button
+                variant="secondary"
                 type="button"
                 size="sm"
                 disabled={pending}
@@ -228,6 +221,7 @@ export function ShareLinkPanel({
               JSON.stringify(options) !== JSON.stringify(active.options) ||
               (quizUrl.trim() || null) !== (active.quizUrl ?? null) ? (
                 <Button
+                  variant="secondary"
                   type="button"
                   size="sm"
                   disabled={pending}
@@ -240,6 +234,7 @@ export function ShareLinkPanel({
               ) : null
             ) : (
               <Button
+                variant="secondary"
                 type="button"
                 size="sm"
                 disabled={pending}
@@ -273,14 +268,6 @@ export function ShareLinkPanel({
           jour aussi. Les espaces des autres modules ne changent pas.
         </p>
       ) : null}
-      {/* Plus de lien de la classe à donner (doublon D29) : l'espace perso est le seul lien. */}
-      <StudentLinksPanel
-        moduleId={moduleId}
-        available={studentLinks.available}
-        students={studentLinks.students}
-        active={studentLinks.active}
-        rows={studentLinks.rows}
-      />
       {state.revoked ? <p className="text-sm">Lien dépublié : il n’affiche plus rien.</p> : null}
       {state.url ? (
         <p role="status" className="text-sm">

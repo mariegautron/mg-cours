@@ -1,5 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PreviousRecap } from "@/components/present/previous-recap";
@@ -82,22 +82,31 @@ export default async function StartCoursePage({
 
   return (
     <div className="mx-auto max-w-[112rem] space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-muted-foreground mb-1.5 text-[0.8125rem] font-medium">
-            Séance {position + 1}
-            {when ? ` · ${when}` : ""}
-          </p>
-          <h1>Avant de commencer</h1>
-          <p className="text-muted-foreground mt-1">
-            {course.title} · le cours se projette depuis l’app, découpé automatiquement. Le nombre
-            de diapositives n’a pas d’importance.
-          </p>
-        </div>
-        <Button asChild variant="ghost">
-          <Link href={`/modules/${id}/courses/${courseId}`}>← Retour à la séance</Link>
-        </Button>
-      </div>
+      <PageHeader
+        title="Avant de commencer"
+        meta={`Séance ${position + 1}${when ? ` · ${when}` : ""} · ${course.title}`}
+        secondary={[
+          {
+            id: "c-edu",
+            element: (
+              <Button asChild size="lg" variant="secondary">
+                <a
+                  href="https://edusign.app/professor/home"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Ouvrir Edusign<span className="sr-only"> (nouvel onglet)</span>
+                </a>
+              </Button>
+            ),
+          },
+          {
+            id: "t-trombi",
+            label: "Trombinoscope",
+            href: `/modules/${id}/courses/${courseId}/trombinoscope`,
+          },
+        ]}
+      />
       {classMissing ? (
         <section
           aria-labelledby="class-missing"

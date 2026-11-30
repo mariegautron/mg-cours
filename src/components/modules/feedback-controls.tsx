@@ -9,6 +9,7 @@ import {
   type FeedbackActionState,
 } from "@/app/(app)/modules/[id]/feedback/actions";
 import { Button } from "@/components/ui/button";
+import { MoreMenu } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 
 /** Lien du questionnaire : copier, envoyer par e-mail à la classe, remplacer, arrêter. */
@@ -53,30 +54,31 @@ export function FeedbackControls({
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              size="touch"
+              variant="secondary"
+              data-action="f-mail"
               disabled={pending}
               onClick={() => run(() => sendFeedbackEmails(moduleId))}
             >
               {sentAt ? "Renvoyer par e-mail" : "Envoyer par e-mail aux étudiant·es"}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="touch"
-              disabled={pending}
-              onClick={() => run(() => createFeedbackLink(moduleId))}
-            >
-              Remplacer le lien
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="touch"
-              disabled={pending}
-              onClick={() => run(() => revokeFeedbackLink(moduleId))}
-            >
-              Arrêter le questionnaire
-            </Button>
+            <MoreMenu
+              srLabel="d’actions sur le questionnaire"
+              items={[
+                {
+                  id: "f-replace",
+                  label: "Remplacer le lien",
+                  disabled: pending,
+                  onClick: () => run(() => createFeedbackLink(moduleId)),
+                },
+                {
+                  id: "f-stop",
+                  danger: true,
+                  label: "Arrêter le questionnaire",
+                  disabled: pending,
+                  onClick: () => run(() => revokeFeedbackLink(moduleId)),
+                },
+              ]}
+            />
           </div>
         </>
       ) : (

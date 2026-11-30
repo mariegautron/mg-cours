@@ -124,6 +124,30 @@ Le menu latéral, son bouton et les phases sous le fil d'Ariane disparaissent. L
   bulle et petite Margot au trait, boutons de 36 px, titres). À comparer en prod, en 1366 × 768 et en
   sombre, aux 4 captures `reference-b/` : rien n'a été vu à l'écran.
 
+#### Lots B4 et B5 : les actions rangées page par page
+
+Écrits le 1er décembre, **pas encore vus à l'écran**.
+
+- **Une règle par page** : un bouton plein, deux secondaires au plus, le reste dans « ⋯ Plus ». Les
+  « Enregistrer » et « Créer » posés dans une page qui a déjà son bouton plein passent en secondaire.
+- **Chemins qui changent** :
+  - Réglages en onglets Profil · Écoles · Apparence · Compte ; les anciens liens (« #rules-… »)
+    ouvrent le bon onglet. Les phrases d'appréciation sont dans Bibliothèque › Phrases de commentaire.
+  - Espace étudiant·es en deux onglets : « Ce qu'ils voient » et « Liens et accès ».
+  - Fiche étudiant·e : onglets Notes · Absences · Observations · Rendus ; « Supprimer » est dans Plus.
+  - Étudiant·es : onglet Photos. Questions : import et export Moodle dans Plus.
+  - QCM : « Publier », « Faire passer en classe » ou « Relire les copies » selon l'état, en haut de
+    page ; le QR code se projette depuis « Liens et suivi ».
+  - Faire cours : Edusign et le trombinoscope sont à côté du titre. Une ressource : Modifier et
+    Présenter en haut, Historique dans Plus.
+- **Bande de chiffres** sur Tous les modules, Étudiant·es, Ressources et Questions. Les lignes de ces
+  pages restent des listes, pas des tableaux.
+- **Absent du code, donc sauté** : « Noter une observation » depuis la fiche d'une personne
+  (`sf-obs` : une observation se note pendant une séance).
+- **Pas fait** : en Attendus, Progression, Facture et Appréciations, l'en-tête est repris mais les
+  actions principales restent dans la page, sans identifiant `data-action` (elles ne seront donc pas
+  comptées par le suivi des clics).
+
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 
 Chemins à jour pour la QA (table unique `src/lib/nav/places.ts`) :

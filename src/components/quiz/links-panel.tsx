@@ -72,7 +72,7 @@ function LinksResult({ state }: { state: LinksState }) {
             Ces liens ne sont affichés qu’ici, une seule fois : télécharge le CSV maintenant (le
             lien perdu se remplace par « Nouveau lien »).
           </p>
-          <Button type="button" size="sm" onClick={download}>
+          <Button variant="secondary" type="button" size="sm" onClick={download}>
             <Download aria-hidden />
             Télécharger le CSV des liens
           </Button>

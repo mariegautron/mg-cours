@@ -1,3 +1,5 @@
+import { KpiBand } from "@/components/ui/kpi-band";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -21,7 +23,6 @@ import {
 } from "@/lib/modules/list-state";
 import { listModules } from "@/lib/modules/queries";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Modules" };
 
@@ -163,18 +164,23 @@ export default async function ModulesPage({ searchParams }: PageProps<"/modules"
           archivedInstead={sp.a === "1"}
         />
       ) : null}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1>Modules</h1>
-          <p className="text-muted-foreground mt-1 max-w-2xl">
-            Chaque ligne dit où en est le module et ce qu’il faut faire ensuite. Un module se
-            termine depuis sa dernière étape, « Terminer le module ».
-          </p>
-        </div>
-        <Link href="/modules/new" className={buttonVariants()}>
-          Créer un module
-        </Link>
-      </div>
+      <PageHeader
+        title="Tous les modules"
+        primary={{ id: "m-create", label: "Créer un module", href: "/modules/new" }}
+      />
+
+      <KpiBand
+        label="Chiffres des modules"
+        items={[
+          { label: "en cours", value: counts.running },
+          { label: "à préparer", value: counts.to_prepare },
+          { label: counts.finished > 1 ? "terminés" : "terminé", value: counts.finished },
+          {
+            label: "séances faites (modules affichés)",
+            value: `${shown.reduce((n, r) => n + r.courses.done, 0)} / ${shown.reduce((n, r) => n + r.courses.total, 0)}`,
+          },
+        ]}
+      />
 
       <nav aria-label="Filtrer les modules" className="flex flex-wrap items-center gap-2.5">
         <Link
@@ -187,8 +193,8 @@ export default async function ModulesPage({ searchParams }: PageProps<"/modules"
           className={cn(
             CHIP,
             !rawFilter
-              ? "bg-primary text-primary-foreground border-transparent"
-              : "bg-card hover:bg-accent",
+              ? "border-btn-border bg-sidebar-accent text-foreground"
+              : "text-muted-foreground hover:text-foreground border-transparent",
           )}
         >
           En cours et à préparer · {counts.running + counts.to_prepare}
@@ -201,8 +207,8 @@ export default async function ModulesPage({ searchParams }: PageProps<"/modules"
             className={cn(
               CHIP,
               rawFilter && filter === f.key
-                ? "bg-primary text-primary-foreground border-transparent"
-                : "bg-card hover:bg-accent",
+                ? "border-btn-border bg-sidebar-accent text-foreground"
+                : "text-muted-foreground hover:text-foreground border-transparent",
             )}
           >
             {f.label} · {counts[f.key]}
@@ -244,7 +250,10 @@ export default async function ModulesPage({ searchParams }: PageProps<"/modules"
               </option>
             ))}
           </select>
-          <button type="submit" className={cn(CHIP, "bg-card hover:bg-accent")}>
+          <button
+            type="submit"
+            className={cn(CHIP, "text-muted-foreground hover:text-foreground border-transparent")}
+          >
             Filtrer
           </button>
         </form>

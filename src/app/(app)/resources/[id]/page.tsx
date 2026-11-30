@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { schoolYearOf } from "@/lib/modules/list-state";
 import { EmptyState } from "@/components/empty-state";
 import type { Metadata } from "next";
@@ -67,17 +68,41 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
   return (
     <div className="flex max-w-7xl flex-col gap-5 lg:flex-row lg:items-start">
       <section aria-labelledby="res-title" className={`${card} min-w-0 flex-[3_1_0] space-y-4`}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <h1 id="res-title" className="flex flex-wrap items-center gap-2">
-            {resource.title}
-            {resource.archived_at ? <Badge variant="outline">Archivée</Badge> : null}
-          </h1>
-          <Button asChild variant="ghost" size="touch">
-            <Link href={origin ? origin.href : "/resources"}>
-              ← {origin ? origin.label : "Bibliothèque"}
-            </Link>
-          </Button>
-        </div>
+        <PageHeader
+          title={<span id="res-title">{resource.title}</span>}
+          status={resource.archived_at ? <Badge variant="outline">Archivée</Badge> : null}
+          primary={{
+            id: "ri-edit",
+            label: resource.content ? "Modifier" : "Écrire le contenu",
+            href: `/resources/${resource.id}/edit${fromCourse}`,
+          }}
+          secondary={[
+            teacherOnly
+              ? null
+              : {
+                  id: "ri-present",
+                  element: (
+                    <OpenInWindowButton
+                      href={`/present/resources/${resource.id}${resource.status === "ready" ? "" : "?apercu=1"}`}
+                      variant="secondary"
+                    >
+                      {resource.status === "ready" ? "Présenter" : "Aperçu (pas encore projetable)"}
+                    </OpenInWindowButton>
+                  ),
+                },
+          ]}
+          more={[
+            origin
+              ? { id: "ri-back", label: `Revenir à ${origin.label}`, href: origin.href }
+              : null,
+            {
+              id: "ri-hist",
+              label: "Historique",
+              href: `/resources/${resource.id}/history`,
+              icon: <History aria-hidden />,
+            },
+          ]}
+        />
         <div className="flex flex-wrap gap-1.5">
           <KindBadge kind={resource.kind} />
           <AudienceBadge audience={resource.audience} />
@@ -113,11 +138,6 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
               <span aria-current="page" className={`${tab} border-primary text-foreground`}>
                 Lire
               </span>
-            </li>
-            <li>
-              <Link href={`/resources/${resource.id}/edit${fromCourse}`} className={tab}>
-                Modifier
-              </Link>
             </li>
             {teacherOnly ? null : (
               <li>
@@ -295,25 +315,6 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
             Actions
           </h2>
           <div className="flex flex-col items-start gap-2">
-            {teacherOnly ? null : resource.status === "ready" ? (
-              <OpenInWindowButton href={`/present/resources/${resource.id}`} variant="default">
-                Présenter
-              </OpenInWindowButton>
-            ) : (
-              // À construire : répétition possible, jamais montrée aux étudiant·es.
-              <OpenInWindowButton
-                href={`/present/resources/${resource.id}?apercu=1`}
-                variant="outline"
-              >
-                Aperçu (pas encore projetable)
-              </OpenInWindowButton>
-            )}
-            <Button asChild variant="ghost">
-              <Link href={`/resources/${resource.id}/history`}>
-                <History aria-hidden />
-                Historique
-              </Link>
-            </Button>
             <DuplicateResource
               resourceId={resource.id}
               modules={activeModules}

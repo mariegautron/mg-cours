@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
@@ -18,7 +19,14 @@ export default async function ModuleDocumentsPage({
 
   return (
     <div className="max-w-4xl space-y-6">
-      <h1>Documents{documents.length ? ` (${documents.length})` : ""}</h1>
+      <PageHeader
+        title="Documents"
+        meta={
+          <>
+            <strong>{documents.length}</strong> fichier{documents.length > 1 ? "s" : ""} du module
+          </>
+        }
+      />
 
       {/* Exports pour Moodle : une seule fois, ici (doublon D25), plus sur chaque séance. */}
       <section aria-labelledby="moodle" className="space-y-3 rounded-lg border p-4">
@@ -51,12 +59,6 @@ export default async function ModuleDocumentsPage({
             doneLabel="Évaluations téléchargées (un dossier par évaluation)."
           >
             Toutes les évaluations (zip)
-          </DownloadButton>
-          <DownloadButton
-            href={`/api/modules/${mod.id}/outline`}
-            doneLabel="Progression pédagogique téléchargée."
-          >
-            Progression pédagogique (PDF)
           </DownloadButton>
         </div>
       </section>

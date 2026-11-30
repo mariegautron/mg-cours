@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FileDown, Pencil, Plus } from "lucide-react";
@@ -18,18 +19,16 @@ export default async function GridsPage({ searchParams }: PageProps<"/assessment
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1>Grilles de correction</h1>
-          <p className="text-muted-foreground">Réutilisables dans plusieurs évaluations.</p>
-        </div>
-        <Button asChild>
-          <Link href="/assessments/grids/new">
-            <Plus aria-hidden />
-            Nouvelle grille
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        title="Grilles de correction"
+        meta="Réutilisables dans plusieurs évaluations."
+        primary={{
+          id: "gr-new",
+          label: "Nouvelle grille",
+          href: "/assessments/grids/new",
+          icon: <Plus aria-hidden />,
+        }}
+      />
 
       {saved ? (
         <p

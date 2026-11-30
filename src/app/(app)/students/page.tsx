@@ -1,6 +1,8 @@
+import { KpiBand } from "@/components/ui/kpi-band";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Camera, Plus, Upload } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 
 import { EmptyState } from "@/components/empty-state";
 import { AutoSubmitForm } from "@/components/auto-submit-form";
@@ -14,7 +16,6 @@ import { OBSERVATION_TAG_LABELS } from "@/lib/notebook/notebook";
 import { observationSummaries, type ObservationSummary } from "@/lib/notebook/queries";
 import { readView } from "@/lib/students/indicators";
 import { loadStudentIndicators } from "@/lib/students/indicators-queries";
-import { plural } from "@/lib/plural";
 import { schoolYearLabel } from "@/lib/students/groups";
 import { listScholarGroups, listStudentYears, listStudents } from "@/lib/students/queries";
 import { promotionToShow } from "@/lib/students/years";
@@ -63,36 +64,40 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1>Étudiant·es</h1>
-          <p className="text-muted-foreground">
-            {plural(students.length, "personne", "personnes")}
-            {scholarGroup ? ` dans ${scholarGroup}` : ""}. Un clic ouvre la fiche : notes,
-            observations, groupes.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="ghost" size="touch">
-            <Link href="/students/photos">
-              <Camera aria-hidden />
-              Importer le trombinoscope
-            </Link>
-          </Button>
-          <Button asChild variant="ghost" size="touch">
-            <Link href="/students/import">
-              <Upload aria-hidden />
-              Importer une liste
-            </Link>
-          </Button>
-          <Button asChild size="touch">
-            <Link href="/students/new">
-              <Plus aria-hidden />
-              Ajouter
-            </Link>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Étudiant·es"
+        meta={scholarGroup || undefined}
+        primary={{
+          id: "st-imp",
+          label: "Importer une liste",
+          href: "/students/import",
+          icon: <Upload aria-hidden />,
+        }}
+        secondary={[
+          {
+            id: "st-add",
+            label: "Ajouter une personne",
+            href: "/students/new",
+            icon: <Plus aria-hidden />,
+          },
+        ]}
+      />
+
+      <KpiBand
+        label="Chiffres des étudiant·es affiché·es"
+        items={[
+          { label: students.length > 1 ? "personnes" : "personne", value: students.length },
+          {
+            label: "avec une observation",
+            value: students.filter((s) => notes.has(s.id)).length,
+          },
+          {
+            label: scholarGroups.length > 1 ? "promotions" : "promotion",
+            value: scholarGroups.length,
+          },
+          { label: years.length > 1 ? "années scolaires" : "année scolaire", value: years.length },
+        ]}
+      />
 
       <AutoSubmitForm className="flex flex-wrap items-end gap-3" role="search">
         <div className="space-y-1">

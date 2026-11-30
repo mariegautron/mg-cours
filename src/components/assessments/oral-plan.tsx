@@ -231,7 +231,7 @@ export function OralPlan({
       ) : (
         <div className="space-y-3">
           {orderForm}
-          <Button type="submit" form="oral-order-form" disabled={orderPending}>
+          <Button variant="secondary" type="submit" form="oral-order-form" disabled={orderPending}>
             <Dices aria-hidden />
             Établir l’ordre de passage
           </Button>

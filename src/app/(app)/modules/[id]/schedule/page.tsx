@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -14,14 +15,14 @@ export default async function ModuleSchedulePage({ params }: PageProps<"/modules
 
   return (
     <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="mt-2">Ajouter des séances depuis un planning</h1>
-        <p className="text-muted-foreground">
-          {courses.length
-            ? `Le module a déjà ${courses.length} séance${courses.length > 1 ? "s" : ""} : les nouvelles séances sont numérotées à leur suite.`
-            : "Le module n’a pas encore de séance."}
-        </p>
-      </div>
+      <PageHeader
+        title="Importer des dates"
+        meta={
+          courses.length
+            ? `Le module a déjà ${courses.length} séance${courses.length > 1 ? "s" : ""} : les nouvelles sont numérotées à leur suite.`
+            : "Le module n’a pas encore de séance."
+        }
+      />
       <ScheduleForm
         action={addScheduleToModule.bind(null, mod.id)}
         moduleId={mod.id}

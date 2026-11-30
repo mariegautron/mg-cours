@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,7 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { EmptyState } from "@/components/empty-state";
 import { StudentPhoto } from "@/components/students/student-photo";
 import { OpenInWindowButton } from "@/components/present/open-in-window-button";
-import { Button } from "@/components/ui/button";
 import { getModule } from "@/lib/modules/queries";
 import { listModuleGroups } from "@/lib/students/queries";
 import { listEnrollments } from "@/lib/students/enrollment";
@@ -46,37 +46,43 @@ export default async function ModuleGroupsPage({ params }: PageProps<"/modules/[
       leftAt: e.leftAt,
     }))
     .sort((a, b) => Number(!!a.leftAt) - Number(!!b.leftAt) || a.name.localeCompare(b.name, "fr"));
+  const importAction = {
+    id: "g-add",
+    label: "Ajouter les étudiant·es",
+    href: `/modules/${id}/groups/import`,
+  };
+  const makeGroups = {
+    id: "g-make",
+    label: "Faire les groupes",
+    href: `/modules/${id}/groups/wizard`,
+  };
   return (
     <div className="max-w-6xl space-y-6">
       <section aria-labelledby="groups">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 id="groups">
-            Étudiant·es · {groups.length} groupe{groups.length > 1 ? "s" : ""}
-          </h1>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/modules/${mod.id}/appreciations`}>Appréciations</Link>
-            </Button>
-            {groups.length > 0 ? (
-              <OpenInWindowButton
-                href={`/present/modules/${mod.id}/groups`}
-                size="sm"
-                variant="outline"
-              >
-                Projeter la liste
-              </OpenInWindowButton>
-            ) : null}
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/modules/${mod.id}/groups/import`}>Ajouter les étudiant·es</Link>
-            </Button>
-            <Button asChild size="sm" variant="outline">
-              <Link href="/students/photos">Photos</Link>
-            </Button>
-            <Button asChild size="sm" variant="secondary">
-              <Link href={`/modules/${mod.id}/groups/wizard`}>Faire les groupes</Link>
-            </Button>
-          </div>
-        </div>
+        <PageHeader
+          title={<span id="groups">Étudiant·es et groupes</span>}
+          meta={
+            <>
+              <strong>{roster.filter((r) => !r.leftAt).length}</strong> étudiant·es ·{" "}
+              <strong>{groups.length}</strong> groupe{groups.length > 1 ? "s" : ""}
+            </>
+          }
+          primary={roster.length === 0 ? { ...importAction, id: "g-make" } : makeGroups}
+          secondary={[
+            roster.length === 0 ? null : importAction,
+            groups.length > 0
+              ? {
+                  id: "g-proj",
+                  element: (
+                    <OpenInWindowButton href={`/present/modules/${id}/groups`} variant="secondary">
+                      Projeter la liste
+                    </OpenInWindowButton>
+                  ),
+                }
+              : null,
+          ]}
+          more={[{ id: "g-photos", label: "Photos", href: "/students/photos" }]}
+        />
         {groups.length === 0 ? (
           <EmptyState
             compact

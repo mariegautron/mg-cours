@@ -13,6 +13,7 @@ import {
 } from "@/app/(app)/modules/[id]/assessments/[assessmentId]/quiz/actions";
 import { Pill } from "@/components/dashboard/pill";
 import { QuizConfigForm } from "@/components/quiz/quiz-config-form";
+import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { getAssessment } from "@/lib/assessments/queries";
 import { getQuizByAssessment, getQuizPool, listAttempts, loadBank } from "@/lib/quiz/queries";
@@ -37,11 +38,7 @@ export default async function QuizPage({
   const quiz = await getQuizByAssessment(assessmentId);
   const back = `/modules/${id}/assessments/${assessmentId}`;
 
-  const heading = (
-    <div className="space-y-1">
-      <h1>QCM{quiz ? ` — ${quiz.title}` : ""}</h1>
-    </div>
-  );
+  const heading = <PageHeader title="QCM" />;
   const errorBox =
     typeof error === "string" ? (
       <ActionError error={error} className="border-destructive rounded-md border p-3" />
@@ -144,153 +141,197 @@ export default async function QuizPage({
   const card = "bg-card rounded-xl border p-5";
 
   return (
-    <div className="flex max-w-6xl flex-col gap-5 lg:flex-row lg:items-start">
-      <section aria-labelledby="qp" className={`${card} min-w-0 flex-[3_1_0] space-y-4`}>
-        <div className="space-y-1">
-          <h1 id="qp">QCM{quiz ? ` · ${quiz.title}` : ""}</h1>
-          <p className="text-muted-foreground text-sm">
-            Évaluation individuelle sous forme de QCM, tirage différent pour chaque personne.
-          </p>
-        </div>
-        {errorBox}
-        {readyToClose ? (
-          <Notice level="warning" title="Tout est rendu et noté : tu peux clôturer le QCM.">
-            <form action={closeQuiz.bind(null, id, assessmentId)} className="mt-2">
-              <ConfirmSubmitButton
-                size="touch"
-                variant="secondary"
-                title={`Clôturer le QCM « ${assessment.title} » ?`}
-                description={`Plus personne ne pourra y répondre. ${afterCloseText(quiz.show_results, hiddenAfterClose)}`}
-                confirmLabel="Clôturer le QCM"
-              >
-                Clôturer le QCM
-              </ConfirmSubmitButton>
-            </form>
-          </Notice>
-        ) : null}
-
-        <CorrectionMode
-          moduleId={id}
-          assessmentId={assessmentId}
-          mode={quiz.correction_mode === "open_questions" ? "open_questions" : "classic"}
-        />
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Pill
-            tone={quiz.status === "published" ? "ok" : quiz.status === "closed" ? "plain" : "warn"}
-          >
-            {STATUS_LABEL[quiz.status]}
-          </Pill>
-          {assessment.makeup_of_id ? <Pill>Rattrapage</Pill> : null}
-          {attempts.length > 0 ? (
-            <Pill tone="ok">
-              Liens préparés pour {attempts.length} personne{attempts.length > 1 ? "s" : ""}
-            </Pill>
-          ) : null}
-        </div>
-        <dl className="divide-y text-sm">
-          <div className="flex justify-between gap-3 py-2">
-            <dt>Questions tirées par personne</dt>
-            <dd className="font-semibold">
-              {perStudent}
-              {pool ? ` sur ${pool.size}` : bank.length ? ` (banque : ${bank.length})` : ""}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3 py-2">
-            <dt>Durée</dt>
-            <dd className="font-semibold">
-              {quiz.duration_minutes ? `${quiz.duration_minutes} minutes` : "Pas de limite"}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3 py-2">
-            <dt>Tirage</dt>
-            <dd>
-              Individuel
-              {quiz.shuffle_questions || quiz.shuffle_choices
-                ? " : questions et réponses mélangées"
-                : ""}
-            </dd>
-          </div>
-          <div className="flex justify-between gap-3 py-2">
-            <dt>Note</dt>
-            <dd>Sur {total} points</dd>
-          </div>
-        </dl>
-
-        {pool ? (
-          <p role="status" className="rounded-md border p-3 text-sm">
-            Ce QCM pioche dans {pool.size} question{pool.size > 1 ? "s" : ""} choisie
-            {pool.size > 1 ? "s" : ""}.{" "}
-            {quiz.status === "draft" && attempts.length === 0 ? (
-              <Link href={`${back}/generate`} className="underline underline-offset-2">
-                Changer les questions
-              </Link>
-            ) : null}
-          </p>
-        ) : null}
-
-        <h2 id="config" className="pt-1 text-sm font-semibold">
-          Configuration
-        </h2>
-        <QuizConfigForm
-          moduleId={id}
-          assessmentId={assessmentId}
-          quiz={quiz}
-          bank={bank.map((q) => ({
-            id: q.id,
-            category: q.category,
-            type: q.type,
-            tags: q.tags,
-            answerable: hasDefinedAnswer(q),
-          }))}
-          categories={categories}
-        />
-        {hiddenReason ? (
-          <p role="status" className="text-muted-foreground text-sm">
-            <strong className="text-foreground">Corrigé caché pour les étudiant·es.</strong>{" "}
-            {hiddenReason}
-          </p>
-        ) : (
-          <p role="status" className="text-muted-foreground text-sm">
-            Le QCM est clôturé pour tout le monde : les corrigés sont visibles (selon l’option
-            choisie).
-          </p>
-        )}
-      </section>
-
-      <div className="min-w-0 flex-[2_1_0] space-y-4 lg:max-w-md">
+    <div className="max-w-6xl space-y-4">
+      <PageHeader
+        title={`QCM · ${quiz.title}`}
+        meta={`${submitted} copie${submitted > 1 ? "s" : ""} rendue${submitted > 1 ? "s" : ""} sur ${attempts.length}${toReview ? ` · ${toReview} à relire` : ""}`}
+        primary={
+          toReview > 0
+            ? {
+                id: "co-write",
+                label: `Relire les copies (${toReview})`,
+                href: `${back}/quiz/links#follow`,
+              }
+            : quiz.status === "published" && validRules
+              ? {
+                  id: "q-open",
+                  element: <PassInClassButton moduleId={id} assessmentId={assessmentId} primary />,
+                }
+              : quiz.status === "draft" && validRules
+                ? {
+                    id: "q-publish",
+                    element: (
+                      <form action={publishQuiz.bind(null, id, assessmentId)}>
+                        <ConfirmSubmitButton
+                          size="lg"
+                          title={`Publier le QCM « ${assessment.title} » ?`}
+                          description="Les tirages sont figés et les liens deviennent utilisables par les étudiant·es."
+                          confirmLabel="Publier le QCM"
+                        >
+                          Publier le QCM
+                        </ConfirmSubmitButton>
+                      </form>
+                    ),
+                  }
+                : null
+        }
+        secondary={[
+          validRules && (quiz.status === "draft" || (quiz.status === "published" && toReview > 0))
+            ? {
+                id: "q-open",
+                element: (
+                  <PassInClassButton moduleId={id} assessmentId={assessmentId} primary={false} />
+                ),
+              }
+            : null,
+          { id: "q-links", label: "Liens et suivi", href: `${back}/quiz/links` },
+        ]}
+        more={[
+          quiz.rules.length > 0
+            ? {
+                id: "q-try",
+                label: "Essayer comme un·e étudiant·e",
+                href: `${back}/quiz/essai`,
+                newTab: true,
+              }
+            : null,
+          quiz.status === "draft" && attempts.length === 0
+            ? {
+                id: "q-gen",
+                label: "Générer depuis les questions des ressources",
+                href: `${back}/generate`,
+              }
+            : null,
+        ]}
+      />
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         <section
-          aria-labelledby="pr"
-          className="bg-primary/10 border-primary/50 space-y-2 rounded-xl border p-5"
+          aria-label="Préparation du QCM"
+          className={`${card} min-w-0 flex-[3_1_0] space-y-4`}
         >
-          <h2 id="pr" className="text-sm font-semibold">
-            Prêt ?
+          {errorBox}
+          {readyToClose ? (
+            <Notice level="warning" title="Tout est rendu et noté : tu peux clôturer le QCM.">
+              <form action={closeQuiz.bind(null, id, assessmentId)} className="mt-2">
+                <ConfirmSubmitButton
+                  size="touch"
+                  variant="secondary"
+                  title={`Clôturer le QCM « ${assessment.title} » ?`}
+                  description={`Plus personne ne pourra y répondre. ${afterCloseText(quiz.show_results, hiddenAfterClose)}`}
+                  confirmLabel="Clôturer le QCM"
+                >
+                  Clôturer le QCM
+                </ConfirmSubmitButton>
+              </form>
+            </Notice>
+          ) : null}
+
+          <CorrectionMode
+            moduleId={id}
+            assessmentId={assessmentId}
+            mode={quiz.correction_mode === "open_questions" ? "open_questions" : "classic"}
+          />
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Pill
+              tone={
+                quiz.status === "published" ? "ok" : quiz.status === "closed" ? "plain" : "warn"
+              }
+            >
+              {STATUS_LABEL[quiz.status]}
+            </Pill>
+            {assessment.makeup_of_id ? <Pill>Rattrapage</Pill> : null}
+            {attempts.length > 0 ? (
+              <Pill tone="ok">
+                Liens préparés pour {attempts.length} personne{attempts.length > 1 ? "s" : ""}
+              </Pill>
+            ) : null}
+          </div>
+          <dl className="divide-y text-sm">
+            <div className="flex justify-between gap-3 py-2">
+              <dt>Questions tirées par personne</dt>
+              <dd className="font-semibold">
+                {perStudent}
+                {pool ? ` sur ${pool.size}` : bank.length ? ` (banque : ${bank.length})` : ""}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 py-2">
+              <dt>Durée</dt>
+              <dd className="font-semibold">
+                {quiz.duration_minutes ? `${quiz.duration_minutes} minutes` : "Pas de limite"}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 py-2">
+              <dt>Tirage</dt>
+              <dd>
+                Individuel
+                {quiz.shuffle_questions || quiz.shuffle_choices
+                  ? " : questions et réponses mélangées"
+                  : ""}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-3 py-2">
+              <dt>Note</dt>
+              <dd>Sur {total} points</dd>
+            </div>
+          </dl>
+
+          {pool ? (
+            <p role="status" className="rounded-md border p-3 text-sm">
+              Ce QCM pioche dans {pool.size} question{pool.size > 1 ? "s" : ""} choisie
+              {pool.size > 1 ? "s" : ""}.{" "}
+              {quiz.status === "draft" && attempts.length === 0 ? (
+                <Link href={`${back}/generate`} className="underline underline-offset-2">
+                  Changer les questions
+                </Link>
+              ) : null}
+            </p>
+          ) : null}
+
+          <h2 id="config" className="pt-1 text-sm font-semibold">
+            Configuration
           </h2>
-          <p className="text-muted-foreground text-sm">
-            En classe : « Faire passer en classe » projette un QR code, chacun·e choisit son nom. À
-            distance : un lien personnel par étudiant·e. Personne ne voit les réponses avant d’avoir
-            envoyé les siennes.
-          </p>
-          <p className="text-muted-foreground text-sm">
-            {submitted} copie{submitted > 1 ? "s" : ""} rendue{submitted > 1 ? "s" : ""} sur{" "}
-            {attempts.length}
-            {toReview ? ` · ${toReview} à relire` : ""}.
-          </p>
-          <div className="flex flex-col gap-2">
-            {quiz.status === "draft" ? (
-              validRules ? (
-                <form action={publishQuiz.bind(null, id, assessmentId)}>
-                  <ConfirmSubmitButton
-                    size="touch"
-                    className="w-full"
-                    title={`Publier le QCM « ${assessment.title} » ?`}
-                    description="Les tirages sont figés et les liens deviennent utilisables par les étudiant·es."
-                    confirmLabel="Publier le QCM"
-                  >
-                    Publier le QCM
-                  </ConfirmSubmitButton>
-                </form>
-              ) : (
+          <QuizConfigForm
+            moduleId={id}
+            assessmentId={assessmentId}
+            quiz={quiz}
+            bank={bank.map((q) => ({
+              id: q.id,
+              category: q.category,
+              type: q.type,
+              tags: q.tags,
+              answerable: hasDefinedAnswer(q),
+            }))}
+            categories={categories}
+          />
+          {hiddenReason ? (
+            <p role="status" className="text-muted-foreground text-sm">
+              <strong className="text-foreground">Corrigé caché pour les étudiant·es.</strong>{" "}
+              {hiddenReason}
+            </p>
+          ) : (
+            <p role="status" className="text-muted-foreground text-sm">
+              Le QCM est clôturé pour tout le monde : les corrigés sont visibles (selon l’option
+              choisie).
+            </p>
+          )}
+        </section>
+
+        <div className="min-w-0 flex-[2_1_0] space-y-4 lg:max-w-md">
+          <section
+            aria-labelledby="pr"
+            className="bg-primary/10 border-primary/50 space-y-2 rounded-xl border p-5"
+          >
+            <h2 id="pr" className="text-sm font-semibold">
+              Prêt ?
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              En classe : « Faire passer en classe » projette un QR code, chacun·e choisit son nom.
+              À distance : un lien personnel par étudiant·e. Personne ne voit les réponses avant
+              d’avoir envoyé les siennes.
+            </p>
+            <div className="flex flex-col gap-2">
+              {quiz.status === "draft" && !validRules ? (
                 <>
                   <Button
                     type="button"
@@ -309,85 +350,48 @@ export default async function QuizPage({
                     </Notice>
                   </div>
                 </>
-              )
-            ) : null}
-            {quiz.status !== "closed" && validRules ? (
-              <PassInClassButton
-                moduleId={id}
-                assessmentId={assessmentId}
-                primary={quiz.status === "published" && toReview === 0}
-              />
-            ) : null}
-            {quiz.rules.length > 0 ? (
-              <Button asChild size="touch" variant="outline">
-                <Link href={`${back}/quiz/essai`} target="_blank" rel="noopener">
-                  Essayer comme un·e étudiant·e
-                </Link>
-              </Button>
-            ) : null}
-            {toReview > 0 ? (
-              <Button asChild size="touch">
-                <Link href={`${back}/quiz/links#follow`}>Relire les copies ({toReview})</Link>
-              </Button>
-            ) : null}
-            <Button
-              asChild
-              size="touch"
-              variant="outline"
-              className="h-auto py-2 whitespace-normal"
-            >
-              <Link href={`${back}/quiz/links`}>Liens personnels et suivi des copies</Link>
-            </Button>
-            {quiz.status === "published" ? (
-              // Actions rares, à l'écart du bouton principal.
-              <details className="rounded-lg border p-2">
-                <summary className="min-h-11 cursor-pointer px-1 py-2 text-sm font-semibold">
-                  Plus…
-                </summary>
-                <div className="flex flex-col gap-2 pt-1">
-                  {started > 0 ? (
-                    <>
-                      <Button
-                        type="button"
-                        size="touch"
-                        variant="secondary"
-                        disabled
-                        className="w-full"
-                        aria-describedby="unpublish-hint"
-                      >
-                        Repasser en brouillon
-                      </Button>
-                      <p id="unpublish-hint" className="text-muted-foreground text-sm">
-                        Impossible : {started} copie{started > 1 ? "s" : ""} déjà commencée
-                        {started > 1 ? "s" : ""}. Clôture le QCM ou rouvre la copie.
-                      </p>
-                    </>
-                  ) : (
-                    <form action={unpublishQuiz.bind(null, id, assessmentId)}>
+              ) : null}
+              {quiz.status === "published" ? (
+                // Actions rares, à l'écart du bouton principal.
+                <details className="rounded-lg border p-2">
+                  <summary className="min-h-11 cursor-pointer px-1 py-2 text-sm font-semibold">
+                    Plus…
+                  </summary>
+                  <div className="flex flex-col gap-2 pt-1">
+                    {started > 0 ? (
+                      <>
+                        <Button
+                          type="button"
+                          size="touch"
+                          variant="secondary"
+                          disabled
+                          className="w-full"
+                          aria-describedby="unpublish-hint"
+                        >
+                          Repasser en brouillon
+                        </Button>
+                        <p id="unpublish-hint" className="text-muted-foreground text-sm">
+                          Impossible : {started} copie{started > 1 ? "s" : ""} déjà commencée
+                          {started > 1 ? "s" : ""}. Clôture le QCM ou rouvre la copie.
+                        </p>
+                      </>
+                    ) : (
+                      <form action={unpublishQuiz.bind(null, id, assessmentId)}>
+                        <Button type="submit" size="touch" variant="secondary" className="w-full">
+                          Repasser en brouillon
+                        </Button>
+                      </form>
+                    )}
+                    <form action={closeQuiz.bind(null, id, assessmentId)}>
                       <Button type="submit" size="touch" variant="secondary" className="w-full">
-                        Repasser en brouillon
+                        Clôturer le QCM
                       </Button>
                     </form>
-                  )}
-                  <form action={closeQuiz.bind(null, id, assessmentId)}>
-                    <Button type="submit" size="touch" variant="secondary" className="w-full">
-                      Clôturer le QCM
-                    </Button>
-                  </form>
-                </div>
-              </details>
-            ) : null}
-          </div>
-        </section>
-        {quiz.status === "draft" && attempts.length === 0 ? (
-          <Button asChild variant="ghost" size="touch">
-            <Link href={`${back}/generate`}>Générer depuis les questions des ressources</Link>
-          </Button>
-        ) : null}
-        <div>
-          <Button asChild variant="ghost" size="touch">
-            <Link href="/questions">← Banque de questions</Link>
-          </Button>
+                  </div>
+                </details>
+              ) : null}
+            </div>
+          </section>
         </div>
       </div>
     </div>

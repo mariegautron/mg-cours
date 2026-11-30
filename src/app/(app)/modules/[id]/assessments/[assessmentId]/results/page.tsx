@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/empty-state";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -149,16 +150,15 @@ export default async function ResultsPage({
 
   return (
     <div className="max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1>{allDone ? "Tout est corrigé : envoyer les résultats" : "Envoyer les résultats"}</h1>
-          <p className="text-muted-foreground">
-            {assessment.title}
-            {people ? ` · ${people} personne${people > 1 ? "s" : ""}` : ""}. Vérifie, puis confirme
-            : rien n’est parti avant ton clic.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={allDone ? "Tout est corrigé : envoyer les résultats" : "Envoyer les résultats"}
+        meta={`${assessment.title}${people ? ` · ${people} personne${people > 1 ? "s" : ""}` : ""}. Rien ne part avant ta confirmation.`}
+        more={[
+          hasGrades && previewPeople.length > 0
+            ? { id: "r-prev", label: "Voir ce que voit un·e étudiant·e", href: "#apercu" }
+            : null,
+        ]}
+      />
 
       {!hasGrades && resultLinks.byStudent.size === 0 ? (
         <EmptyState

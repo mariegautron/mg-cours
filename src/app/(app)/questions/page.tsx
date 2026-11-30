@@ -1,3 +1,5 @@
+import { KpiBand } from "@/components/ui/kpi-band";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FileUp, Plus } from "lucide-react";
@@ -75,26 +77,47 @@ export default async function QuestionsPage({ searchParams }: PageProps<"/questi
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1>Banque de questions</h1>
-          <p className="text-muted-foreground">
-            {active.length} question{active.length > 1 ? "s" : ""}, à toi et non liées à un module.
-            Chaque QCM en tire un nombre au hasard pour chaque étudiant·e, dans un ordre différent.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild size="touch" variant="secondary">
-            <Link href="/assessments">Préparer un QCM noté (dans une évaluation)</Link>
-          </Button>
-          <Button asChild size="touch">
-            <Link href="/questions/new">
-              <Plus aria-hidden />
-              Ajouter une question
-            </Link>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Questions"
+        meta="Chaque QCM en tire au hasard, dans un ordre différent pour chaque personne."
+        primary={{
+          id: "qu-add",
+          label: "Ajouter une question",
+          href: "/questions/new",
+          icon: <Plus aria-hidden />,
+        }}
+        more={[
+          {
+            id: "qu-imp",
+            label: "Importer (Moodle XML)",
+            href: "/questions/import",
+            icon: <FileUp aria-hidden />,
+          },
+          shown.length > 0
+            ? {
+                id: "qu-exp",
+                element: (
+                  <DownloadButton
+                    href={`/api/questions/export${exportQuery ? `?${exportQuery}` : ""}`}
+                    kind="xml"
+                    doneLabel="Questions exportées."
+                  >
+                    Exporter (Moodle XML)
+                  </DownloadButton>
+                ),
+              }
+            : null,
+        ]}
+      />
+      <KpiBand
+        label="Chiffres de la banque de questions"
+        items={[
+          { label: active.length > 1 ? "questions" : "question", value: active.length },
+          { label: categories.length > 1 ? "thèmes" : "thème", value: categories.length },
+          { label: "sans réponse définie", value: toDefine },
+          { label: "en double", value: duplicates },
+        ]}
+      />
       {toDefine > 0 || duplicates > 0 ? (
         <p role="status" className="border-status-todo bg-muted rounded-xl border p-3 text-sm">
           {toDefine > 0
@@ -138,23 +161,6 @@ export default async function QuestionsPage({ searchParams }: PageProps<"/questi
           <Button type="submit" variant="secondary" size="touch">
             Filtrer
           </Button>
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="ghost" size="touch">
-              <Link href="/questions/import">
-                <FileUp aria-hidden />
-                Importer (Moodle XML)
-              </Link>
-            </Button>
-            {shown.length > 0 ? (
-              <DownloadButton
-                href={`/api/questions/export${exportQuery ? `?${exportQuery}` : ""}`}
-                kind="xml"
-                doneLabel="Questions exportées."
-              >
-                Exporter (Moodle XML)
-              </DownloadButton>
-            ) : null}
-          </div>
         </div>
         <details>
           <summary className="focus-visible:ring-ring flex min-h-11 cursor-pointer items-center rounded-sm text-sm font-medium focus-visible:ring-2 focus-visible:outline-none">
@@ -264,9 +270,6 @@ export default async function QuestionsPage({ searchParams }: PageProps<"/questi
               {shown.length > 1 ? "s" : ""}
               {shown.length < active.length ? ` sur ${active.length}` : ""}.
             </p>
-            <Button asChild variant="ghost" size="touch">
-              <Link href="/assessments">Préparer un QCM noté (dans une évaluation)</Link>
-            </Button>
           </div>
         </section>
       )}

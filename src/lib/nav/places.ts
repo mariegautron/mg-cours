@@ -36,6 +36,10 @@ export const GLOBAL_TABS: Partial<Record<GlobalKey, NavLink[]>> = {
     { key: "today", label: "Aujourd’hui", href: "/dashboard" },
     { key: "agenda", label: "Agenda des évaluations", href: "/assessments" },
   ],
+  students: [
+    { key: "all", label: "Toutes les promos", href: "/students" },
+    { key: "photos", label: "Photos", href: "/students/photos" },
+  ],
   library: [
     { key: "resources", label: "Ressources", href: "/resources" },
     { key: "questions", label: "Questions", href: "/questions" },
@@ -151,7 +155,8 @@ const GLOBAL_PREFIXES: { prefix: string; menu: GlobalKey; tab?: string; crumb: s
   { prefix: "/assessments", menu: "dashboard", tab: "agenda", crumb: "Agenda des évaluations" },
   { prefix: "/resources", menu: "library", tab: "resources", crumb: "Ressources" },
   { prefix: "/questions", menu: "library", tab: "questions", crumb: "Questions" },
-  { prefix: "/students", menu: "students", crumb: "Étudiant·es" },
+  { prefix: "/students/photos", menu: "students", tab: "photos", crumb: "Photos" },
+  { prefix: "/students", menu: "students", tab: "all", crumb: "Étudiant·es" },
   { prefix: "/billing", menu: "billing", crumb: "Facturation" },
   { prefix: "/settings", menu: "settings", crumb: "Réglages" },
   { prefix: "/modules", menu: "modules", crumb: "Tous les modules" },

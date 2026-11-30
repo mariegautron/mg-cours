@@ -1,20 +1,15 @@
 "use client";
 
 import { useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { reopenModule } from "@/app/(app)/modules/actions";
 import type { ModuleListState } from "@/lib/modules/list-state";
-import { buttonVariants } from "@/components/ui/button";
-
-// Bouton secondaire commun (DA « Atelier », 32 px).
-
-const BTN = buttonVariants({ variant: "secondary" });
+import { MoreMenu } from "@/components/ui/page-header";
 
 /**
- * Actions rapides d'une ligne de module : Facture, et « Rouvrir » pour un module terminé. Terminer
+ * Menu « ⋯ » d'une ligne de module : Facture, et « Rouvrir » pour un module terminé. Terminer
  * se fait sur la page « Terminer le module » (dernière étape d'Où j'en suis) ; supprimer et
  * dupliquer, en bas de « Modifier le module » (doublons D16, D17).
  */
@@ -40,17 +35,15 @@ export function ModuleRowActions({
 
   const done = state === "finished" || state === "archived";
   return (
-    <>
-      {state === "taught" || done ? (
-        <Link href={`/modules/${id}/billing`} className={BTN}>
-          Facture<span className="sr-only"> : {name}</span>
-        </Link>
-      ) : null}
-      {done ? (
-        <button type="button" className={BTN} disabled={pending} onClick={reopen}>
-          Rouvrir<span className="sr-only"> : {name}</span>
-        </button>
-      ) : null}
-    </>
+    <MoreMenu
+      compact
+      srLabel={`d’actions sur ${name}`}
+      items={[
+        state === "taught" || done
+          ? { id: "m-bill", label: "Facture", href: `/modules/${id}/billing` }
+          : null,
+        done ? { id: "m-reopen", label: "Rouvrir", disabled: pending, onClick: reopen } : null,
+      ]}
+    />
   );
 }

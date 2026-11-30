@@ -1,5 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
-import { BackLink } from "@/components/ui/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -66,15 +66,23 @@ export default async function AppreciationsPage({
 
   return (
     <div className="max-w-6xl space-y-5">
-      <div className="space-y-1">
-        <h1>Appréciations</h1>
-        <p className="text-muted-foreground">
-          Une appréciation par étudiant·e, écrite par toi, à coller dans Hyperplanning. {written}{" "}
-          écrite{written > 1 ? "s" : ""} sur {students.length},{" "}
-          {students.length - notValidated.length} validée
-          {students.length - notValidated.length > 1 ? "s" : ""}.
-        </p>
-      </div>
+      <PageHeader
+        title="Appréciations"
+        meta={
+          <>
+            <strong>{written}</strong> écrite{written > 1 ? "s" : ""} ·{" "}
+            <strong>{students.length - notValidated.length}</strong> validée
+            {students.length - notValidated.length > 1 ? "s" : ""} sur {students.length}
+          </>
+        }
+        more={[
+          {
+            id: "ap-form",
+            label: "Mes formulations",
+            href: `/assessments/comments?type=appreciation&retour=${encodeURIComponent(`/modules/${id}/appreciations`)}`,
+          },
+        ]}
+      />
 
       {students.length === 0 ? (
         <EmptyState
@@ -172,7 +180,6 @@ export default async function AppreciationsPage({
                   notValidated={notValidated}
                 />
               </section>
-              <BackLink href={`/modules/${id}/groups`}>← Étudiant·es et groupes</BackLink>
             </div>
           </div>
         </>

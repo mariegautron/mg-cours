@@ -7,8 +7,6 @@ import { checksKey, splitDescription } from "@/lib/assessments/expectations";
 import { useOnline } from "@/lib/use-online";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 
-import Link from "next/link";
-
 import { ActionError } from "@/components/action-error";
 import { PrivateMark } from "@/components/notebook/private-checkbox";
 import { CommentField } from "@/components/assessments/comment-field";
@@ -969,10 +967,7 @@ export function GradeForm({
         <p className="text-muted-foreground text-xs">
           « Absent·e · 0 » : la note est 0. « {groupAttendanceLabel("absent_excused", absenceRule)}{" "}
           » : {excusedGroupHint(absenceRule).toLowerCase()} Les points ne sont jamais retirés à une
-          personne : un mot pour elle, facultatif, ne change pas la note.{" "}
-          <Link href="/settings#school-rules" className="underline underline-offset-2">
-            Changer la règle de l’école
-          </Link>
+          personne : un mot pour elle, facultatif, ne change pas la note.
         </p>
         {membersChanged ? <input type="hidden" name="memberOverrides" value="1" /> : null}
         <ul className="space-y-3">

@@ -228,7 +228,12 @@ export function SchoolRulesForm({
       </div>
 
       {available ? (
-        <PendingButton type="submit" pending={pending} pendingLabel="Enregistrement…">
+        <PendingButton
+          variant="secondary"
+          type="submit"
+          pending={pending}
+          pendingLabel="Enregistrement…"
+        >
           Enregistrer les règles
         </PendingButton>
       ) : (

@@ -13,7 +13,16 @@ export interface ObjectTab {
  * Onglets d'un objet. Tous les contenus restent montés (une saisie en cours n'est pas perdue) et un
  * lien vers une ancre (« #dayj-top ») ouvre l'onglet qui la contient.
  */
-export function ObjectTabs({ label, tabs }: { label: string; tabs: readonly ObjectTab[] }) {
+export function ObjectTabs({
+  label,
+  actionId,
+  tabs,
+}: {
+  label: string;
+  /** Identifiant des onglets pour le suivi des clics. */
+  actionId: string;
+  tabs: readonly ObjectTab[];
+}) {
   const [active, setActive] = useState(tabs[0]?.key ?? "");
 
   useEffect(() => {
@@ -36,7 +45,7 @@ export function ObjectTabs({ label, tabs }: { label: string; tabs: readonly Obje
     <Tabs.Root value={active} onValueChange={setActive} className="space-y-3">
       <Tabs.List
         aria-label={label}
-        data-action="ev-tabs"
+        data-action={actionId}
         className="flex flex-wrap gap-x-1.5 gap-y-3.5"
       >
         {tabs.map((t) => (

@@ -39,7 +39,12 @@ export function StudentContactForm({ value }: { value: string | null }) {
       ) : null}
       {state.error ? <ActionError error={state.error} /> : null}
       <div className="flex items-center gap-3">
-        <PendingButton type="submit" pending={pending} pendingLabel="Enregistrement…">
+        <PendingButton
+          variant="secondary"
+          type="submit"
+          pending={pending}
+          pendingLabel="Enregistrement…"
+        >
           Enregistrer l’e-mail de contact
         </PendingButton>
         <p role="status" className="text-sm">

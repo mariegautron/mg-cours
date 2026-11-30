@@ -43,7 +43,7 @@ export function SchoolGradeForm({ moduleId }: { moduleId: string }) {
         />
       </div>
       {state.error ? <ActionError error={state.error} /> : null}
-      <PendingButton type="submit" pending={pending} pendingLabel="Création…">
+      <PendingButton variant="secondary" type="submit" pending={pending} pendingLabel="Création…">
         Créer la note de l’école
       </PendingButton>
     </form>

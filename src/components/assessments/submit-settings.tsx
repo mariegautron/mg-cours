@@ -96,6 +96,7 @@ export function SubmitSettings({
         </span>
         {saved ? (
           <Button
+            variant="secondary"
             type="button"
             size="sm"
             disabled={pending}

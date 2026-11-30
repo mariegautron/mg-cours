@@ -31,6 +31,7 @@ export function ClassLinkControls({
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         <Button
+          variant="secondary"
           type="button"
           disabled={pending}
           onClick={() => run(() => createClassLink(moduleId, assessmentId))}

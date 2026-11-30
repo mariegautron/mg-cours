@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Pencil, Plus } from "lucide-react";
@@ -108,20 +109,16 @@ export default async function CommentsPage({ searchParams }: PageProps<"/assessm
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1>Phrases de commentaire</h1>
-          <p className="text-muted-foreground">
-            Phrases de correction, par critère : elles s’insèrent pendant la correction.
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/assessments/comments/new">
-            <Plus aria-hidden />
-            Nouvelle phrase
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        title="Phrases de commentaire"
+        meta="Phrases de correction, par critère : elles s’insèrent pendant la correction."
+        primary={{
+          id: "gr-new",
+          label: "Nouvelle phrase",
+          href: "/assessments/comments/new",
+          icon: <Plus aria-hidden />,
+        }}
+      />
 
       {tabs}
 

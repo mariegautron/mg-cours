@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { isOutlineSent } from "@/lib/modules/outline-sent";
 import Link from "next/link";
@@ -120,13 +121,10 @@ export default async function ModuleOutlinePage({ params }: PageProps<"/modules/
   return (
     <div className="mx-auto max-w-[112rem] space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-muted-foreground mb-1.5 text-[0.8125rem] font-medium">Documents</p>
-          <h1>Progression pédagogique</h1>
-          <p className="text-muted-foreground mt-1">
-            Vérifie que tout est prêt, génère le PDF, envoie-le à l’école, puis dis-le-moi.
-          </p>
-        </div>
+        <PageHeader
+          title="Progression pédagogique"
+          meta="Vérifie que tout est prêt, génère le PDF, envoie-le à l’école, puis dis-le-moi."
+        />
       </div>
 
       {banner ? (

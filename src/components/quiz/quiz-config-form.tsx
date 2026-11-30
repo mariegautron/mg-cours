@@ -398,7 +398,7 @@ export function QuizConfigForm({
         )}
       />
 
-      <Button type="submit" disabled={pending}>
+      <Button variant="secondary" type="submit" disabled={pending}>
         {pending ? "Enregistrement…" : "Enregistrer le QCM"}
       </Button>
     </form>

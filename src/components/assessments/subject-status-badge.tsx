@@ -47,7 +47,13 @@ export function SubjectStatusBadge({
         {PREP_STATUS_LABELS[status]}
       </Pill>
       {status === "to_build" ? (
-        <Button type="button" size="sm" disabled={pending} onClick={() => change("ready")}>
+        <Button
+          variant="secondary"
+          type="button"
+          size="sm"
+          disabled={pending}
+          onClick={() => change("ready")}
+        >
           Passer en « Prête »<span className="sr-only"> : {title}</span>
         </Button>
       ) : (

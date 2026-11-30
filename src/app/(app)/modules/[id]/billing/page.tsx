@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -66,9 +67,7 @@ export default async function ModuleBillingPage({ params }: PageProps<"/modules/
 
   return (
     <div className="max-w-3xl space-y-8">
-      <div>
-        <h1>Facture</h1>
-      </div>
+      <PageHeader title="Facture" />
 
       {isPaid(mod.iceberg_state) && mod.finished_at ? (
         // Fin du parcours iceberg : facture payée, module terminé (donc archivé).

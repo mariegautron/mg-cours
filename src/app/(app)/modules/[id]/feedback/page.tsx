@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -59,14 +60,22 @@ export default async function FeedbackPage({ params }: PageProps<"/modules/[id]/
 
   return (
     <div className="max-w-5xl space-y-5">
-      <header className="space-y-1">
-        <p className="text-muted-foreground text-[0.8125rem] font-medium">Fin de module</p>
-        <h1>Retour des étudiant·es</h1>
-        <p className="text-muted-foreground">
-          Un questionnaire anonyme pour savoir ce qui a marché et ce qu’il faut changer pour la
-          prochaine promo. Les réponses n’ont aucun lien avec une personne.
-        </p>
-      </header>
+      <PageHeader
+        title="Avis des étudiant·es"
+        meta="Un questionnaire anonyme : les réponses n’ont aucun lien avec une personne."
+        primary={
+          url
+            ? {
+                id: "f-qr",
+                element: (
+                  <OpenInWindowButton href={`/present/modules/${id}/feedback`} variant="default">
+                    Projeter le QR code
+                  </OpenInWindowButton>
+                ),
+              }
+            : null
+        }
+      />
 
       {unavailable ? (
         <p className={`${card} text-muted-foreground`}>
@@ -83,11 +92,6 @@ export default async function FeedbackPage({ params }: PageProps<"/modules/[id]/
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
               <div className="min-w-0 flex-1 space-y-2">
                 <FeedbackControls moduleId={id} url={url} sentAt={link?.sent_at ?? null} />
-                {url ? (
-                  <OpenInWindowButton href={`/present/modules/${id}/feedback`} variant="outline">
-                    Projeter le QR code
-                  </OpenInWindowButton>
-                ) : null}
               </div>
               {qr ? (
                 <div

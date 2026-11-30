@@ -1,3 +1,5 @@
+import { KpiBand } from "@/components/ui/kpi-band";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
@@ -171,25 +173,24 @@ export default async function ResourcesPage({ searchParams }: PageProps<"/resour
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1>Bibliothèque</h1>
-          <p className="text-muted-foreground">
-            Ce que tu enseignes, rangé par nature. Chaque chose garde avec elle ce qui va avec.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="touch">
-            <Link href="/resources/new#import">Importer</Link>
-          </Button>
-          <Button asChild size="touch">
-            <Link href="/resources/new">
-              <Plus aria-hidden />
-              Créer
-            </Link>
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Ressources"
+        meta="Ce que tu enseignes, rangé par nature."
+        primary={{
+          id: "re-new",
+          label: "Créer une ressource",
+          href: "/resources/new",
+          icon: <Plus aria-hidden />,
+        }}
+        secondary={[{ id: "re-imp", label: "Importer", href: "/resources/new#import" }]}
+        more={[
+          {
+            id: "re-arch",
+            label: `Archivées (${archivedCount})`,
+            href: "/resources?archived=only",
+          },
+        ]}
+      />
 
       <nav aria-label="Familles de la bibliothèque" className="border-b">
         <ul className="flex flex-wrap gap-x-6">
@@ -209,17 +210,6 @@ export default async function ResourcesPage({ searchParams }: PageProps<"/resour
               </li>
             );
           })}
-          {/* Ressources archivées (dont les morceaux Notion jamais utilisés) : à retrouver et désarchiver. */}
-          <li>
-            <Link
-              href="/resources?archived=only"
-              aria-current={filters.archivedOnly ? "page" : undefined}
-              className={`focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 border-b-[3px] text-sm font-medium focus-visible:ring-2 focus-visible:outline-none ${filters.archivedOnly ? "border-primary text-foreground" : "text-muted-foreground hover:text-foreground border-transparent"}`}
-            >
-              Archivées
-              <span className="text-xs opacity-80">({archivedCount})</span>
-            </Link>
-          </li>
         </ul>
         {filters.family && FAMILY_LINKS[filters.family].length ? (
           <p className="text-muted-foreground py-2 text-sm">
@@ -237,17 +227,18 @@ export default async function ResourcesPage({ searchParams }: PageProps<"/resour
         ) : null}
       </nav>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="bg-card rounded-xl border px-4 py-2">
-          <span className="text-muted-foreground text-sm">
-            {filters.family ? FAMILY_LABELS[filters.family] : "Toutes les ressources"}
-          </span>
-          <strong className="font-heading block text-2xl">{resources.length}</strong>
-        </div>
-        <p className="text-muted-foreground text-sm">
-          Cours {counts.courses} · Ateliers {counts.workshops} · Évaluations {counts.assessments}
-        </p>
-      </div>
+      <KpiBand
+        label="Chiffres des ressources affichées"
+        items={[
+          { label: resources.length > 1 ? "ressources" : "ressource", value: resources.length },
+          { label: ready > 1 ? "prêtes" : "prête", value: ready },
+          { label: "à construire", value: toBuild },
+          {
+            label: "utilisées dans un module",
+            value: resources.filter((r) => r.moduleCount > 0).length,
+          },
+        ]}
+      />
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Statut">
         {[

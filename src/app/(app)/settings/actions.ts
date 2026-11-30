@@ -112,7 +112,7 @@ export async function updateSchool(
   if (error) return { error: failure("enregistrer", { kept: true }) };
 
   revalidatePath("/settings");
-  redirect(`/settings?saved=${encodeURIComponent(d.name)}`);
+  redirect(`/settings?saved=${encodeURIComponent(d.name)}#schools`);
 }
 
 export async function deleteSchool(id: string) {

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,12 +38,10 @@ export default async function ExpectationsPage({
 
   return (
     <div className="max-w-5xl space-y-6">
-      <div>
-        <h1 className="mt-2">Attendus de l’école</h1>
-        <p className="text-muted-foreground">
-          Objectifs pédagogiques du module et objectif de chaque unité, lus dans la fiche YNOV.
-        </p>
-      </div>
+      <PageHeader
+        title="Attendus et couverture"
+        meta="Objectifs du module et de chaque unité, lus dans la fiche de l’école."
+      />
 
       {saved ? (
         <p role="status" className="rounded-md border p-3 text-sm">

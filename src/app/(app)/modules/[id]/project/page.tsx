@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,7 +10,6 @@ import { SkeletonEditor } from "@/components/projects/skeleton-editor";
 import { ThemeAssignment } from "@/components/projects/theme-assignment";
 import { ThemesEditor } from "@/components/projects/themes-editor";
 import { Pill } from "@/components/dashboard/pill";
-import { Button } from "@/components/ui/button";
 import { SurprisesEditor } from "@/components/projects/surprises-editor";
 import { listProjectSurprises } from "@/lib/projects/surprise-queries";
 import { sortSurprises } from "@/lib/projects/surprises";
@@ -67,33 +67,40 @@ export default async function ModuleProjectPage({ params }: PageProps<"/modules/
 
   return (
     <div className="mx-auto max-w-[112rem] space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-muted-foreground mb-1.5 text-[0.8125rem] font-medium">Évaluations</p>
-          <h1>Le projet fil rouge : {hasThemes ? "plusieurs thèmes" : "le brief"}</h1>
-          <p className="text-muted-foreground mt-1">
-            Un projet suivi tout au long du module : évaluations de projet, oral de fin de projet et
-            évaluation individuelle sont des évaluations comme les autres, comptées dans les notes
-            YNOV. Un projet se réutilise d’un module à l’autre.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {reusable.length > 0 ? (
-            <Button asChild variant="outline">
-              <Link href={`/modules/${mod.id}/project/reuse`}>
-                {project ? "Reprendre un projet d’un autre module" : "Partir d’un projet existant"}
-              </Link>
-            </Button>
-          ) : null}
-          {project ? (
-            <Button asChild variant="outline">
-              <Link href={`/modules/${mod.id}/apercu`} target="_blank" rel="noopener">
-                Voir ce que voient les étudiant·es
-              </Link>
-            </Button>
-          ) : null}
-        </div>
-      </div>
+      <PageHeader
+        title="Projet fil rouge"
+        meta={
+          hasThemes
+            ? "Plusieurs thèmes, un brief commun pour les évaluations du projet."
+            : "Le brief commun aux évaluations du projet."
+        }
+        secondary={[
+          !project && reusable.length > 0
+            ? {
+                id: "p-reuse",
+                label: "Partir d’un projet existant",
+                href: `/modules/${mod.id}/project/reuse`,
+              }
+            : null,
+        ]}
+        more={[
+          project
+            ? {
+                id: "p-view",
+                label: "Voir ce que voient les étudiant·es",
+                href: `/modules/${mod.id}/apercu`,
+                newTab: true,
+              }
+            : null,
+          project && reusable.length > 0
+            ? {
+                id: "p-reuse",
+                label: "Reprendre un projet d’un autre module",
+                href: `/modules/${mod.id}/project/reuse`,
+              }
+            : null,
+        ]}
+      />
 
       <div className="flex flex-wrap items-start gap-5 lg:flex-nowrap">
         <div className="w-full min-w-0 flex-1 lg:basis-0">

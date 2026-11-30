@@ -190,7 +190,12 @@ export function ThemesEditor({
           <Plus aria-hidden />
           Ajouter un thème
         </Button>
-        <PendingButton type="submit" pending={pending} pendingLabel="Enregistrement…">
+        <PendingButton
+          variant="secondary"
+          type="submit"
+          pending={pending}
+          pendingLabel="Enregistrement…"
+        >
           Enregistrer les thèmes
         </PendingButton>
       </div>

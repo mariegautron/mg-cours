@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -78,16 +79,18 @@ export default async function MakeupsPage({
           </p>
         </div>
       ) : null}
-      <div className="space-y-1">
-        <h1>Rattrapages</h1>
-        <p role="status" className="text-muted-foreground">
-          {makeupSummary(groups)} Un rattrapage ne concerne que les évaluations individuelles : sa
-          note remplace l’absence excusée dans les moyennes.
-        </p>
-      </div>
+      <PageHeader
+        title="Rattrapages"
+        meta={<>{makeupSummary(groups)} Sa note remplace l’absence excusée dans les moyennes.</>}
+        primary={
+          toOrganise.some((x) => x.row.step !== "to_grade")
+            ? { id: "mk-new", label: "Organiser un rattrapage", href: "#organiser" }
+            : null
+        }
+      />
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        <div className="min-w-0 flex-[3_1_0] space-y-4">
+        <div id="organiser" className="min-w-0 flex-[3_1_0] scroll-mt-4 space-y-4">
           {groups.length === 0 ? (
             <EmptyState
               title="Personne à rattraper"
@@ -106,7 +109,7 @@ export default async function MakeupsPage({
                     {g.rows.every((r) => r.step === "done") ? "Rattrapages faits" : "À rattraper"} :{" "}
                     {g.assessment.title}
                   </h2>
-                  <Button asChild size="touch" variant="outline">
+                  <Button asChild variant="row" data-action="mk-open">
                     <Link href={`/modules/${id}/assessments/${g.assessment.id}`}>
                       Ouvrir l’évaluation
                     </Link>

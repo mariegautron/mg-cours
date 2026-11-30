@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Download, Eye } from "lucide-react";
@@ -242,10 +240,7 @@ export function ModuleDocuments({
             return n
               ? `${n} fichier${n > 1 ? "s" : ""} déposé${n > 1 ? "s" : ""}.`
               : "Pas encore de facture déposée.";
-          })()}{" "}
-          <Link href={`/modules/${moduleId}/billing`} className="underline underline-offset-2">
-            Voir la page Facture
-          </Link>
+          })()}
         </p>
       </section>
     </div>

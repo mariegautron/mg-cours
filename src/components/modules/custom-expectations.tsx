@@ -42,7 +42,13 @@ function EditRow({ moduleId, item }: { moduleId: string; item: { id: string; lab
             required
           />
           <div className="flex gap-2">
-            <PendingButton type="submit" size="sm" pending={pending} pendingLabel="Enregistrement…">
+            <PendingButton
+              variant="secondary"
+              type="submit"
+              size="sm"
+              pending={pending}
+              pendingLabel="Enregistrement…"
+            >
               Enregistrer
             </PendingButton>
             <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
@@ -136,7 +142,12 @@ export function CustomExpectations({
                 placeholder="Ex. Savoir animer un atelier de co-conception"
                 className="min-w-64 flex-1"
               />
-              <PendingButton type="submit" pending={pending} pendingLabel="Ajout…">
+              <PendingButton
+                variant="secondary"
+                type="submit"
+                pending={pending}
+                pendingLabel="Ajout…"
+              >
                 Ajouter
               </PendingButton>
             </div>

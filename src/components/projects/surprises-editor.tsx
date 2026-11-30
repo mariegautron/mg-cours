@@ -94,7 +94,13 @@ function Row({
             maxLength={5000}
           />
           <div className="flex gap-2">
-            <PendingButton type="submit" size="sm" pending={pending} pendingLabel="Enregistrement…">
+            <PendingButton
+              variant="secondary"
+              type="submit"
+              size="sm"
+              pending={pending}
+              pendingLabel="Enregistrement…"
+            >
               Enregistrer
             </PendingButton>
             <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
@@ -220,7 +226,7 @@ export function SurprisesEditor({
           maxLength={5000}
           placeholder="Bonjour, suite à notre réunion…"
         />
-        <PendingButton type="submit" pending={pending} pendingLabel="Ajout…">
+        <PendingButton variant="secondary" type="submit" pending={pending} pendingLabel="Ajout…">
           Ajouter l’imprévu
         </PendingButton>
         {state.error ? <ActionError error={state.error} /> : null}
