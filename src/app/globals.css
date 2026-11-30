@@ -260,10 +260,11 @@
      carte mise en avant, les grands chiffres : classe `title-display`). Les autres titres sont en
      Inter (classes des pages). */
   h1 {
-    @apply font-heading tracking-tight;
+    @apply font-heading;
     font-weight: 700;
     font-size: 1.625rem;
-    line-height: 1.2;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
   }
   /* Icônes lucide : trait 1,75 partout. */
   svg.lucide {
@@ -364,7 +365,7 @@ html[data-density="comfortable"] body {
 /* Hiérarchie : le titre de page est toujours le plus grand texte (26 px, Bricolage 700). */
 #contenu h1 {
   font-size: 1.625rem;
-  line-height: 1.2;
+  line-height: 1.1;
 }
 /* Texte d'aide jamais sous 13 px : anciennes tailles libres ramenées dans l'échelle. */
 :is(.text-\[0\.7rem\], .text-\[0\.75rem\], .text-\[0\.8rem\], .text-\[11px\]) {

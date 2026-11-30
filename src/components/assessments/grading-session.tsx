@@ -4,6 +4,8 @@ import { useCallback, useId, useRef, useState } from "react";
 
 import type { GradeFormState } from "@/app/(app)/modules/[id]/assessments/actions";
 import type { ScaleBand } from "@/lib/assessments/score-scale";
+import { CopyHeader, CopyRail, ViewSwitch, type NavCopy } from "@/components/assessments/copy-nav";
+import { cn } from "@/lib/utils";
 import { GradeForm, type CopyControls } from "@/components/assessments/grade-form";
 import type { MemberOverride } from "@/lib/assessments/attendance";
 import { Celebration } from "@/components/celebration";
@@ -71,7 +73,7 @@ export function GradingSession({
   bonusScale = null,
   initialId,
   initialView,
-  overviewHref = "#overview",
+  submissionsHref = null,
 }: {
   sections: SessionSection[];
   grid: GridWithCriteria | null;
@@ -94,8 +96,8 @@ export function GradingSession({
   initialId?: string;
   /** Vue « par critère » à l’ouverture (`?vue=critere`). */
   initialView?: "copy" | "criterion";
-  /** Lien « Vue d'ensemble » de la copie. */
-  overviewHref?: string;
+  /** Page où se trouvent les rendus déposés. */
+  submissionsHref?: string | null;
 }) {
   const uid = useId();
   const items = sections.flatMap((s) => s.items);
@@ -192,8 +194,49 @@ export function GradingSession({
   const shownId = activeId ?? (focused ? null : current);
   const titleOf = (id: string | null) => items.find((i) => i.id === id)?.title ?? null;
 
+  const here = activeId ?? current;
+  const nav: NavCopy[] = items.map((i) => {
+    const done = status[i.id]?.corrected ?? (i.grade?.value ?? null) !== null;
+    const partial = done ? null : status[i.id]?.partial;
+    return {
+      id: i.id,
+      name: i.title,
+      done,
+      detail: done
+        ? "corrigée"
+        : partial
+          ? `${partial.scored}/${partial.total} critères`
+          : "à corriger",
+    };
+  });
+  const select = (id: string) => {
+    setView("copy");
+    focusCopy(id);
+  };
+  // L'oral a son propre en-tête (passage, chronomètre) : seule la copie du groupe s'affiche.
+  const withNav = activeId === undefined;
+
   return (
     <div className="space-y-2">
+      {withNav ? (
+        <CopyHeader
+          title={titleOf(here) ?? "Copies"}
+          copies={nav}
+          currentId={here}
+          onSelect={select}
+        >
+          {canFocusCriterion ? (
+            <ViewSwitch
+              views={[
+                ["copy", "Par copie"],
+                ["criterion", "Par critère"],
+              ]}
+              value={view}
+              onChange={setView}
+            />
+          ) : null}
+        </CopyHeader>
+      ) : null}
       <section
         aria-labelledby={`${uid}-progress`}
         className="bg-card space-y-1.5 rounded-xl border px-4 py-2"
@@ -241,28 +284,8 @@ export function GradingSession({
           ) : null}
         </div>
 
-        {canFocusCriterion ? (
+        {canFocusCriterion && view === "criterion" ? (
           <div className="flex flex-wrap items-end gap-3">
-            <div role="group" aria-label="Vue" className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant={view === "copy" ? "default" : "outline"}
-                aria-pressed={view === "copy"}
-                onClick={() => setView("copy")}
-              >
-                Vue : par copie
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={view === "criterion" ? "default" : "outline"}
-                aria-pressed={view === "criterion"}
-                onClick={() => setView("criterion")}
-              >
-                Vue : par critère
-              </Button>
-            </div>
             {view === "criterion" ? (
               <div className="flex flex-wrap items-end gap-2">
                 <div className="space-y-1">
@@ -316,81 +339,6 @@ export function GradingSession({
             ) : null}
           </div>
         ) : null}
-
-        {items.length > 1 ? (
-          <nav aria-label="Copies" className="flex flex-wrap items-center gap-1.5">
-            {/* Une seule navigation entre copies : précédente, toutes les copies, suivante. */}
-            {(() => {
-              const here = activeId ?? current;
-              const prev = neighborId(ids, here, -1);
-              const next = neighborId(ids, here, 1);
-              return (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={prev === null}
-                    onClick={() => {
-                      if (!prev) return;
-                      if (view === "criterion") setView("copy");
-                      focusCopy(prev);
-                    }}
-                    aria-label={prev ? `Copie précédente : ${titleOf(prev)}` : "Pas de copie avant"}
-                  >
-                    ←
-                  </Button>
-                  <ul className="flex flex-wrap items-center gap-1.5 text-sm">
-                    {items.map((i) => {
-                      const done = status[i.id]?.corrected ?? (i.grade?.value ?? null) !== null;
-                      const partial = !done ? status[i.id]?.partial : null;
-                      const on = i.id === here && !focused;
-                      return (
-                        <li key={i.id}>
-                          <a
-                            href={`#copy-${i.id}`}
-                            aria-current={on ? "true" : undefined}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              if (view === "criterion") setView("copy");
-                              focusCopy(i.id);
-                            }}
-                            className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 ${
-                              on ? "border-primary text-primary font-semibold" : "hover:bg-muted"
-                            }`}
-                          >
-                            {i.title}
-                            <span className="text-muted-foreground text-xs">
-                              {done
-                                ? "· corrigée"
-                                : partial
-                                  ? `· ${partial.scored}/${partial.total}`
-                                  : "· à corriger"}
-                            </span>
-                          </a>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    disabled={next === null}
-                    onClick={() => {
-                      if (!next) return;
-                      if (view === "criterion") setView("copy");
-                      focusCopy(next);
-                    }}
-                    aria-label={next ? `Copie suivante : ${titleOf(next)}` : "Pas de copie après"}
-                  >
-                    →
-                  </Button>
-                </>
-              );
-            })()}
-          </nav>
-        ) : null}
       </section>
 
       {focused && grid?.description?.trim() ? (
@@ -402,73 +350,86 @@ export function GradingSession({
         </details>
       ) : null}
 
-      {sections.map((section) => (
-        <section
-          key={section.id}
-          aria-labelledby={section.title ? `${uid}-${section.id}` : undefined}
-          className="space-y-4"
-        >
-          {section.title ? (
-            <h2 id={`${uid}-${section.id}`} className="text-sm font-semibold">
-              {section.title}
-            </h2>
-          ) : null}
-          {section.items.length === 0 && section.empty ? (
-            <p className="text-muted-foreground">{section.empty}</p>
-          ) : null}
-          {section.items.map((item) => {
-            const position = items.findIndex((i) => i.id === item.id);
-            const received = item.submissions?.length;
-            return (
-              <div key={item.id} hidden={shownId !== null && item.id !== shownId}>
-                {item.qcm ?? null}
-                <GradeForm
-                  id={item.id}
-                  action={item.action}
-                  title={item.title}
-                  grid={grid}
-                  maxScore={maxScore}
-                  grade={item.grade}
-                  comments={comments}
-                  autoValidatedIds={autoValidatedIds}
-                  subject={subject}
-                  focusCriterionId={focused}
-                  observations={item.observations}
-                  members={item.members}
-                  memberOverrides={item.memberOverrides}
-                  theme={item.theme}
-                  subtitle={
-                    item.members
-                      ? null
-                      : received === undefined
-                        ? // Aucun rendu attendu (note de l'école, oral, écrit en classe, QCM) :
-                          // seulement la position, l'avancement est en haut de l'écran.
-                          `Copie ${position + 1} sur ${items.length}`
-                        : `Rendu ${position + 1} sur ${items.length} · ${received === 0 ? "rien reçu" : `${received} élément${received > 1 ? "s" : ""} reçu${received > 1 ? "s" : ""}`}`
-                  }
-                  submissions={item.qcm ? undefined : item.submissions}
-                  others={others}
-                  absenceRule={absenceRule}
-                  bonusScale={bonusScale}
-                  bonusEffectLine={item.bonusLine ?? null}
-                  makeupHref={item.makeupHref ?? null}
-                  onStatus={onStatus}
-                  register={register}
-                  onNavigate={(direction) => {
-                    const next = neighborId(ids, item.id, direction);
-                    if (next) focusCopy(next);
-                  }}
-                  prevLabel={titleOf(neighborId(ids, item.id, -1))}
-                  nextLabel={titleOf(neighborId(ids, item.id, 1))}
-                  overviewHref={activeId === undefined ? overviewHref : null}
-                  hasPrev={neighborId(ids, item.id, -1) !== null}
-                  hasNext={neighborId(ids, item.id, 1) !== null}
-                />
-              </div>
-            );
-          })}
-        </section>
-      ))}
+      <div
+        className={cn(
+          withNav &&
+            !focused &&
+            "gap-3 min-[1200px]:grid min-[1200px]:grid-cols-[200px_minmax(0,1fr)]",
+        )}
+      >
+        {withNav && !focused ? (
+          <div className="sticky top-3 h-fit max-h-[calc(100dvh-1.5rem)] max-[1199px]:hidden [&>nav]:max-h-[calc(100dvh-1.5rem)]">
+            <CopyRail copies={nav} currentId={here} onSelect={select} />
+          </div>
+        ) : null}
+        <div className="min-w-0 space-y-2">
+          {sections.map((section) => (
+            <section
+              key={section.id}
+              aria-labelledby={section.title ? `${uid}-${section.id}` : undefined}
+              className="space-y-4"
+            >
+              {section.title ? (
+                <h2 id={`${uid}-${section.id}`} className="text-sm font-semibold">
+                  {section.title}
+                </h2>
+              ) : null}
+              {section.items.length === 0 && section.empty ? (
+                <p className="text-muted-foreground">{section.empty}</p>
+              ) : null}
+              {section.items.map((item) => {
+                const position = items.findIndex((i) => i.id === item.id);
+                const received = item.submissions?.length;
+                return (
+                  <div key={item.id} hidden={shownId !== null && item.id !== shownId}>
+                    {item.qcm ?? null}
+                    <GradeForm
+                      id={item.id}
+                      action={item.action}
+                      title={item.title}
+                      grid={grid}
+                      maxScore={maxScore}
+                      grade={item.grade}
+                      comments={comments}
+                      autoValidatedIds={autoValidatedIds}
+                      subject={subject}
+                      focusCriterionId={focused}
+                      observations={item.observations}
+                      members={item.members}
+                      memberOverrides={item.memberOverrides}
+                      theme={item.theme}
+                      subtitle={
+                        item.members
+                          ? null
+                          : received === undefined
+                            ? // Aucun rendu attendu (note de l'école, oral, écrit en classe, QCM) :
+                              // seulement la position, l'avancement est en haut de l'écran.
+                              `Copie ${position + 1} sur ${items.length}`
+                            : `Rendu ${position + 1} sur ${items.length} · ${received === 0 ? "rien reçu" : `${received} élément${received > 1 ? "s" : ""} reçu${received > 1 ? "s" : ""}`}`
+                      }
+                      submissions={item.qcm ? undefined : item.submissions}
+                      others={others}
+                      absenceRule={absenceRule}
+                      bonusScale={bonusScale}
+                      bonusEffectLine={item.bonusLine ?? null}
+                      makeupHref={item.makeupHref ?? null}
+                      onStatus={onStatus}
+                      register={register}
+                      onNavigate={(direction) => {
+                        const next = neighborId(ids, item.id, direction);
+                        if (next) focusCopy(next);
+                      }}
+                      submissionsHref={submissionsHref}
+                      hasPrev={neighborId(ids, item.id, -1) !== null}
+                      hasNext={neighborId(ids, item.id, 1) !== null}
+                    />
+                  </div>
+                );
+              })}
+            </section>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -33,7 +33,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         meta={day.charAt(0).toLocaleUpperCase("fr") + day.slice(1)}
       >
         {data.hasModules ? (
-          <MargotBubble mood={data.todos.length === 0 ? "happy" : "thinking"}>
+          <MargotBubble>
             {data.margot.map((s, i) =>
               s.strong ? <strong key={i}>{s.text}</strong> : <span key={i}>{s.text}</span>,
             )}

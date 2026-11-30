@@ -219,22 +219,19 @@ export default async function CorrectPage({
           : [],
       );
       return (
-        <div className="mx-auto max-w-[96rem] space-y-3">
-          <RenduReview
-            moduleId={id}
-            assessmentId={assessmentId}
-            title={assessment.title}
-            copies={copies}
-            criteria={oralCriteria}
-            autoValidatedIds={assessment.auto_validated_criterion_ids}
-            maxScore={assessment.max_score}
-            schoolRule={schoolRule ?? "keep_group_grade"}
-            deadline={deadlineOf(assessment.date, null)?.toISOString() ?? null}
-            initialId={typeof copy === "string" ? copy : undefined}
-            initialView={vue === "critere" ? "criterion" : undefined}
-            withRendu={examKind !== "oral"}
-          />
-        </div>
+        <RenduReview
+          moduleId={id}
+          assessmentId={assessmentId}
+          copies={copies}
+          criteria={oralCriteria}
+          autoValidatedIds={assessment.auto_validated_criterion_ids}
+          maxScore={assessment.max_score}
+          schoolRule={schoolRule ?? "keep_group_grade"}
+          deadline={deadlineOf(assessment.date, null)?.toISOString() ?? null}
+          initialId={typeof copy === "string" ? copy : undefined}
+          initialView={vue === "critere" ? "criterion" : undefined}
+          withRendu={examKind !== "oral"}
+        />
       );
     }
   }
@@ -407,7 +404,7 @@ export default async function CorrectPage({
           bonusScale={assessment.is_bonus ? parseScale(assessment.score_scale) : null}
           initialId={typeof copy === "string" ? copy : undefined}
           initialView={vue === "critere" ? "criterion" : undefined}
-          overviewHref={back}
+          submissionsHref={`${back}#rendus`}
         />
       )}
     </div>

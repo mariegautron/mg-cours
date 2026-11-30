@@ -114,6 +114,15 @@ Le menu latéral, son bouton et les phases sous le fil d'Ariane disparaissent. L
   « Prêt pour le jour J ? » et l'état du sujet : onglet Sujet. Horaires de l'oral, rendus déposés et
   ZIP, rattrapage : onglet Copies. Note bonus : « Modifier ». PDF, e-mail, note de l'école,
   suppression : « Plus ».
+- **B3 · Corriger** (P8) : « Précédente » et « Copie suivante » en haut à droite, vues « Par copie »
+  et « Par critère », liste des copies à gauche (menu « Copie affichée » sous 1 200 px). Rendus :
+  trois zones à hauteur d'écran (copies, document, grille A à D complète, notes privées sous la
+  grille). À points : toute la grille d'un coup, avec phrases, attendus, « Déjà noté chez les
+  autres » ; « palier moyen » dans « Plus ». Plus de « Critère par critère » ni de « Vue d'ensemble »
+  (le fil d'Ariane ramène à l'évaluation).
+- **B3 bis · Rendu visuel** : jetons et composants de la maquette (anneaux, barres, sigles, phases,
+  bulle et petite Margot au trait, boutons de 36 px, titres). À comparer en prod, en 1366 × 768 et en
+  sombre, aux 4 captures `reference-b/` : rien n'a été vu à l'écran.
 
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 

@@ -2,16 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { saveOralField } from "@/app/(app)/modules/[id]/assessments/[assessmentId]/oral/space-actions";
 import { OralSpace, type OralSpaceInit } from "@/components/assessments/oral-space";
-import { SubmissionItems } from "@/components/assessments/submission-items";
+import { CopyHeader, CopyRail, ViewSwitch, type NavCopy } from "@/components/assessments/copy-nav";
+import { RenduDocument } from "@/components/assessments/rendu-document";
 import { LetterChoice } from "@/components/assessments/letter-choice";
 import { Button } from "@/components/ui/button";
 import type { OralCriterion } from "@/lib/assessments/oral-space";
-import { lateLabel, lateMinutes, parisDayTime } from "@/lib/deposits/rules";
-import { itemTitle, type SubmissionItemLike } from "@/lib/projects/submission-items";
+import { cn } from "@/lib/utils";
+import type { SubmissionItemLike } from "@/lib/projects/submission-items";
 
 export interface RenduCopy {
   id: string;
@@ -24,18 +24,14 @@ export interface RenduCopy {
   history?: { key: string; at: string | null; by: string | null; items: SubmissionItemLike[] }[];
 }
 
-const isPdf = (i: SubmissionItemLike) => /\.pdf$/i.test(i.file_name ?? "");
-const isImage = (i: SubmissionItemLike) => /\.(png|jpe?g|gif|webp)$/i.test(i.file_name ?? "");
-
 /**
- * Corriger un rendu (fichiers ou liens) : le rendu à gauche, la grille en lettres à droite, une
- * copie à la fois. Même espace de correction que l'oral (lettres, notes privées, écriture tout ou
+ * Corriger un rendu (fichiers ou liens) en trois zones à hauteur d'écran : les copies, le rendu, la
+ * grille en lettres. Même espace de correction que l'oral (lettres, notes privées, écriture tout ou
  * rien, mode lecture d'une note écrite).
  */
 export function RenduReview({
   moduleId,
   assessmentId,
-  title,
   copies,
   criteria,
   autoValidatedIds,
@@ -48,7 +44,6 @@ export function RenduReview({
 }: {
   moduleId: string;
   assessmentId: string;
-  title: string;
   copies: RenduCopy[];
   criteria: OralCriterion[];
   autoValidatedIds: string[];
@@ -121,121 +116,40 @@ export function RenduReview({
     window.history.replaceState(null, "", url);
   }, [copy]);
   if (!copy) return <p>Aucune copie à corriger : coche des groupes dans l’évaluation.</p>;
-  const go = (d: number) => setIndex((i) => Math.min(copies.length - 1, Math.max(0, i + d)));
-  const deposit = copy.items
-    .filter((i) => i.added_by === "student" && i.submitted_at)
-    .sort((a, b) => (b.submitted_at ?? "").localeCompare(a.submitted_at ?? ""))[0];
-  const late =
-    deposit?.submitted_at && deadline
-      ? lateMinutes(new Date(deadline), new Date(deposit.submitted_at))
-      : 0;
-  const preview = copy.items.find((i) => i.kind !== "link" && (isPdf(i) || isImage(i)));
-  const fileHref = (i: SubmissionItemLike) =>
-    `/api/assessments/${assessmentId}/submissions/${i.id}`;
+  const nav: NavCopy[] = copies.map((c) => ({
+    id: c.id,
+    name: c.name,
+    done: c.init.hasNote,
+    detail: c.init.hasNote ? "corrigée" : "à corriger",
+  }));
+  const select = (id: string) => {
+    setView("copy");
+    setIndex(
+      Math.max(
+        0,
+        copies.findIndex((c) => c.id === id),
+      ),
+    );
+  };
 
   return (
-    <div className="space-y-3">
-      <div className="bg-background/95 sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-3 py-2 backdrop-blur">
-        <p className="font-semibold">
-          {title} · copie {index + 1} sur {copies.length} : {copy.name}
-        </p>
-        <a
-          href={`?copy=${copy.id}`}
-          target="_blank"
-          rel="noopener"
-          className="text-sm underline underline-offset-2"
-        >
-          Ouvrir dans un nouvel onglet
-        </a>
-        <div role="group" aria-label="Vue" className="flex gap-1.5">
-          {(
-            [
-              ["copy", "Par copie"],
-              ["criterion", "Par critère"],
-            ] as const
-          ).map(([v, label]) => (
-            <Button
-              key={v}
-              type="button"
-              size="sm"
-              variant={view === v ? "default" : "outline"}
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-        <a
-          href={`/modules/${moduleId}/assessments/${assessmentId}`}
-          className="text-sm underline underline-offset-2"
-        >
-          Vue d’ensemble
-        </a>
-      </div>
-      {/* Une seule navigation entre copies : précédente, toutes les copies (avec leur état), suivante. */}
-      <nav aria-label="Copies" className="flex flex-wrap items-center gap-1.5">
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={index === 0}
-          onClick={() => {
-            setView("copy");
-            go(-1);
-          }}
-          aria-label={
-            index > 0 ? `Copie précédente : ${copies[index - 1].name}` : "Pas de copie avant"
-          }
-        >
-          <ChevronLeft aria-hidden />
-        </Button>
-        <ul className="flex flex-wrap items-center gap-1.5 text-sm">
-          {copies.map((c, k) => {
-            const on = k === index && view === "copy";
-            return (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  aria-current={on ? "true" : undefined}
-                  onClick={() => {
-                    setView("copy");
-                    setIndex(k);
-                  }}
-                  className={`inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 ${
-                    on ? "border-primary text-primary font-semibold" : "hover:bg-muted"
-                  }`}
-                >
-                  {c.name}
-                  <span className="text-muted-foreground text-xs">
-                    {c.init.hasNote ? "· corrigée" : "· à corriger"}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={index === copies.length - 1}
-          onClick={() => {
-            setView("copy");
-            go(1);
-          }}
-          aria-label={
-            index < copies.length - 1
-              ? `Copie suivante : ${copies[index + 1].name}`
-              : "Pas de copie après"
-          }
-        >
-          <ChevronRight aria-hidden />
-        </Button>
-      </nav>
+    <div className="flex flex-col gap-3 lg:h-[calc(100dvh-10.5rem)] lg:min-h-120">
+      <CopyHeader title={copy.name} copies={nav} currentId={copy.id} onSelect={select}>
+        <ViewSwitch
+          views={[
+            ["copy", "Par copie"],
+            ["criterion", "Par critère"],
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      </CopyHeader>
 
       {view === "criterion" ? (
-        <section aria-labelledby="by-crit" className="bg-card space-y-3 rounded-xl border p-4">
+        <section
+          aria-labelledby="by-crit"
+          className="bg-card min-h-0 space-y-3 rounded-xl border p-4 lg:overflow-y-auto"
+        >
           <div className="flex flex-wrap items-center gap-3">
             <h2 id="by-crit" className="text-sm font-semibold">
               Par critère
@@ -261,7 +175,8 @@ export function RenduReview({
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="secondary"
+              data-action="co-gaps"
               aria-expanded={gapsOpen}
               onClick={() => setGapsOpen((o) => !o)}
             >
@@ -370,93 +285,41 @@ export function RenduReview({
 
       <div
         hidden={view !== "copy"}
-        className={
-          view !== "copy"
-            ? "hidden"
-            : withRendu
-              ? "grid gap-4 min-[1400px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
-              : "mx-auto max-w-4xl"
-        }
+        className={cn(
+          "min-h-0 flex-1 gap-3 lg:grid",
+          view !== "copy" && "lg:hidden",
+          withRendu
+            ? "min-[1200px]:grid-cols-[200px_minmax(0,1fr)_360px] lg:grid-cols-[minmax(0,1fr)_360px]"
+            : "min-[1200px]:grid-cols-[200px_minmax(0,1fr)]",
+          "max-lg:space-y-3",
+        )}
       >
-        <section
-          hidden={!withRendu}
-          aria-labelledby="rendu-title"
-          className="bg-card space-y-3 rounded-xl border p-4 min-[1400px]:sticky min-[1400px]:top-16 min-[1400px]:max-h-[calc(100dvh-5rem)] min-[1400px]:overflow-y-auto"
-        >
-          <h2 id="rendu-title" className="text-sm font-semibold">
-            Rendu
-          </h2>
-          {copy.items.length === 0 ? <p className="text-sm">Pas de rendu.</p> : null}
-          {deposit?.submitted_at &&
-          copy.init.startedAt &&
-          !copy.init.hasNote &&
-          deposit.submitted_at > copy.init.startedAt ? (
-            <p role="status" className="border-status-todo bg-muted rounded-lg border p-2 text-sm">
-              <strong>
-                Nouveau dépôt le {parisDayTime(deposit.submitted_at)}, pendant ta correction.
-              </strong>{" "}
-              Ce qui est déjà noté reste en place. L’ancien dépôt est dans « Anciennes versions »
-              ci-dessous.
-            </p>
-          ) : null}
-          {deposit?.submitted_at ? (
-            <p className="text-muted-foreground text-sm">
-              Déposé le {parisDayTime(deposit.submitted_at)}
-              {deposit.submitted_by_name ? ` par ${deposit.submitted_by_name}` : ""}
-              {late > 0 ? ` · en retard de ${lateLabel(late)}` : ""}
-            </p>
-          ) : null}
-          {/* Liste, dépôt manuel et ajout d'un lien sans quitter la correction. */}
-          <SubmissionItems
+        <CopyRail copies={nav} currentId={copy.id} onSelect={select} />
+        {withRendu ? (
+          <RenduDocument
             moduleId={moduleId}
             assessmentId={assessmentId}
+            copy={copy}
             deadline={deadline}
-            rows={[
-              {
-                owner: { kind: copy.isGroup ? "group" : "student", id: copy.id },
-                name: copy.name,
-                items: copy.items,
-                history: copy.history,
-              },
-            ]}
           />
-          {preview ? (
-            isPdf(preview) ? (
-              <iframe
-                title={`Aperçu : ${itemTitle(preview)}`}
-                src={`${fileHref(preview)}?apercu=1`}
-                className="h-[70dvh] w-full rounded-lg border bg-white"
-              />
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`${fileHref(preview)}?apercu=1`}
-                alt={`Rendu : ${itemTitle(preview)}`}
-                className="w-full rounded-lg border"
-              />
-            )
-          ) : null}
-        </section>
-
-        <div className="min-w-0">
-          <OralSpace
-            // Une lettre posée depuis « Par critère » : la page relue change les versions, l'espace
-            // est remonté avec l'état du serveur.
-            key={`${copy.id}:${Object.values(copy.init.versions).reduce((a, b) => a + b, 0)}`}
-            moduleId={moduleId}
-            assessmentId={assessmentId}
-            subjectId={copy.id}
-            subjectName={copy.name}
-            isGroup={copy.isGroup}
-            members={copy.members}
-            criteria={criteria}
-            autoValidatedIds={autoValidatedIds}
-            maxScore={maxScore}
-            schoolRule={schoolRule}
-            init={copy.init}
-            variant="rendu"
-          />
-        </div>
+        ) : null}
+        <OralSpace
+          // Une lettre posée depuis « Par critère » : la page relue change les versions, l'espace
+          // est remonté avec l'état du serveur.
+          key={`${copy.id}:${Object.values(copy.init.versions).reduce((a, b) => a + b, 0)}`}
+          moduleId={moduleId}
+          assessmentId={assessmentId}
+          subjectId={copy.id}
+          subjectName={copy.name}
+          isGroup={copy.isGroup}
+          members={copy.members}
+          criteria={criteria}
+          autoValidatedIds={autoValidatedIds}
+          maxScore={maxScore}
+          schoolRule={schoolRule}
+          init={copy.init}
+          variant="rendu"
+        />
       </div>
     </div>
   );

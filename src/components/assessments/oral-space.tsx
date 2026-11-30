@@ -345,13 +345,19 @@ export function OralSpace({
     ) : null;
 
   return (
-    <div className="space-y-2">
+    <div
+      className={cn(
+        "space-y-2",
+        isRendu &&
+          "bg-card min-h-0 rounded-xl border px-4 pt-3 lg:flex lg:flex-col lg:overflow-y-auto",
+      )}
+    >
       {confirmDialog}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <h3
           id={`copy-${subjectId}-title`}
           tabIndex={-1}
-          className="text-sm font-semibold outline-none"
+          className={cn("text-sm font-semibold outline-none", isRendu && "sr-only")}
         >
           {subjectName}
         </h3>
@@ -540,22 +546,58 @@ export function OralSpace({
       >
         {/* Critères */}
         {isRendu ? (
-          <label className="flex flex-wrap items-center gap-2 text-sm font-medium">
-            Critère {criteria.findIndex((c) => c.id === current?.id) + 1} sur {criteria.length}
-            <select
-              value={current?.id ?? ""}
-              onChange={(e) => setCurrentId(e.target.value)}
-              className="border-input bg-background min-h-9 min-w-0 flex-1 rounded-md border px-2"
-            >
-              {criteria.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.isBonus ? "Bonus · " : ""}
-                  {c.label}
-                  {isLetter(letters[c.id]) ? ` · ${letters[c.id]}` : " · à noter"}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ul aria-label="Critères" className="-mx-4">
+            {criteria.map((c) => {
+              const open = c.id === current?.id;
+              return (
+                <li key={c.id} className="border-hairline border-t px-4 py-2.5">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setCurrentId(c.id)}
+                    className="mb-1.5 w-full cursor-pointer text-left text-[0.8125rem]"
+                  >
+                    {c.isBonus ? "Bonus · " : ""}
+                    {c.label}
+                    <span className="sr-only"> : notes et points d’étape</span>
+                  </button>
+                  {c.levels.length === 0 ? (
+                    <p className="text-muted-foreground text-xs">
+                      Sans paliers : pas de lettre possible ici.
+                    </p>
+                  ) : (
+                    <div role="group" aria-label={`Paliers de ${c.label}`} className="flex gap-1">
+                      {c.levels.slice(0, LETTERS.length).map((level, i) => (
+                        <button
+                          key={LETTERS[i]}
+                          type="button"
+                          aria-pressed={letters[c.id] === LETTERS[i]}
+                          title={level.description}
+                          disabled={readOnly}
+                          onClick={() => {
+                            setCurrentId(c.id);
+                            f.set(
+                              `letter:${c.id}`,
+                              letters[c.id] === LETTERS[i] ? "" : LETTERS[i],
+                              true,
+                            );
+                          }}
+                          className="border-btn-border text-muted-foreground hover:text-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground relative h-8 flex-1 cursor-pointer rounded-[7px] border text-sm font-semibold after:absolute after:inset-x-0 after:-inset-y-[6px] after:content-[''] disabled:opacity-60"
+                        >
+                          {letters[c.id] === LETTERS[i] ? "✓ " : ""}
+                          {LETTERS[i]}
+                          <span className="sr-only">
+                            {letters[c.id] === LETTERS[i] ? " choisi" : ""} : {level.description}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {conflictBox(`letter:${c.id}`, "Cette lettre")}
+                </li>
+              );
+            })}
+          </ul>
         ) : null}
         <nav aria-label="Critères" hidden={isRendu} className={cn(!isRendu && "lg:self-start")}>
           <ul
@@ -618,7 +660,8 @@ export function OralSpace({
               ref={cardsRef}
               role="group"
               aria-label={`Paliers de ${current.label}`}
-              className={cn("grid gap-1.5", isRendu ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-4")}
+              hidden={isRendu}
+              className={cn("grid-cols-4 gap-1.5", !isRendu && "grid")}
             >
               {current.levels.length === 0 ? (
                 <p className="text-muted-foreground text-sm">
@@ -665,14 +708,14 @@ export function OralSpace({
               </label>
               <Textarea
                 id={`note-${subjectId}-${current.id}`}
-                rows={3}
+                rows={4}
                 disabled={readOnly}
                 value={f.values[`note:${current.id}`] ?? ""}
                 onChange={(e) => f.set(`note:${current.id}`, e.target.value)}
               />
               {conflictBox(`note:${current.id}`, "Cette note")}
             </div>
-            {conflictBox(`letter:${current.id}`, "Cette lettre")}
+            {isRendu ? null : conflictBox(`letter:${current.id}`, "Cette lettre")}
           </section>
         ) : null}
 
@@ -700,7 +743,7 @@ export function OralSpace({
                   </label>
                   <Textarea
                     id={`person-${subjectId}-${m.id}`}
-                    rows={2}
+                    rows={4}
                     disabled={readOnly}
                     value={f.values[`person:${m.id}`] ?? ""}
                     onChange={(e) => f.set(`person:${m.id}`, e.target.value)}
@@ -713,7 +756,12 @@ export function OralSpace({
       </div>
 
       {/* Barre du bas */}
-      <div className="bg-background/95 sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-2 backdrop-blur">
+      <div
+        className={cn(
+          "sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-1 py-2",
+          isRendu ? "bg-card -mx-4 mt-auto border-t px-4" : "bg-background rounded-lg border px-3",
+        )}
+      >
         <p className="text-sm font-semibold">
           {progress.scored}/{progress.total} critères
         </p>

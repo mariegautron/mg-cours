@@ -237,7 +237,7 @@ export function Mascot({
   );
 }
 
-/** Marque compacte (logo) : la tête de Margot, à côté du mot « marelle ». Décorative. */
+/** Margot en petit, au trait : logo, bulles et bande de chiffres. Décorative. */
 export function LogoMark({
   className,
   style,
@@ -245,6 +245,7 @@ export function LogoMark({
   className?: string;
   style?: React.CSSProperties;
 }) {
+  const outline = { stroke: "var(--margot-outline)", strokeWidth: 1.6 };
   return (
     <svg
       style={style}
@@ -253,38 +254,12 @@ export function LogoMark({
       focusable="false"
       className={cn("size-8", className)}
     >
-      <rect
-        x="1"
-        y="1"
-        width="30"
-        height="30"
-        rx="9"
-        fill="var(--card)"
-        stroke="var(--margot-outline)"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M6 21 Q14 14 22 20 Q15 25 7 24 Z"
-        fill="var(--margot-wing)"
-        stroke="var(--margot-outline)"
-        strokeWidth="1.2"
-      />
-      <circle
-        cx="18"
-        cy="13"
-        r="6.5"
-        fill="#14141F"
-        stroke="var(--margot-outline)"
-        strokeWidth="1.2"
-      />
-      <path
-        d="M24 11.5 L29 13 L24 14.5 Z"
-        fill="var(--status-todo)"
-        stroke="var(--margot-outline)"
-        strokeWidth="1"
-      />
-      <circle cx="19.5" cy="11.5" r="2" fill="#FFFFFF" />
-      <circle cx="20" cy="11.5" r="1" fill="#14141F" />
+      <ellipse cx="15" cy="18" rx="9" ry="7" fill="var(--background)" {...outline} />
+      <path d="M11 17c4-3 9-3 12 1-4 1-8 2-12-1z" fill="var(--margot-wing)" />
+      <circle cx="22" cy="11" r="5" fill="var(--background)" {...outline} />
+      <circle cx="23.5" cy="10.5" r="1.1" fill="var(--margot-outline)" />
+      <path d="M27 11.5l3 .8-3 .8" fill="var(--margot-outline)" />
+      <path d="M7 20 1 23" strokeLinecap="round" {...outline} />
     </svg>
   );
 }

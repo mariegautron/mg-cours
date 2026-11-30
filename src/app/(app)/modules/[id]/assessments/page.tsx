@@ -7,7 +7,7 @@ import { AssessmentTable } from "@/components/assessments/assessment-table";
 import { AssessmentTimeline } from "@/components/assessments/assessment-timeline";
 import { Status } from "@/components/dashboard/pill";
 import { EmptyState } from "@/components/empty-state";
-import { Mascot } from "@/components/mascot";
+import { LogoMark } from "@/components/mascot";
 import { Button } from "@/components/ui/button";
 import { KpiBand } from "@/components/ui/kpi-band";
 import { Notice } from "@/components/ui/notice";
@@ -138,7 +138,7 @@ export default async function ModuleAssessmentsPage({
           {
             label: progress.satisfied ? "moyenne de la classe" : "moyenne provisoire",
             value: classAverage === null ? "–" : fmt(classAverage),
-            visual: <Mascot className="size-8.5 shrink-0" />,
+            visual: <LogoMark className="size-8.5 shrink-0" />,
           },
         ]}
       />

@@ -16,6 +16,7 @@ import type { GradeFormState } from "@/app/(app)/modules/[id]/assessments/action
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { MoreMenu } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
@@ -102,7 +103,7 @@ export function GradeForm({
   onNavigate,
   hasPrev = false,
   hasNext = false,
-  overviewHref = null,
+  submissionsHref = null,
   others = [],
   submissions,
   absenceRule = "keep_group_grade",
@@ -139,11 +140,8 @@ export function GradeForm({
   onNavigate?: (direction: -1 | 1) => void;
   hasPrev?: boolean;
   hasNext?: boolean;
-  /** Titres des copies voisines (« ← Groupe 1 », « Groupe 3 → »). */
-  prevLabel?: string | null;
-  nextLabel?: string | null;
-  /** Lien « Vue d'ensemble » (liste des copies de l'évaluation). */
-  overviewHref?: string | null;
+  /** Page où se trouvent les rendus déposés. */
+  submissionsHref?: string | null;
   /** Les autres copies de l'évaluation : « déjà noté chez les autres » (US-139). */
   others?: OtherCopy[];
   /** Rendu de la personne ou du groupe (US-146) ; `undefined` : pas de suivi des rendus. */
@@ -198,13 +196,9 @@ export function GradeForm({
   const [progress, setProgress] = useState(grade?.progress ?? "");
   const [feedback, setFeedback] = useState(grade?.feedback ?? "");
   const [announcement, setAnnouncement] = useState("");
-  // Vue compacte (US-140) : tous les critères en une page, paliers en pastilles.
-  const [compact, setCompact] = useState(false);
-  // « Un critère à la fois » (maquette CorrCopie) : critère affiché et heure du dernier enregistrement.
-  const [stepId, setStepId] = useState("");
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [openComments, setOpenComments] = useState<Set<string>>(new Set());
-  const compactRef = useRef<HTMLUListElement>(null);
+  const gridRef = useRef<HTMLUListElement>(null);
   // Présence (note individuelle) et ajustements par membre (note de groupe).
   const isGroup = members !== undefined;
   const [attendance, setAttendance] = useState<Attendance>(grade?.attendance ?? "present");
@@ -636,8 +630,8 @@ export function GradeForm({
     });
   }
 
-  /** Clavier de la vue compacte : ↑ ↓ changent de critère, un chiffre choisit le palier, C ouvre le commentaire. */
-  function onCompactKeyDown(e: React.KeyboardEvent<HTMLUListElement>) {
+  /** Clavier de la grille : ↑ ↓ changent de critère, un chiffre choisit le palier, C ouvre le commentaire. */
+  function onGridKeyDown(e: React.KeyboardEvent<HTMLUListElement>) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const target = e.target as HTMLElement;
     if (
@@ -647,7 +641,7 @@ export function GradeForm({
       return;
     }
     const rows = Array.from(
-      compactRef.current?.querySelectorAll<HTMLElement>("[data-crit-row]") ?? [],
+      gridRef.current?.querySelectorAll<HTMLElement>("[data-crit-row]") ?? [],
     );
     const index = rows.findIndex((r) => r.contains(target));
     if (index === -1) return;
@@ -669,7 +663,14 @@ export function GradeForm({
     if (e.key.toLowerCase() === "c") {
       e.preventDefault();
       setOpenComments((prev) => new Set(prev).add(criterion.id));
-      setTimeout(() => document.getElementById(`${uid}-cm-${criterion.id}`)?.focus(), 0);
+      setTimeout(
+        () =>
+          document
+            .getElementById(`${uid}-cm-${criterion.id}`)
+            ?.querySelector<HTMLTextAreaElement>("textarea")
+            ?.focus(),
+        0,
+      );
       return;
     }
     const level = levelForDigit(criterion.levels, e.key);
@@ -679,7 +680,7 @@ export function GradeForm({
     }
   }
 
-  function compactRow(c: CriterionWithLevels) {
+  function gridRow(c: CriterionWithLevels) {
     const validated = !c.is_bonus && autoValidatedIds.includes(c.id);
     const current = inputs[c.id] ?? "";
     const numeric = current.trim() === "" ? null : Number(current.replace(",", "."));
@@ -711,7 +712,7 @@ export function GradeForm({
           ) : c.levels.length > 0 ? (
             <div role="radiogroup" aria-labelledby={labelId} className="flex flex-wrap gap-1.5">
               {sortLevels(c.levels).map((l) => (
-                <label key={l.id} className={pill}>
+                <label key={l.id} className={pill} title={l.description || undefined}>
                   <input
                     type="radio"
                     name={`score_${c.id}`}
@@ -768,16 +769,26 @@ export function GradeForm({
           )}
         </div>
         {expectationsBlock(c)}
+        {selected?.description ? (
+          <p className="text-muted-foreground text-xs">
+            ✓ choisi : {selected.description}{" "}
+            <button
+              type="button"
+              className="text-row-action min-h-6 underline underline-offset-2"
+              onClick={() => {
+                const base = levelCommentBase(c.label, selected);
+                if (!base) return;
+                insertBase(c, base);
+                setOpenComments((prev) => new Set(prev).add(c.id));
+              }}
+            >
+              Insérer dans le commentaire
+              <span className="sr-only"> la description du palier choisi pour {c.label}</span>
+            </button>
+          </p>
+        ) : null}
         {commentOpen ? (
-          <Input
-            id={`${uid}-cm-${c.id}`}
-            name={`comment_${c.id}`}
-            aria-label={`Commentaire — ${c.label}`}
-            value={comment}
-            maxLength={4000}
-            autoComplete="off"
-            onChange={(e) => setCriterionComments((prev) => ({ ...prev, [c.id]: e.target.value }))}
-          />
+          <div id={`${uid}-cm-${c.id}`}>{criterionComment(c)}</div>
         ) : (
           <>
             <input type="hidden" name={`comment_${c.id}`} value={comment} />
@@ -792,19 +803,27 @@ export function GradeForm({
             </Button>
           </>
         )}
+        {similarBlock(c)}
       </li>
     );
   }
 
-  function compactView() {
+  function gridView() {
     return (
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" size="sm" variant="secondary" onClick={fillMiddle}>
-            Mettre les critères non notés au palier moyen
-          </Button>
+        <div className="flex justify-end pt-1">
+          <MoreMenu
+            srLabel="d’actions sur la grille"
+            items={[
+              {
+                id: "co-mid",
+                label: "Mettre les critères non notés au palier moyen",
+                onClick: fillMiddle,
+              },
+            ]}
+          />
         </div>
-        <ul ref={compactRef} onKeyDown={onCompactKeyDown} className="divide-y">
+        <ul ref={gridRef} onKeyDown={onGridKeyDown} className="divide-y">
           {groups.flatMap((group) => {
             const axisId = group.axis?.id ?? null;
             const head = showAxes ? (
@@ -843,14 +862,14 @@ export function GradeForm({
                   </p>
                 </li>
               ) : null;
-            return [head, ...group.criteria.map(compactRow), foot].filter(Boolean);
+            return [head, ...group.criteria.map(gridRow), foot].filter(Boolean);
           })}
         </ul>
       </div>
     );
   }
 
-  // Commentaires d'axe conservés et renvoyés quand la vue compacte n'est pas affichée.
+  // Commentaires d'axe conservés et renvoyés quand la grille n'est pas affichée.
   const hiddenAxisComments = grid
     ? grid.axes.map((a) => (
         <input
@@ -886,7 +905,7 @@ export function GradeForm({
   // Pas de « Total : 0 / 20 » (ni de reste d'une ancienne note) quand la copie n'a pas de note.
   const totalLine =
     totalEmpty || !grid ? null : (
-      <p className="text-muted-foreground text-sm" aria-live={compact ? "polite" : undefined}>
+      <p className="text-muted-foreground text-sm" aria-live="polite">
         Total : {formatNumber(totals.base)} / {formatNumber(totals.max)}
         {totals.bonus > 0 ? ` + ${formatNumber(totals.bonus)} de bonus` : ""}
         {scaled || totals.capped
@@ -1028,21 +1047,6 @@ export function GradeForm({
   }
 
   const focused = grid && focusCriterionId ? criteria.find((c) => c.id === focusCriterionId) : null;
-  const ordered = groups.flatMap((g) => g.criteria);
-  const stepIndex = Math.max(
-    0,
-    ordered.findIndex((c) => c.id === stepId),
-  );
-  const step = ordered[stepIndex] ?? null;
-
-  function pointsPill(c: CriterionWithLevels) {
-    const v = inputs[c.id];
-    if (!c.is_bonus && autoValidatedIds.includes(c.id))
-      return { label: formatNumber(c.weight), tone: "ok" };
-    if (v === undefined || v.trim() === "") return { label: "à noter", tone: "warn" };
-    return { label: formatNumber(Number(v.replace(",", "."))), tone: "wip" };
-  }
-
   /** Autres copies notées au même palier pour ce critère (reprise du commentaire en un clic). */
   function similarBlock(c: CriterionWithLevels) {
     const similar = similarAtSameLevel({
@@ -1085,173 +1089,6 @@ export function GradeForm({
           ))}
         </ul>
       </div>
-    );
-  }
-
-  /** Critère affiché en grand : paliers en cartes, commentaire, phrases, déjà noté chez les autres. */
-  function stepCard(c: CriterionWithLevels, index: number) {
-    const validated = !c.is_bonus && autoValidatedIds.includes(c.id);
-    const current = inputs[c.id] ?? "";
-    const numeric = current.trim() === "" ? null : Number(current.replace(",", "."));
-    const selected = findLevel(c.levels, numeric);
-    const orphan = numeric !== null && Number.isFinite(numeric) && !selected ? numeric : null;
-    const base = levelCommentBase(c.label, selected);
-    const name = `score_${c.id}`;
-    const card =
-      "has-[:focus-visible]:ring-ring flex min-h-24 cursor-pointer flex-col gap-1.5 rounded-xl border-[1.5px] p-3.5 has-[:focus-visible]:ring-2";
-    return (
-      <section
-        aria-labelledby={`${uid}-step-title`}
-        className="bg-card space-y-4 rounded-xl border p-5 shadow-sm"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id={`${uid}-step-title`} className="text-sm font-semibold">
-            {c.label}
-          </h2>
-          <span className="text-muted-foreground text-sm">
-            {c.is_bonus
-              ? `bonus, jusqu’à +${c.weight}`
-              : `${c.weight} point${c.weight > 1 ? "s" : ""}`}{" "}
-            · critère {index + 1} sur {ordered.length}
-          </span>
-        </div>
-        {c.reference ? (
-          <p className="text-muted-foreground text-xs">Référence : {c.reference}</p>
-        ) : null}
-
-        {validated ? (
-          <p className="text-sm">
-            Validé d’office : {formatNumber(c.weight)} / {formatNumber(c.weight)}
-          </p>
-        ) : c.levels.length > 0 ? (
-          <fieldset>
-            <legend className="sr-only">Palier atteint pour {c.label}</legend>
-            <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-              {sortLevels(c.levels).map((l) => {
-                const on = selected?.id === l.id;
-                return (
-                  <label
-                    key={l.id}
-                    className={`${card} ${on ? "border-primary bg-primary/10" : "hover:bg-accent"}`}
-                  >
-                    <input
-                      type="radio"
-                      name={name}
-                      value={String(l.points)}
-                      checked={on}
-                      onChange={() => setLevel(c, l.points)}
-                      className="sr-only"
-                    />
-                    <span className="font-heading text-2xl font-bold">
-                      {formatNumber(l.points)}{" "}
-                      <span className="text-muted-foreground text-sm font-normal">
-                        pt{l.points > 1 ? "s" : ""}
-                      </span>
-                    </span>
-                    <span className="text-sm">{l.description}</span>
-                    {on ? (
-                      <span className="bg-primary/20 text-primary mt-auto w-fit rounded-full px-2.5 py-0.5 text-xs font-bold">
-                        ✓ Choisi
-                      </span>
-                    ) : null}
-                  </label>
-                );
-              })}
-              {orphan !== null ? (
-                <label className={`${card} border-primary bg-primary/10`}>
-                  <input
-                    type="radio"
-                    name={name}
-                    value={String(orphan)}
-                    checked
-                    readOnly
-                    className="sr-only"
-                  />
-                  <span className="font-heading text-2xl font-bold">{formatNumber(orphan)} pt</span>
-                  <span className="text-sm">Saisie précédente, hors des paliers actuels</span>
-                </label>
-              ) : null}
-            </div>
-            {/* « Pas encore noté » : l'état par défaut, dit en texte (plus une 5e tuile à côté des paliers). */}
-            {current.trim() === "" ? (
-              <p className="text-muted-foreground mt-2 text-sm">Pas encore noté</p>
-            ) : (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="mt-2"
-                onClick={() => {
-                  setInputs((prev) => ({ ...prev, [c.id]: "" }));
-                  setAnnouncement(`Palier effacé pour « ${c.label} » : pas encore noté.`);
-                }}
-              >
-                Effacer le palier<span className="sr-only"> de {c.label}</span>
-              </Button>
-            )}
-            {base ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="mt-2"
-                onClick={() => insertBase(c, base)}
-              >
-                Insérer dans le commentaire
-                <span className="sr-only"> la description du palier choisi pour {c.label}</span>
-              </Button>
-            ) : null}
-          </fieldset>
-        ) : (
-          <div className="space-y-1">
-            <Label htmlFor={`${uid}-score_${c.id}`}>Points (de 0 à {c.weight})</Label>
-            <Input
-              id={`${uid}-score_${c.id}`}
-              name={name}
-              type="number"
-              step="0.5"
-              min={0}
-              max={c.weight}
-              value={current}
-              aria-label={`${c.label} (/${c.weight})`}
-              onChange={(e) => setInputs((prev) => ({ ...prev, [c.id]: e.target.value }))}
-              className="w-28"
-            />
-          </div>
-        )}
-
-        {splitDescription(c.description).text ? (
-          <details>
-            <summary className="text-muted-foreground cursor-pointer text-xs">
-              Voir le barème
-            </summary>
-            <p className="text-muted-foreground mt-1 text-xs whitespace-pre-wrap">
-              {splitDescription(c.description).text}
-            </p>
-          </details>
-        ) : null}
-        {expectationsBlock(c)}
-        {criterionComment(c)}
-        {similarBlock(c)}
-
-        <div className="flex flex-wrap justify-between gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={index === 0}
-            onClick={() => setStepId(ordered[index - 1].id)}
-          >
-            ← Critère précédent
-          </Button>
-          <Button
-            type="button"
-            disabled={index === ordered.length - 1}
-            onClick={() => setStepId(ordered[index + 1].id)}
-          >
-            Critère suivant →
-          </Button>
-        </div>
-      </section>
     );
   }
 
@@ -1358,9 +1195,9 @@ export function GradeForm({
                 <span className="text-muted-foreground font-normal">{l.detail}</span>
               </a>
             ))}
-            {overviewHref ? (
+            {submissionsHref ? (
               <a
-                href={`${overviewHref.split("#")[0]}#rendus`}
+                href={submissionsHref}
                 className="text-primary inline-flex min-h-11 items-center font-semibold underline-offset-2 hover:underline"
               >
                 Ajouter un fichier ou un lien (GitHub, Figma…)
@@ -1585,13 +1422,6 @@ export function GradeForm({
           {subtitle ? <p className="text-muted-foreground text-sm">{subtitle}</p> : null}
           {theme ? <p className="text-sm">Thème : {theme}</p> : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {overviewHref ? (
-            <Button asChild variant="outline">
-              <a href={overviewHref}>Vue d’ensemble</a>
-            </Button>
-          ) : null}
-        </div>
       </div>
 
       {grid?.description?.trim() && !focused ? (
@@ -1641,65 +1471,9 @@ export function GradeForm({
                   {hiddenAxisComments}
                 </>
               ) : grid ? (
-                <>
-                  <div
-                    className="flex flex-wrap items-center gap-2"
-                    role="group"
-                    aria-label="Grille"
-                  >
-                    <Button
-                      type="button"
-                      variant={compact ? "outline" : "default"}
-                      aria-pressed={!compact}
-                      onClick={() => setCompact(false)}
-                    >
-                      Grille : critère par critère
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={compact ? "default" : "outline"}
-                      aria-pressed={compact}
-                      onClick={() => setCompact(true)}
-                    >
-                      Grille : toute la grille
-                    </Button>
-                  </div>
-                  {compact ? (
-                    <section className="bg-card rounded-xl border p-4 shadow-sm">
-                      {compactView()}
-                    </section>
-                  ) : step ? (
-                    <>
-                      <div role="group" aria-label="Critères" className="flex flex-wrap gap-2">
-                        {ordered.map((c) => {
-                          const pill = pointsPill(c);
-                          const on = c.id === step.id;
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              aria-current={on ? "step" : undefined}
-                              onClick={() => setStepId(c.id)}
-                              className={`focus-visible:ring-ring flex min-h-11 max-w-full items-center gap-2 rounded-xl border-[1.5px] px-3 text-left text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none ${on ? "border-primary bg-primary/10" : "hover:bg-accent"}`}
-                            >
-                              {c.is_bonus ? "Bonus · " : ""}
-                              {c.label}
-                              <span
-                                className={`rounded-full border px-2 text-xs font-bold ${pill.tone === "ok" ? "border-status-ready text-mint" : pill.tone === "wip" ? "border-status-published text-sky" : "border-status-todo text-sun"}`}
-                              >
-                                {pill.label}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {stepCard(step, stepIndex)}
-                      {hiddenCriteria(step.id)}
-                      {hiddenChecks(step.id)}
-                      {hiddenAxisComments}
-                    </>
-                  ) : null}
-                </>
+                <section aria-label="Grille" className="bg-card rounded-xl border px-4 py-1">
+                  {gridView()}
+                </section>
               ) : bonusScale ? (
                 <div className="bg-card space-y-2 rounded-xl border p-5 shadow-sm">
                   <Label htmlFor={`${uid}-raw`}>
