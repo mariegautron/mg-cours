@@ -18,28 +18,12 @@ export default async function ModuleDocumentsPage({
 
   return (
     <div className="max-w-4xl space-y-6">
-      <section aria-labelledby="documents">
-        <h1 id="documents" className="mb-3">
-          Documents{documents.length ? ` (${documents.length})` : ""}
-        </h1>
-        {mod.slides_url ? (
-          <p className="mb-3">
-            <Button asChild size="sm" variant="secondary">
-              <a href={mod.slides_url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink aria-hidden />
-                Ouvrir les slides (Figma)
-                <span className="sr-only"> — s’ouvre dans un nouvel onglet</span>
-              </a>
-            </Button>
-          </p>
-        ) : null}
-        <ModuleDocuments moduleId={mod.id} documents={documents} />
-      </section>
+      <h1>Documents{documents.length ? ` (${documents.length})` : ""}</h1>
 
       {/* Exports pour Moodle : une seule fois, ici (doublon D25), plus sur chaque séance. */}
       <section aria-labelledby="moodle" className="space-y-3 rounded-lg border p-4">
         <h2 id="moodle" className="text-sm font-semibold">
-          Pour Moodle
+          Sujets et corrections (Moodle, Hyperplanning)
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground text-sm">Cours en PDF :</span>
@@ -75,6 +59,24 @@ export default async function ModuleDocumentsPage({
             Progression pédagogique (PDF)
           </DownloadButton>
         </div>
+      </section>
+
+      <section aria-labelledby="documents">
+        <h2 id="documents" className="mb-3 text-sm font-semibold">
+          Fichiers du module
+        </h2>
+        {mod.slides_url ? (
+          <p className="mb-3">
+            <Button asChild size="sm" variant="secondary">
+              <a href={mod.slides_url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink aria-hidden />
+                Ouvrir les slides (Figma)
+                <span className="sr-only"> — s’ouvre dans un nouvel onglet</span>
+              </a>
+            </Button>
+          </p>
+        ) : null}
+        <ModuleDocuments moduleId={mod.id} documents={documents} />
       </section>
     </div>
   );

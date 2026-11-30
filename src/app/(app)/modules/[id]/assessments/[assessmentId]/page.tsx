@@ -266,7 +266,9 @@ export default async function AssessmentPage({
   const ungraded = isUngradedReview(assessment);
   const reviewRows = ungraded
     ? ((
-        await (await createClient())
+        await (
+          await createClient()
+        )
           .from("progress_review")
           .select("subject_id, state, published_at, global_comment")
           .eq("assessment_id", assessmentId)
@@ -659,8 +661,8 @@ export default async function AssessmentPage({
                 <ClipboardCheck aria-hidden />
                 {isUngradedReview(assessment)
                   ? "Commenter"
-                  : readyToSend
-                    ? "Relire les copies"
+                  : readyToSend || (overview.total > 0 && overview.done === overview.total)
+                    ? "Revoir les copies"
                     : overview.done + overview.inProgress > 0
                       ? "Continuer la correction"
                       : "Corriger"}

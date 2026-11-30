@@ -99,8 +99,6 @@ export function GradingSession({
 }) {
   const uid = useId();
   const items = sections.flatMap((s) => s.items);
-  // Copies qui ont déjà une note (compteur « noté x sur y » quand aucun rendu n'est attendu).
-  const noted = items.filter((i) => i.grade?.value !== null && i.grade?.value !== undefined).length;
   const ids = items.map((i) => i.id);
   const [status, setStatus] = useState<Record<string, CopyStatus>>({});
   const controls = useRef(new Map<string, CopyControls>());
@@ -126,6 +124,7 @@ export function GradingSession({
       if (
         current &&
         current.corrected === next.corrected &&
+        current.excused === next.excused &&
         current.dirty === next.dirty &&
         current.partial?.scored === next.partial?.scored &&
         current.partial?.total === next.partial?.total
@@ -143,7 +142,14 @@ export function GradingSession({
 
   const progress = correctionProgress(
     items.map(
-      (i) => status[i.id] ?? { corrected: (i.grade?.value ?? null) !== null, dirty: false },
+      (i) =>
+        status[i.id] ?? {
+          corrected:
+            (i.grade?.value ?? null) !== null ||
+            (!!i.grade?.attendance && i.grade.attendance !== "present"),
+          excused: i.grade?.attendance === "absent_excused",
+          dirty: false,
+        },
     ),
   );
   useUnsavedChangesGuard(progress.dirty > 0);
@@ -436,8 +442,8 @@ export function GradingSession({
                       ? null
                       : received === undefined
                         ? // Aucun rendu attendu (note de l'école, oral, écrit en classe, QCM) :
-                          // la position de la copie et les notes déjà saisies.
-                          `Copie ${position + 1} sur ${items.length} · noté ${noted} sur ${items.length}`
+                          // seulement la position, l'avancement est en haut de l'écran.
+                          `Copie ${position + 1} sur ${items.length}`
                         : `Rendu ${position + 1} sur ${items.length} · ${received === 0 ? "rien reçu" : `${received} élément${received > 1 ? "s" : ""} reçu${received > 1 ? "s" : ""}`}`
                   }
                   submissions={item.qcm ? undefined : item.submissions}

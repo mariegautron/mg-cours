@@ -21,6 +21,13 @@ export interface AgendaItem {
   toBuild: boolean;
   gradeCount: number;
   inProgressCount: number;
+  /** Module terminé ou archivé : une évaluation sans date y est passée, jamais « à venir ». */
+  moduleFinished: boolean;
+}
+
+/** Passée : date dépassée, ou sans date dans un module terminé. */
+function isPast(a: AgendaItem, todayIso: string): boolean {
+  return a.date ? a.date.slice(0, 10) < todayIso : a.moduleFinished;
 }
 
 const SELECT = "border-input h-8 rounded-lg border bg-field px-2.5 text-sm";
@@ -96,10 +103,10 @@ export function AgendaList({
     );
     return {
       upcoming: shown
-        .filter((a) => !a.date || a.date.slice(0, 10) >= todayIso)
+        .filter((a) => !isPast(a, todayIso))
         .sort((x, y) => (x.date ?? "9999").localeCompare(y.date ?? "9999")),
       past: shown
-        .filter((a) => a.date && a.date.slice(0, 10) < todayIso)
+        .filter((a) => isPast(a, todayIso))
         .sort((x, y) => (y.date ?? "").localeCompare(x.date ?? "")),
     };
   }, [items, f, todayIso]);

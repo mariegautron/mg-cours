@@ -54,6 +54,7 @@ export default async function AssessmentsPage({ searchParams }: PageProps<"/asse
     toBuild: isSubjectToBuild(a),
     gradeCount: a.gradeCount,
     inProgressCount: a.inProgressCount,
+    moduleFinished: !!(a.module?.finished_at || a.module?.archived_at),
   }));
 
   return (

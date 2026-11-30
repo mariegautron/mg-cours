@@ -292,8 +292,11 @@ export function AppreciationEditor({
         </p>
       </section>
 
-      <section aria-labelledby="ok" className="bg-primary/10 space-y-2 rounded-xl border p-5">
-        <h2 id="ok" className="text-sm font-semibold">
+      <section
+        aria-labelledby="ok"
+        className="bg-card sticky bottom-0 z-10 space-y-2 rounded-xl border px-5 py-3 max-md:static"
+      >
+        <h2 id="ok" className="sr-only">
           Quand c’est bon
         </h2>
         <div className="flex flex-wrap gap-2">

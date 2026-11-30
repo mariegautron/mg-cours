@@ -26,6 +26,24 @@ Statut QA : ⬜ à faire · 📝 prompt de test prêt · 🚧 en cours · 🔧 c
 
 Les numéros restent stables (les prompts de test y font référence). P6 n'a plus de section propre.
 
+## Nuit du 30 novembre au 1er décembre 2026 : fin de module
+
+À retester en prod (modules TEST seulement ; SCRUM en lecture seule).
+
+- **Lot A** (P7, P8, P9, P10, P12, P13, P14) :
+  - Agenda : une évaluation sans date d'un module terminé ou archivé est dans « passées ».
+  - Évaluations du module : tout noté (absences posées comprises) = plus de « Prêt pour le jour J ? »
+    ni « Préparer », bouton « Revoir les copies » ; un rattrapage affiche les personnes inscrites.
+  - QCM : « Tout est rendu et noté : tu peux clôturer le QCM », avec une confirmation qui dit ce que
+    verront les étudiant·es. Clôturer ne recalcule plus une copie déjà relue en entier.
+  - Correction : un seul compteur, « 9 notées + 1 absence excusée sur 10 ».
+  - Grille : alerte non bloquante quand un palier saute, « Ajouter un palier à 1 ».
+  - Appréciations : « Espaces étudiant·es » en haut, raison écrite quand le bouton est grisé ; les
+    actions de la fiche (dont « Copier pour Hyperplanning ») restent visibles en bas de l'écran.
+  - Documents : « Sujets et corrections (Moodle, Hyperplanning) » en tête de page.
+  - Espace : « Mettre à jour les cours publiés » met aussi à jour un rattrapage DÉJÀ publié (jamais
+    de première publication) ; la note de rattrapage était déjà reprise sur l'évaluation d'origine.
+
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 
 Chemins à jour pour la QA (table unique `src/lib/nav/places.ts`) :

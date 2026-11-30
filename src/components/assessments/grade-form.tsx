@@ -358,11 +358,12 @@ export function GradeForm({
   useEffect(() => {
     onStatus?.(id, {
       corrected,
+      excused: !isGroup && attendance === "absent_excused",
       // Une copie sans note (pas de grille) ne bloque pas la sortie : elle n'a rien à enregistrer.
       dirty: dirty && ready,
       partial: partialScored >= 0 ? { scored: partialScored, total: partialTotal } : null,
     });
-  }, [id, corrected, dirty, ready, partialScored, partialTotal, onStatus]);
+  }, [id, corrected, isGroup, attendance, dirty, ready, partialScored, partialTotal, onStatus]);
 
   useEffect(() => {
     if (!register) return;

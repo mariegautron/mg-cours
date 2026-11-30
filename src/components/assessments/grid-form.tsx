@@ -6,6 +6,7 @@ import {
   joinDescription,
   splitDescription,
 } from "@/lib/assessments/expectations";
+import { findLevelGap, insertIndex, levelGapMessage } from "@/lib/assessments/level-gaps";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
@@ -23,6 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Notice } from "@/components/ui/notice";
 import { PendingButton } from "@/components/ui/pending-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -461,6 +463,22 @@ function CriterionRow({
     announce(`Palier ajouté au critère ${index + 1}.`);
   }
 
+  // Saut trop grand entre deux paliers : proposé seulement quand toutes les valeurs sont saisies.
+  const levelPoints = row.levels.map((l) => Number(l.points));
+  const gap = row.levels.every((l) => l.points.trim() !== "") ? findLevelGap(levelPoints) : null;
+
+  function addSuggestedLevel(points: number) {
+    const level: LevelRow = {
+      key: crypto.randomUUID(),
+      points: String(points),
+      description: "",
+    };
+    focusLevelRef.current = level.key;
+    const at = insertIndex(levelPoints, points);
+    onChange({ levels: [...row.levels.slice(0, at), level, ...row.levels.slice(at)] });
+    announce(`Palier à ${points} ajouté au critère ${index + 1}.`);
+  }
+
   function updateLevel(key: string, patch: Partial<LevelRow>) {
     onChange({ levels: row.levels.map((l) => (l.key === key ? { ...l, ...patch } : l)) });
   }
@@ -626,6 +644,24 @@ function CriterionRow({
             Sans palier, les points se saisissent librement à la correction.
           </p>
         )}
+        <div aria-live="polite">
+          {gap ? (
+            <Notice level="warning">
+              <p>{levelGapMessage(gap)}</p>
+              <Button
+                type="button"
+                size="touch"
+                variant="secondary"
+                className="mt-2"
+                onClick={() => addSuggestedLevel(gap.suggested)}
+              >
+                <Plus aria-hidden />
+                Ajouter un palier à {gap.suggested.toLocaleString("fr-FR")}
+                <span className="sr-only"> au critère {index + 1}</span>
+              </Button>
+            </Notice>
+          ) : null}
+        </div>
         <Button
           id={`${uid}-add-level`}
           type="button"

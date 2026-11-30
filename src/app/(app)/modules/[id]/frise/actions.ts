@@ -13,7 +13,10 @@ import {
   listModuleAssessments,
 } from "@/lib/assessments/queries";
 import { incompleteCopies } from "@/lib/assessments/incomplete";
-import { publishResults } from "@/app/(app)/modules/[id]/assessments/results-links-actions";
+import {
+  publishResults,
+  refreshPublishedResults,
+} from "@/app/(app)/modules/[id]/assessments/results-links-actions";
 import { listResultLinks } from "@/lib/result-links/queries";
 import { failure, NOT_FOUND } from "@/lib/messages";
 import { generateToken, hashToken } from "@/lib/quiz/token";
@@ -81,7 +84,15 @@ async function publishModuleNotes(
   moduleId: string,
 ): Promise<NonNullable<ShareState["notes"]> | { error: string }> {
   const out: NonNullable<ShareState["notes"]> = { published: 0, incomplete: [] };
-  const assessments = (await listModuleAssessments(moduleId)).filter((a) => !a.makeup_of_id);
+  const all = await listModuleAssessments(moduleId);
+  const assessments = all.filter((a) => !a.makeup_of_id);
+  // Rattrapage : sa note est déjà reprise sur l'évaluation d'origine. Ses propres résultats ne sont
+  // mis à jour que pour les personnes chez qui ils sont DÉJÀ publiés : jamais de nouvelle publication.
+  for (const makeup of all.filter((a) => a.makeup_of_id)) {
+    const res = await refreshPublishedResults(moduleId, makeup.id);
+    if (res.error) return { error: res.error };
+    out.published += res.refreshed ?? 0;
+  }
   for (const a of assessments) {
     const grades = await getGradesByAssessment(a.id);
     if (grades.length === 0) continue;

@@ -18,3 +18,17 @@ export function familyClosedReason(input: {
     return `${input.excusedCount} absent·e${input.excusedCount > 1 ? "s" : ""} excusé·e${input.excusedCount > 1 ? "s" : ""} n’ont pas encore de rattrapage : le corrigé reste caché.`;
   return null;
 }
+
+/** Ce que les étudiant·es verront après la clôture (réglage « Ce que voient les étudiant·es »). */
+export function afterCloseText(
+  mode: "never" | "after_submit" | "after_close",
+  /** Raison pour laquelle le corrigé restera caché même après cette clôture, sinon `null`. */
+  stillHidden: string | null,
+): string {
+  if (mode === "never")
+    return "Les étudiant·es ne verront ni leur note ni le corrigé (c’est ton réglage).";
+  if (stillHidden) return `Le corrigé restera caché pour l’instant. ${stillHidden}`;
+  return mode === "after_submit"
+    ? "Les étudiant·es voient déjà leur note corrigée et verront aussi le corrigé."
+    : "Les étudiant·es verront leur note et le corrigé.";
+}

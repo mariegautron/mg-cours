@@ -128,6 +128,8 @@ export interface AssessmentWithMeta extends Tables<"assessment"> {
   gradeCount: number;
   /** Copies commencées mais incomplètes. */
   inProgressCount: number;
+  /** Copies traitées (personnes ou groupes) : notées en entier, ou absence posée. */
+  handledIds: string[];
   /** Critères de la grille, pour la règle de complétude. */
   gridCriteria: { id: string; isBonus: boolean }[];
 }
@@ -180,7 +182,7 @@ async function attachGradeCounts<
 >(
   supabase: Awaited<ReturnType<typeof createClient>>,
   assessments: T[],
-): Promise<(T & { gradeCount: number; inProgressCount: number })[]> {
+): Promise<(T & { gradeCount: number; inProgressCount: number; handledIds: string[] })[]> {
   if (assessments.length === 0) return [];
   const { data: grades } = await supabase
     .from("grade")
@@ -204,7 +206,15 @@ async function attachGradeCounts<
   return assessments.map((a) => {
     let counted = 0;
     let inProgress = 0;
+    const handledIds: string[] = [];
     for (const g of byAssessment.get(a.id) ?? []) {
+      const owner = g.student_group_id ?? g.student_id;
+      if (
+        owner &&
+        !rewrite.has(`${a.id}:${owner}`) &&
+        gradeCompletion(g, a.gridCriteria, a.auto_validated_criterion_ids).state === "complete"
+      )
+        handledIds.push(owner);
       if (rewrite.has(`${a.id}:${g.student_group_id ?? g.student_id}`)) inProgress += 1;
       else if (isGradeCounted(g, a.gridCriteria, a.auto_validated_criterion_ids)) counted += 1;
       else if (
@@ -212,7 +222,7 @@ async function attachGradeCounts<
       )
         inProgress += 1;
     }
-    return { ...a, gradeCount: counted, inProgressCount: inProgress };
+    return { ...a, gradeCount: counted, inProgressCount: inProgress, handledIds };
   });
 }
 
@@ -228,19 +238,24 @@ export async function listModuleAssessments(moduleId: string): Promise<Assessmen
 }
 
 export async function listAllAssessments(): Promise<
-  (AssessmentWithMeta & { module: Pick<Tables<"module">, "id" | "name" | "year"> | null })[]
+  (AssessmentWithMeta & {
+    module: Pick<Tables<"module">, "id" | "name" | "year" | "archived_at" | "finished_at"> | null;
+  })[]
 > {
   const supabase = await createClient();
   const { data } = await supabase
     .from("assessment")
-    .select(`${LIST_SELECT}, module:module_id(id, name, year)`)
+    .select(`${LIST_SELECT}, module:module_id(id, name, year, archived_at, finished_at)`)
     .order("date", { ascending: false, nullsFirst: false });
 
   return attachGradeCounts(
     supabase,
     flattenGroups(
       (data ?? []) as unknown as (RawListed & {
-        module: Pick<Tables<"module">, "id" | "name" | "year"> | null;
+        module: Pick<
+          Tables<"module">,
+          "id" | "name" | "year" | "archived_at" | "finished_at"
+        > | null;
       })[],
     ),
   );

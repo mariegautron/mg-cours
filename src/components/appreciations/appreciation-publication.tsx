@@ -78,10 +78,18 @@ export function AppreciationPublication({
             type="button"
             size="touch"
             disabled={n === 0}
+            aria-describedby={n === 0 ? "publish-reason" : undefined}
             onClick={() => setConfirm("publish")}
           >
             Publier dans les espaces
           </Button>
+          {n === 0 ? (
+            <p id="publish-reason" className="text-muted-foreground self-center text-sm">
+              {published > 0
+                ? "Tout est à jour dans les espaces."
+                : "Aucune appréciation prête à publier pour l’instant."}
+            </p>
+          ) : null}
           {published > 0 ? (
             <Button
               type="button"

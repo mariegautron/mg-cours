@@ -125,3 +125,28 @@ export async function unenrollFromMakeups(
         .is("revoked_at", null);
   }
 }
+
+/** Personnes inscrites à chaque rattrapage (clé : id du rattrapage), par ordre alphabétique. */
+export async function makeupEnrolled(
+  makeupIds: readonly string[],
+): Promise<Map<string, { id: string; name: string }[]>> {
+  const out = new Map<string, { id: string; name: string }[]>();
+  if (makeupIds.length === 0) return out;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("assessment_student")
+    .select("assessment_id, student:student_id(id, first_name, last_name)")
+    .in("assessment_id", [...makeupIds]);
+  if (error) throw error;
+  for (const row of data ?? []) {
+    if (!row.student) continue;
+    const list = out.get(row.assessment_id) ?? [];
+    list.push({
+      id: row.student.id,
+      name: `${row.student.first_name} ${row.student.last_name}`,
+    });
+    out.set(row.assessment_id, list);
+  }
+  for (const list of out.values()) list.sort((a, b) => a.name.localeCompare(b.name, "fr"));
+  return out;
+}

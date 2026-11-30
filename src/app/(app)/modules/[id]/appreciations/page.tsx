@@ -80,82 +80,90 @@ export default async function AppreciationsPage({
           actions={[{ label: "Voir les groupes", href: `/modules/${id}/groups` }]}
         />
       ) : (
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-          <section
-            aria-labelledby="ap"
-            className="bg-card min-w-0 flex-[3_1_0] space-y-1 rounded-xl border p-5"
-          >
-            <h2 id="ap" className="sr-only text-sm font-semibold">
-              Appréciations par personne
-            </h2>
-            <AppreciationList
-              moduleId={id}
-              max={rules.appreciationMax}
-              rows={sortRows(
-                students.map((s) => ({
-                  studentId: s.id,
-                  firstName: s.first_name,
-                  lastName: s.last_name,
-                  text: appreciations.byStudent.get(s.id) ?? "",
-                  reportedText: appreciations.reported.get(s.id) ?? null,
-                  average: averageOf.get(s.id) ?? null,
-                })),
-              )}
-            />
-          </section>
+        <>
+          {publication ? (
+            <section aria-labelledby="pu" className="bg-card space-y-2 rounded-xl border px-5 py-3">
+              <h2 id="pu" className="text-sm font-semibold">
+                Espaces étudiant·es
+              </h2>
+              <AppreciationPublication
+                moduleId={id}
+                published={publication.published}
+                pendingNames={publication.pending
+                  .flatMap((sid) => nameOf.get(sid) ?? [])
+                  .sort((a, b) => a.localeCompare(b, "fr"))}
+              />
+            </section>
+          ) : null}
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+            <section
+              aria-labelledby="ap"
+              className="bg-card min-w-0 flex-[3_1_0] space-y-1 rounded-xl border p-5"
+            >
+              <h2 id="ap" className="sr-only text-sm font-semibold">
+                Appréciations par personne
+              </h2>
+              <AppreciationList
+                moduleId={id}
+                max={rules.appreciationMax}
+                rows={sortRows(
+                  students.map((s) => ({
+                    studentId: s.id,
+                    firstName: s.first_name,
+                    lastName: s.last_name,
+                    text: appreciations.byStudent.get(s.id) ?? "",
+                    reportedText: appreciations.reported.get(s.id) ?? null,
+                    average: averageOf.get(s.id) ?? null,
+                  })),
+                )}
+              />
+            </section>
 
-          <div className="min-w-0 flex-[2_1_0] space-y-4">
-            <section aria-labelledby="rg" className="bg-card space-y-2 rounded-xl border p-5">
-              <h2 id="rg" className="text-sm font-semibold">
-                Comment les rédiger
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                {mod.school ? (
-                  <>Longueur maximale pour {mod.school.name} (celle du champ d’Hyperplanning) : </>
-                ) : (
-                  <>Limite par défaut : </>
-                )}
-                <strong className="text-foreground">{rules.appreciationMax} caractères</strong>.{" "}
-                {mod.school ? (
-                  <Link
-                    href={`/settings?retour=${encodeURIComponent(`/modules/${id}/appreciations`)}#rules-${mod.school.id}`}
-                    className="underline underline-offset-2"
-                  >
-                    Changer cette limite pour {mod.school.name}
-                  </Link>
-                ) : (
-                  <Link href={`/modules/${id}/edit`} className="underline underline-offset-2">
-                    Choisir l’école du module
-                  </Link>
-                )}
-              </p>
-              <p className="text-muted-foreground text-sm">
-                Un point fort, un axe de progrès, un encouragement. Au « tu ».
-              </p>
-            </section>
-            <section aria-labelledby="ex" className="bg-primary/10 space-y-2 rounded-xl border p-5">
-              <h2 id="ex" className="text-sm font-semibold">
-                Reporter dans Hyperplanning
-              </h2>
-              <AppreciationExport moduleId={id} rows={rows} tooLong={tooLong} />
-            </section>
-            {publication ? (
-              <section aria-labelledby="pu" className="bg-card space-y-2 rounded-xl border p-5">
-                <h2 id="pu" className="text-sm font-semibold">
-                  Espaces étudiant·es
+            <div className="min-w-0 flex-[2_1_0] space-y-4">
+              <section aria-labelledby="rg" className="bg-card space-y-2 rounded-xl border p-5">
+                <h2 id="rg" className="text-sm font-semibold">
+                  Comment les rédiger
                 </h2>
-                <AppreciationPublication
-                  moduleId={id}
-                  published={publication.published}
-                  pendingNames={publication.pending
-                    .flatMap((sid) => nameOf.get(sid) ?? [])
-                    .sort((a, b) => a.localeCompare(b, "fr"))}
-                />
+                <p className="text-muted-foreground text-sm">
+                  {mod.school ? (
+                    <>
+                      Longueur maximale pour {mod.school.name} (celle du champ d’Hyperplanning)
+                      :{" "}
+                    </>
+                  ) : (
+                    <>Limite par défaut : </>
+                  )}
+                  <strong className="text-foreground">{rules.appreciationMax} caractères</strong>.{" "}
+                  {mod.school ? (
+                    <Link
+                      href={`/settings?retour=${encodeURIComponent(`/modules/${id}/appreciations`)}#rules-${mod.school.id}`}
+                      className="underline underline-offset-2"
+                    >
+                      Changer cette limite pour {mod.school.name}
+                    </Link>
+                  ) : (
+                    <Link href={`/modules/${id}/edit`} className="underline underline-offset-2">
+                      Choisir l’école du module
+                    </Link>
+                  )}
+                </p>
+                <p className="text-muted-foreground text-sm">
+                  Un point fort, un axe de progrès, un encouragement. Au « tu ».
+                </p>
               </section>
-            ) : null}
-            <BackLink href={`/modules/${id}/groups`}>← Étudiant·es et groupes</BackLink>
+              <section
+                aria-labelledby="ex"
+                className="bg-primary/10 space-y-2 rounded-xl border p-5"
+              >
+                <h2 id="ex" className="text-sm font-semibold">
+                  Reporter dans Hyperplanning
+                </h2>
+                <AppreciationExport moduleId={id} rows={rows} tooLong={tooLong} />
+              </section>
+              <BackLink href={`/modules/${id}/groups`}>← Étudiant·es et groupes</BackLink>
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {overview.length > 0 ? (

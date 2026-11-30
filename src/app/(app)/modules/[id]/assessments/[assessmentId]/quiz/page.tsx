@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { getAssessment } from "@/lib/assessments/queries";
 import { getQuizByAssessment, getQuizPool, listAttempts, loadBank } from "@/lib/quiz/queries";
 import { hasDefinedAnswer, quizTotalPoints, shortages } from "@/lib/quiz/draw";
-import { familyClosedReason } from "@/lib/quiz/visibility";
+import { afterCloseText, familyClosedReason } from "@/lib/quiz/visibility";
 import { createClient } from "@/lib/supabase/server";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { Notice } from "@/components/ui/notice";
@@ -82,19 +82,25 @@ export default async function QuizPage({
 
   const supabase = await createClient();
   const origin = assessment.makeup_of_id ?? assessment.id;
-  const [bank, attempts, { data: family }, { count: excusedCount }] = await Promise.all([
-    loadBank(),
-    listAttempts(quiz.id),
-    supabase
-      .from("assessment")
-      .select("id, makeup_of_id, quiz(status)")
-      .or(`id.eq.${origin},makeup_of_id.eq.${origin}`),
-    supabase
-      .from("grade")
-      .select("id", { count: "exact", head: true })
-      .eq("assessment_id", origin)
-      .eq("attendance", "absent_excused"),
-  ]);
+  const [bank, attempts, { data: family }, { count: excusedCount }, { data: absences }] =
+    await Promise.all([
+      loadBank(),
+      listAttempts(quiz.id),
+      supabase
+        .from("assessment")
+        .select("id, makeup_of_id, quiz(status)")
+        .or(`id.eq.${origin},makeup_of_id.eq.${origin}`),
+      supabase
+        .from("grade")
+        .select("id", { count: "exact", head: true })
+        .eq("assessment_id", origin)
+        .eq("attendance", "absent_excused"),
+      supabase
+        .from("grade")
+        .select("student_id")
+        .eq("assessment_id", assessmentId)
+        .neq("attendance", "present"),
+    ]);
   const statuses = (family ?? []).flatMap((a) => {
     const q = a.quiz as unknown as
       | { status: "draft" | "published" | "closed" }
@@ -107,6 +113,20 @@ export default async function QuizPage({
     excusedCount: excusedCount ?? 0,
     hasMakeupQuiz: (family ?? []).some((a) => a.makeup_of_id === origin && a.quiz),
   });
+
+  // Corrigé après la clôture de CE QCM : les autres QCM de la famille gardent leur état.
+  const hiddenAfterClose = familyClosedReason({
+    statuses: statuses.filter((_, i) => i !== statuses.indexOf(quiz.status)),
+    excusedCount: excusedCount ?? 0,
+    hasMakeupQuiz: (family ?? []).some((a) => a.makeup_of_id === origin && a.quiz),
+  });
+  // Toutes les copies attendues (hors absences et liens révoqués) sont rendues et relues.
+  const absentIds = new Set((absences ?? []).map((g) => g.student_id));
+  const expectedAttempts = attempts.filter((a) => !a.revoked && !absentIds.has(a.studentId));
+  const readyToClose =
+    quiz.status === "published" &&
+    expectedAttempts.length > 0 &&
+    expectedAttempts.every((a) => a.status === "submitted" && a.reviewComplete);
 
   const pool = await getQuizPool(quiz.id);
   const submitted = attempts.filter((a) => a.status === "submitted").length;
@@ -133,6 +153,21 @@ export default async function QuizPage({
           </p>
         </div>
         {errorBox}
+        {readyToClose ? (
+          <Notice level="warning" title="Tout est rendu et noté : tu peux clôturer le QCM.">
+            <form action={closeQuiz.bind(null, id, assessmentId)} className="mt-2">
+              <ConfirmSubmitButton
+                size="touch"
+                variant="secondary"
+                title={`Clôturer le QCM « ${assessment.title} » ?`}
+                description={`Plus personne ne pourra y répondre. ${afterCloseText(quiz.show_results, hiddenAfterClose)}`}
+                confirmLabel="Clôturer le QCM"
+              >
+                Clôturer le QCM
+              </ConfirmSubmitButton>
+            </form>
+          </Notice>
+        ) : null}
 
         <CorrectionMode
           moduleId={id}

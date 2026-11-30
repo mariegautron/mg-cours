@@ -16,7 +16,7 @@ import { isProgressReview, isUngradedReview } from "@/lib/assessments/progress-r
 import { countDoneReviews } from "@/lib/assessments/review-targets";
 import { getResolvedRulesForModule } from "@/lib/settings/rules-queries";
 import { todayInParis } from "@/lib/modules/next-session";
-import { loadMakeupGroups } from "@/lib/assessments/makeup-queries";
+import { loadMakeupGroups, makeupEnrolled } from "@/lib/assessments/makeup-queries";
 import { examKindOf } from "@/lib/assessments/exam-kind";
 import { DayJBlock } from "@/components/assessments/day-j-block";
 import {
@@ -199,6 +199,25 @@ export default async function ModuleAssessmentsPage({
             .flatMap((g) => g.members.map((m) => m.id)),
         ).size;
   const titleOf = new Map(assessments.map((a) => [a.id, a.title]));
+  // Rattrapage : seulement les personnes inscrites, pas tous les groupes de l'évaluation d'origine.
+  const enrolled = await makeupEnrolled(makeups.map((m) => m.id));
+  const targetIds = (a: (typeof assessments)[number]): string[] => {
+    if (a.makeup_of_id) return (enrolled.get(a.id) ?? []).map((s) => s.id);
+    if (a.is_group_grade) return a.groups.map((g) => g.id);
+    return [
+      ...new Set(
+        moduleGroups
+          .filter((g) => a.groups.some((x) => x.id === g.id))
+          .flatMap((g) => g.members.map((m) => m.id)),
+      ),
+    ];
+  };
+  // Toutes les copies attendues sont notées (absences posées comprises) : plus rien à préparer.
+  const isAllGraded = (a: (typeof assessments)[number]) => {
+    const targets = targetIds(a);
+    const handled = new Set(a.handledIds);
+    return !isUngradedReview(a) && targets.length > 0 && targets.every((t) => handled.has(t));
+  };
   const makeupRowsAll = (await loadMakeupGroups(id)).flatMap((g) => g.rows);
   // Absence excusée pas encore rattrapée : « rattrapage en attente » à côté de la moyenne.
   const makeupPendingIds = new Set(
@@ -331,6 +350,7 @@ export default async function ModuleAssessmentsPage({
               {[...cards, ...makeups].map((a) => {
                 const oral = isOralAssessment(a);
                 const review = isUngradedReview(a);
+                const allGraded = isAllGraded(a);
                 const frame = frameStatus({
                   hasDate: !!a.date || !!(a.course_id && courseDate.get(a.course_id)),
                   whereOk:
@@ -382,7 +402,10 @@ export default async function ModuleAssessmentsPage({
                               : "pas encore rattaché"
                           } · `
                         : `${typeLabelOf(a) ? `${typeLabelOf(a)} · ` : ""}coefficient ${coef(a)} · `}
-                      {a.groups.map((g) => g.name).join(", ") || "—"}
+                      {(a.makeup_of_id
+                        ? (enrolled.get(a.id) ?? []).map((s) => s.name)
+                        : a.groups.map((g) => g.name)
+                      ).join(", ") || "—"}
                       {review ? "" : ` · sur ${a.maxScore}`}
                       {a.date ? ` · ${new Date(a.date).toLocaleDateString("fr-FR")}` : ""}
                       {dueSessions.has(a.id) ? "" : ""}
@@ -399,9 +422,11 @@ export default async function ModuleAssessmentsPage({
                     <StatusRow
                       label="Cadre pour les étudiant·es"
                       status={
-                        isSubjectToBuild(a) && frame.tone === "ok"
-                          ? { tone: "warn", label: "Rédigé, à passer en Prête" }
-                          : frame
+                        allGraded
+                          ? { tone: "ok", label: "Évaluation passée" }
+                          : isSubjectToBuild(a) && frame.tone === "ok"
+                            ? { tone: "warn", label: "Rédigé, à passer en Prête" }
+                            : frame
                       }
                     />
                     <StatusRow
@@ -445,7 +470,7 @@ export default async function ModuleAssessmentsPage({
                               : { tone: "warn", label: "À noter" }
                       }
                     />
-                    {!a.makeup_of_id ? (
+                    {!a.makeup_of_id && !allGraded ? (
                       <DayJBlock
                         dayJ={dayJOf(a)}
                         titleId={`dayj-${a.id}`}
@@ -458,32 +483,34 @@ export default async function ModuleAssessmentsPage({
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button
                         asChild
-                        variant={frame.tone === "ok" ? "default" : "outline"}
+                        variant={allGraded || frame.tone === "ok" ? "default" : "outline"}
                         className="flex-auto"
                       >
                         <Link
                           href={
                             oral
                               ? `/modules/${id}/assessments/${a.id}/oral`
-                              : frame.tone === "ok"
+                              : allGraded || frame.tone === "ok"
                                 ? `/modules/${id}/assessments/${a.id}/correct`
                                 : `/modules/${id}/assessments/${a.id}`
                           }
                           aria-describedby={`ev-${a.id}`}
                         >
-                          {oral
-                            ? "Faire passer l’oral"
-                            : review && frame.tone === "ok"
-                              ? "Commenter"
-                              : frame.tone !== "ok"
-                                ? "Préparer"
-                                : a.gradeCount + a.inProgressCount > 0
-                                  ? "Continuer la correction"
-                                  : "Corriger"}
+                          {allGraded
+                            ? "Revoir les copies"
+                            : oral
+                              ? "Faire passer l’oral"
+                              : review && frame.tone === "ok"
+                                ? "Commenter"
+                                : frame.tone !== "ok"
+                                  ? "Préparer"
+                                  : a.gradeCount + a.inProgressCount > 0
+                                    ? "Continuer la correction"
+                                    : "Corriger"}
                           <span className="sr-only"> : {a.title}</span>
                         </Link>
                       </Button>
-                      {oral && frame.tone !== "ok" ? (
+                      {oral && !allGraded && frame.tone !== "ok" ? (
                         <Button asChild variant="outline">
                           <Link
                             href={`/modules/${id}/assessments/${a.id}`}

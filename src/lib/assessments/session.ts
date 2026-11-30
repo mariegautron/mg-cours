@@ -4,6 +4,8 @@ export const AUTOSAVE_DELAY_MS = 1500;
 export interface CopyStatus {
   /** Tous les critères notés (ou absence posée) : la copie compte comme corrigée. */
   corrected: boolean;
+  /** Absence excusée : copie traitée, sans note. */
+  excused?: boolean;
   dirty: boolean;
   /** Copie commencée mais incomplète : « en cours (x/9 critères) ». */
   partial?: { scored: number; total: number } | null;
@@ -12,7 +14,7 @@ export interface CopyStatus {
 export interface CorrectionProgress {
   done: number;
   total: number;
-  /** Ex. « 12/30 corrigées » (« 1/1 corrigée » au singulier). */
+  /** Ex. « 12/30 corrigées », ou « 9 notées + 1 absence excusée sur 10 ». */
   label: string;
   /** Nombre de copies avec des modifications non enregistrées. */
   dirty: number;
@@ -24,10 +26,15 @@ export interface CorrectionProgress {
 export function correctionProgress(statuses: readonly CopyStatus[]): CorrectionProgress {
   const total = statuses.length;
   const done = statuses.filter((s) => s.corrected).length;
+  const excused = statuses.filter((s) => s.corrected && s.excused).length;
+  const noted = done - excused;
   return {
     done,
     total,
-    label: `${done}/${total} ${done > 1 ? "corrigées" : "corrigée"}`,
+    label:
+      excused > 0
+        ? `${noted} ${noted > 1 ? "notées" : "notée"} + ${excused} ${excused > 1 ? "absences excusées" : "absence excusée"} sur ${total}`
+        : `${done}/${total} ${done > 1 ? "corrigées" : "corrigée"}`,
     dirty: statuses.filter((s) => s.dirty).length,
     inProgress: statuses.filter((s) => !s.corrected && s.partial).length,
   };

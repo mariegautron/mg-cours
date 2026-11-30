@@ -217,7 +217,10 @@ export function ShareLinkPanel({
                 }
               >
                 Mettre à jour les cours publiés
-              </Button>
+              </Button>{" "}
+              <span className="text-muted-foreground block">
+                Met à jour les espaces de ce module seulement.
+              </span>
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2 border-t pt-4">
@@ -266,7 +269,8 @@ export function ShareLinkPanel({
           Publié le {new Date(active.publishedAt).toLocaleDateString("fr-FR")} ({active.viewCount}{" "}
           consultation{active.viewCount > 1 ? "s" : ""} du lien de la classe, s’il a été donné). «
           Mettre à jour les cours publiés » publie aussi dans les espaces les notes des copies
-          complètes ; une copie incomplète n’est jamais publiée.
+          complètes ; une copie incomplète n’est jamais publiée. Un rattrapage déjà publié est mis à
+          jour aussi. Les espaces des autres modules ne changent pas.
         </p>
       ) : null}
       {/* Plus de lien de la classe à donner (doublon D29) : l'espace perso est le seul lien. */}

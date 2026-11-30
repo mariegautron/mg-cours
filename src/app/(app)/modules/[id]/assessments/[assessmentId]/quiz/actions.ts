@@ -315,7 +315,9 @@ async function doCloseQuiz(moduleId: string, assessmentId: string): Promise<void
     .from("quiz_attempt")
     .select("id")
     .eq("quiz_id", quiz.id)
-    .eq("status", "submitted");
+    .eq("status", "submitted")
+    // Une copie déjà relue en entier garde sa note : clôturer ne la recalcule pas.
+    .or("review_complete.is.null,review_complete.eq.false");
   for (const a of attempts ?? []) await regradeAttempt(supabase, a.id);
   await supabase.from("quiz").update({ status: "closed" }).eq("id", quiz.id);
   refresh(moduleId, assessmentId);
