@@ -1,0 +1,23 @@
+{
+  "_doc": "Exemple vide. Copier en config/prestataire.local.json (non versionné) et remplir. Une valeur à vérifier : { \"value\": \"…\", \"to_confirm\": true, \"note\": \"…\" }.",
+  "provider": {
+    "legal_name": "",
+    "legal_form": "Entrepreneur individuel",
+    "address": "",
+    "phone": "",
+    "email": "",
+    "siren": "",
+    "siret": "",
+    "siret_closed": [],
+    "naf": "",
+    "vat": { "applicable": false, "mention": "TVA non applicable, art. 293 B du CGI", "number": null },
+    "activity_number": { "value": "", "granted_on": "", "receipt": "" },
+    "bank": { "name": "", "iban": "", "bic": "", "to_confirm": false, "note": "" },
+    "invoicing_software": "",
+    "reception_platform": { "name": "", "matricule": "", "registered_on": "" }
+  },
+  "client_contacts": [{ "name": "", "role": "" }],
+  "invoices_in_progress": [],
+  "invoice_history": [],
+  "reminders": []
+}

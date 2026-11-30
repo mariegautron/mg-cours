@@ -58,3 +58,6 @@ next-env.d.ts
 
 # Réglages locaux de l'assistant (permissions personnelles)
 .claude/settings.local.json
+
+# données prestataire (adresse, SIRET, IBAN, téléphone) : local seulement
+/config/*.local.json
