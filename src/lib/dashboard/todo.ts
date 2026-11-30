@@ -18,7 +18,9 @@ export type TodoKind =
   | "module_step"
   | "invoice_send"
   | "invoice_ready"
-  | "payment";
+  | "payment"
+  | "school_topics"
+  | "resume";
 
 /** Ordre de départage à urgence égale (le plus pressant d'abord). */
 const KIND_ORDER: TodoKind[] = [
@@ -29,6 +31,8 @@ const KIND_ORDER: TodoKind[] = [
   "invoice_send",
   "invoice_ready",
   "payment",
+  "school_topics",
+  "resume",
 ];
 
 export interface TodoItem {
@@ -39,6 +43,10 @@ export interface TodoItem {
   href: string;
   /** Jours avant l'échéance (négatif = en retard) ; plus petit = plus urgent. */
   urgency: number;
+  /** Module concerné (son sigle est affiché en tête de ligne). */
+  moduleName?: string;
+  /** Verbe de l'action de la ligne : « Clôturer », « Préparer »… (« Ouvrir » par défaut). */
+  action?: string;
 }
 
 /** Plus urgent d'abord, puis ordre des types, puis titre : le résultat ne dépend pas de l'entrée. */
@@ -131,14 +139,17 @@ export function buildTodos(src: TodoSources): TodoItem[] {
       detail: `${c.module.name} · ${shortDay(c.session_date)}`,
       href: `/modules/${c.module.id}/courses/${c.id}/close`,
       urgency: -100 + d,
+      moduleName: c.module.name,
+      action: "Clôturer",
     });
   }
   for (const st of src.steps ?? []) {
     out.push({
       key: `step-${st.key}-${st.module.id}`,
       kind: "module_step",
-      title: `${st.module.name} : ${st.badge}`,
+      title: st.badge,
       detail: st.summary,
+      moduleName: st.module.name,
       href: st.href,
       urgency: st.urgency,
     });
@@ -155,6 +166,8 @@ export function buildTodos(src: TodoSources): TodoItem[] {
       detail: `${c.module.name} · ${c.title} · ${inDays(d)}`,
       href: `/modules/${c.module.id}/courses/${c.id}#deroule`,
       urgency: d,
+      moduleName: c.module.name,
+      action: "Préparer",
     });
   }
   for (const a of src.assessments ?? []) {
@@ -165,14 +178,17 @@ export function buildTodos(src: TodoSources): TodoItem[] {
       kind: "assessment_prep",
       title: `Préparer l’évaluation « ${a.title} »`,
       detail: `${a.moduleName} · ${inDays(d)} · ${a.missingCount} point${a.missingCount > 1 ? "s" : ""} à compléter`,
-      href: `/modules/${a.moduleId}/assessments`,
+      href: `/modules/${a.moduleId}/assessments/${a.id}`,
       urgency: d <= 1 ? d - 2 : d,
+      moduleName: a.moduleName,
+      action: "Compléter",
     });
   }
   for (const b of src.billing) {
     const base = {
       key: `billing-${b.kind}-${b.module.id}`,
       href: `/modules/${b.module.id}/billing`,
+      moduleName: b.module.name,
     };
     if (b.kind === "toSend")
       out.push({

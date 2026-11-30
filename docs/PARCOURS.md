@@ -91,6 +91,15 @@ Le menu latéral, son bouton et les phases sous le fil d'Ariane disparaissent. L
   - fil d'Ariane seulement sous un objet ou une action, à partir de l'entrée (« Évaluations › Oral de
     fin de projet › Corriger ») ; sous-onglets en petits boutons ;
   - plus de raccourci ni de mention Ctrl K ; le thème se règle dans Réglages › Apparence.
+- **B2 · En-tête commun** : un bouton plein, deux secondaires au plus, le reste dans « Plus » ;
+  sous-onglets sous le titre.
+- **B3 · Aujourd'hui** (P13) : tuile « Prochaine séance » (« demain », « J-3 » ou « aujourd'hui » ;
+  Préparer, Commencer le cours ou Clôturer selon le moment, Edusign le jour même), tuile « copies à
+  corriger » (ouvre directement la copie à reprendre, durée estimée à 7 min par copie), semaine en
+  5 colonnes (évaluations et rattrapages en pointillé), « À faire » (5 lignes ; « Reprendre » y est,
+  après les séances à clôturer), modules en cours avec leurs 3 phases, phrase de Margot calculée.
+  Retirés de la page : compteurs, « Fait aujourd'hui », imprévus (page Projet fil rouge), groupes et
+  trombinoscope (Classe, Faire cours), rappel de la dernière séance (page Faire cours).
 
 ## 13 novembre 2026 : nouvelle navigation (lots N1-N4) et « Sujets à voir avec l'école »
 
