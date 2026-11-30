@@ -11,7 +11,7 @@ import {
 
 /**
  * Mini-QCM d'une séance : questions liées aux ressources projetées, regroupées par fiche.
- * Tolérant : table absente ou erreur → aucun mini-QCM, le déroulé reste projetable.
+ *
  * Lecture seule : rien n'est jamais modifié ici.
  */
 export async function loadCourseQcm(

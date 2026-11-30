@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import {
   gradeCompletion,
   guardIncompleteGrades,
@@ -51,10 +52,12 @@ function toCriteria(raw: RawCriterion[]): CriterionWithLevels[] {
 
 export async function listGrids(): Promise<GridWithCriteria[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("grading_grid")
-    .select("*, grid_criterion(*, criterion_level(*)), grid_axis(*)")
-    .order("name");
+  const { data } = orThrow(
+    await supabase
+      .from("grading_grid")
+      .select("*, grid_criterion(*, criterion_level(*)), grid_axis(*)")
+      .order("name"),
+  );
 
   return (data ?? []).map((g) => {
     const { grid_criterion, grid_axis, ...grid } = g as unknown as Tables<"grading_grid"> & {
@@ -111,7 +114,7 @@ export async function getComment(id: string): Promise<Tables<"predefined_comment
 
 export async function commentTags(): Promise<string[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("predefined_comment").select("tags");
+  const { data } = orThrow(await supabase.from("predefined_comment").select("tags"));
   const set = new Set((data ?? []).flatMap((r) => r.tags));
   return Array.from(set).sort((a, b) => a.localeCompare(b, "fr"));
 }
@@ -184,13 +187,15 @@ async function attachGradeCounts<
   assessments: T[],
 ): Promise<(T & { gradeCount: number; inProgressCount: number; handledIds: string[] })[]> {
   if (assessments.length === 0) return [];
-  const { data: grades } = await supabase
-    .from("grade")
-    .select("assessment_id, student_id, student_group_id, value, scores, attendance")
-    .in(
-      "assessment_id",
-      assessments.map((a) => a.id),
-    );
+  const { data: grades } = orThrow(
+    await supabase
+      .from("grade")
+      .select("assessment_id, student_id, student_group_id, value, scores, attendance")
+      .in(
+        "assessment_id",
+        assessments.map((a) => a.id),
+      ),
+  );
   const rewrite = await loadRewriteKeys(
     supabase,
     assessments.map((a) => a.id),
@@ -228,11 +233,13 @@ async function attachGradeCounts<
 
 export async function listModuleAssessments(moduleId: string): Promise<AssessmentWithMeta[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("assessment")
-    .select(LIST_SELECT)
-    .eq("module_id", moduleId)
-    .order("date", { ascending: false, nullsFirst: false });
+  const { data } = orThrow(
+    await supabase
+      .from("assessment")
+      .select(LIST_SELECT)
+      .eq("module_id", moduleId)
+      .order("date", { ascending: false, nullsFirst: false }),
+  );
 
   return attachGradeCounts(supabase, flattenGroups((data ?? []) as unknown as RawListed[]));
 }
@@ -243,10 +250,12 @@ export async function listAllAssessments(): Promise<
   })[]
 > {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("assessment")
-    .select(`${LIST_SELECT}, module:module_id(id, name, year, archived_at, finished_at)`)
-    .order("date", { ascending: false, nullsFirst: false });
+  const { data } = orThrow(
+    await supabase
+      .from("assessment")
+      .select(`${LIST_SELECT}, module:module_id(id, name, year, archived_at, finished_at)`)
+      .order("date", { ascending: false, nullsFirst: false }),
+  );
 
   return attachGradeCounts(
     supabase,
@@ -317,10 +326,9 @@ async function loadAssessment(id: string): Promise<AssessmentDetail | null> {
 
   // Un rattrapage ne concerne que les absent·es excusé·es qui y sont inscrit·es (US-96).
   if (raw.makeup_of_id) {
-    const { data: enrolled } = await supabase
-      .from("assessment_student")
-      .select("student_id")
-      .eq("assessment_id", id);
+    const { data: enrolled } = orThrow(
+      await supabase.from("assessment_student").select("student_id").eq("assessment_id", id),
+    );
     const ids = new Set((enrolled ?? []).map((e) => e.student_id));
     return {
       ...raw,
@@ -342,7 +350,9 @@ export async function listGroupGradeMembers(
 ): Promise<Tables<"group_grade_member">[]> {
   if (gradeIds.length === 0) return [];
   const supabase = await createClient();
-  const { data } = await supabase.from("group_grade_member").select("*").in("grade_id", gradeIds);
+  const { data } = orThrow(
+    await supabase.from("group_grade_member").select("*").in("grade_id", gradeIds),
+  );
   return data ?? [];
 }
 
@@ -351,7 +361,9 @@ export async function getGradesByAssessment(
   options: { skipRewrite?: boolean } = {},
 ): Promise<Tables<"grade">[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("grade").select("*").eq("assessment_id", assessmentId);
+  const { data } = orThrow(
+    await supabase.from("grade").select("*").eq("assessment_id", assessmentId),
+  );
   const rows = data ?? [];
   if (rows.length === 0) return rows;
   const assessment = await getAssessment(assessmentId);
@@ -454,13 +466,15 @@ export async function moduleStudentAverages(moduleId: string): Promise<StudentAv
   if (assessments.length === 0 || allStudents.size === 0) return [];
   const { absenceRule, grading } = await getSchoolRulesForModule(moduleId);
 
-  const { data: grades } = await supabase
-    .from("grade")
-    .select("*")
-    .in(
-      "assessment_id",
-      assessments.map((a) => a.id),
-    );
+  const { data: grades } = orThrow(
+    await supabase
+      .from("grade")
+      .select("*")
+      .in(
+        "assessment_id",
+        assessments.map((a) => a.id),
+      ),
+  );
 
   const gradesByAssessment = new Map<string, Tables<"grade">[]>();
   for (const g of grades ?? []) {

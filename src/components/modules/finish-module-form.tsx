@@ -54,14 +54,13 @@ export function FinishModuleForm({
         return;
       }
       const token = result.finishedAt;
-      const archivedInstead = result.archivedInstead ?? false;
       toast.success(`« ${name} » est terminé.`, {
         description: "Il est archivé dans « Terminés ». Tu peux le rouvrir.",
         duration: UNDO_WINDOW_MS,
         action: {
           label: "Annuler",
           onClick: () =>
-            void undoFinishModule(id, token, archivedInstead).then((r) => {
+            void undoFinishModule(id, token).then((r) => {
               if (r.ok) toast.success(`« ${name} » est de retour dans les modules en cours.`);
               else toast.error(r.error ?? "On n’a pas pu annuler.");
               router.refresh();
@@ -69,9 +68,7 @@ export function FinishModuleForm({
         },
       });
       // Message « … est terminé · Annuler » affiché par la liste des modules (8 s).
-      router.push(
-        `/modules?termine=${id}&t=${encodeURIComponent(token)}&a=${archivedInstead ? 1 : 0}`,
-      );
+      router.push(`/modules?termine=${id}&t=${encodeURIComponent(token)}`);
     });
 
   return (

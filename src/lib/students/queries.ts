@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { normalize } from "@/lib/search/search";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/db";
@@ -18,7 +19,9 @@ export type StudentWithYears = Tables<"student"> & { years: StudentYear[] };
 /** Promotion de chaque année scolaire, par étudiant·e (US-80b). */
 async function yearsByStudent(): Promise<Map<string, StudentYear[]>> {
   const supabase = await createClient();
-  const { data } = await supabase.from("student_year").select("student_id, year, scholar_group");
+  const { data } = orThrow(
+    await supabase.from("student_year").select("student_id, year, scholar_group"),
+  );
   const map = new Map<string, StudentYear[]>();
   for (const row of data ?? []) {
     map.set(row.student_id, [
@@ -34,9 +37,11 @@ export async function listStudents(filters: StudentListFilters = {}): Promise<St
 
   let students: Tables<"student">[];
   if (filters.moduleId) {
-    const { data } = await supabase
-      .from("group_member")
-      .select("student:student_id(*), student_group:student_group_id(module_id)");
+    const { data } = orThrow(
+      await supabase
+        .from("group_member")
+        .select("student:student_id(*), student_group:student_group_id(module_id)"),
+    );
 
     const rows = (data ?? []) as unknown as {
       student: Tables<"student"> | null;
@@ -85,11 +90,13 @@ export async function getStudent(id: string): Promise<Tables<"student"> | null> 
 /** Promotion de l'étudiant·e pour chaque année scolaire, la plus récente d'abord. */
 export async function getStudentYears(studentId: string): Promise<StudentYear[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("student_year")
-    .select("year, scholar_group")
-    .eq("student_id", studentId)
-    .order("year", { ascending: false });
+  const { data } = orThrow(
+    await supabase
+      .from("student_year")
+      .select("year, scholar_group")
+      .eq("student_id", studentId)
+      .order("year", { ascending: false }),
+  );
   return data ?? [];
 }
 
@@ -109,7 +116,7 @@ export async function listScholarGroups(year?: number): Promise<string[]> {
 /** Années scolaires où au moins un·e étudiant·e est inscrit·e. */
 export async function listStudentYears(): Promise<number[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("student_year").select("year");
+  const { data } = orThrow(await supabase.from("student_year").select("year"));
   return [...new Set((data ?? []).map((r) => r.year))].sort((a, b) => b - a);
 }
 
@@ -120,10 +127,12 @@ export async function getStudentGroups(
   (Tables<"student_group"> & { module: Pick<Tables<"module">, "id" | "name" | "year"> | null })[]
 > {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("group_member")
-    .select("student_group:student_group_id(*, module:module_id(id, name, year))")
-    .eq("student_id", studentId);
+  const { data } = orThrow(
+    await supabase
+      .from("group_member")
+      .select("student_group:student_group_id(*, module:module_id(id, name, year))")
+      .eq("student_id", studentId),
+  );
 
   return (data ?? [])
     .map(
@@ -145,11 +154,13 @@ export interface GroupWithMembers extends Tables<"student_group"> {
 
 export async function listModuleGroups(moduleId: string): Promise<GroupWithMembers[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("student_group")
-    .select("*, group_member(student:student_id(*))")
-    .eq("module_id", moduleId)
-    .order("name");
+  const { data } = orThrow(
+    await supabase
+      .from("student_group")
+      .select("*, group_member(student:student_id(*))")
+      .eq("module_id", moduleId)
+      .order("name"),
+  );
 
   return (data ?? []).map((g) => {
     const { group_member, ...group } = g as unknown as Tables<"student_group"> & {

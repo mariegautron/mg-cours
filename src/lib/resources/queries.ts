@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/db";
 
@@ -76,7 +77,9 @@ export async function listResources(
 /** Catégories et tags distincts présents en base (pour les filtres). */
 export async function resourceFacets(): Promise<{ categories: string[]; tags: string[] }> {
   const supabase = await createClient();
-  const { data } = await supabase.from("resource").select("category, tags").is("archived_at", null);
+  const { data } = orThrow(
+    await supabase.from("resource").select("category, tags").is("archived_at", null),
+  );
 
   const categories = new Set<string>();
   const tags = new Set<string>();
@@ -103,10 +106,12 @@ export async function getResourceModules(
   id: string,
 ): Promise<Pick<Tables<"module">, "id" | "name" | "year">[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("course_resource")
-    .select("course:course_id(module:module_id(id, name, year))")
-    .eq("resource_id", id);
+  const { data } = orThrow(
+    await supabase
+      .from("course_resource")
+      .select("course:course_id(module:module_id(id, name, year))")
+      .eq("resource_id", id),
+  );
 
   const seen = new Map<string, Pick<Tables<"module">, "id" | "name" | "year">>();
   for (const row of data ?? []) {
@@ -122,11 +127,13 @@ export async function listResourceVersions(
   resourceId: string,
 ): Promise<Tables<"resource_version">[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("resource_version")
-    .select("*")
-    .eq("resource_id", resourceId)
-    .order("created_at", { ascending: false });
+  const { data } = orThrow(
+    await supabase
+      .from("resource_version")
+      .select("*")
+      .eq("resource_id", resourceId)
+      .order("created_at", { ascending: false }),
+  );
   return data ?? [];
 }
 
@@ -180,12 +187,14 @@ export async function getResourceUsage(id: string): Promise<ResourceModuleUsage[
   // Numéro de séance : rang dans le module (comme la liste des séances).
   const moduleIds = [...byModule.keys()];
   if (moduleIds.length) {
-    const { data: all } = await supabase
-      .from("course")
-      .select("id, module_id, position, created_at")
-      .in("module_id", moduleIds)
-      .order("position")
-      .order("created_at");
+    const { data: all } = orThrow(
+      await supabase
+        .from("course")
+        .select("id, module_id, position, created_at")
+        .in("module_id", moduleIds)
+        .order("position")
+        .order("created_at"),
+    );
     const rank = new Map<string, number>();
     const counter = new Map<string, number>();
     for (const c of all ?? []) {

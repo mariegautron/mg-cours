@@ -170,6 +170,13 @@ appliquer avant le déploiement.
   message donne son nom. La confirmation et le choix du nom existaient déjà. Pas encore essayé.
 - **Lot 2, importer des dates** : si les séances sont créées mais pas les dates du module, un message
   le dit. Les anciennes actions d'archivage, plus appelées nulle part, sont retirées.
+- **Lot 3, erreurs visibles** : une écriture qui échoue donne un message, la page d'erreur, ou une
+  trace dans les journaux Vercel si l'étape est secondaire. Une liste impossible à lire ouvre la page
+  d'erreur au lieu de paraître vide (presque toutes les lectures de `src/lib`, hors pages publiques).
+  La page d'erreur ne promet plus que rien n'est perdu. **À revérifier dans l'appli** : ouvrir chaque
+  page une fois, car une erreur jusqu'ici cachée s'y verrait maintenant.
+- **Lot 3, QCM** : si la réserve de questions ne peut pas être lue, l'appli s'arrête au lieu de
+  piocher dans toute la banque.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

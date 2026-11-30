@@ -24,25 +24,21 @@ export interface ModuleSchoolRules extends SchoolRules {
  */
 export const getSchoolRulesForModule = cache(
   async (moduleId: string): Promise<ModuleSchoolRules> => {
-    try {
-      const supabase = await createClient();
-      const { data: mod } = await supabase
-        .from("module")
-        .select("school_id, school:school_id(name)")
-        .eq("id", moduleId)
-        .maybeSingle();
-      const schoolName = (mod?.school as { name: string } | null | undefined)?.name?.trim() || null;
-      if (!mod?.school_id) return { ...DEFAULT_SCHOOL_RULES, schoolName: null };
-      const { data, error } = await supabase
-        .from("school_setting")
-        .select("*")
-        .eq("school_id", mod.school_id)
-        .maybeSingle();
-      if (error) return { ...DEFAULT_SCHOOL_RULES, schoolName };
-      return { ...readSchoolRules(data), schoolName };
-    } catch {
-      return { ...DEFAULT_SCHOOL_RULES, schoolName: null };
-    }
+    const supabase = await createClient();
+    const { data: mod } = await supabase
+      .from("module")
+      .select("school_id, school:school_id(name)")
+      .eq("id", moduleId)
+      .maybeSingle();
+    const schoolName = (mod?.school as { name: string } | null | undefined)?.name?.trim() || null;
+    if (!mod?.school_id) return { ...DEFAULT_SCHOOL_RULES, schoolName: null };
+    const { data, error } = await supabase
+      .from("school_setting")
+      .select("*")
+      .eq("school_id", mod.school_id)
+      .maybeSingle();
+    if (error) throw error;
+    return { ...readSchoolRules(data), schoolName };
   },
 );
 

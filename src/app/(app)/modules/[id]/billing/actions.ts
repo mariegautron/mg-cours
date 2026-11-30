@@ -236,12 +236,14 @@ export async function setInvoiceStep(
     if (error) return { error: failure("enregistrer la facture", { cause: error }) };
   }
 
-  try {
-    const { data: row } = await supabase
+  {
+    const { data: row, error: rowError } = await supabase
       .from("invoice_tracking")
       .select("sent_on, paid_on")
       .eq("module_id", moduleId)
       .maybeSingle();
+    // Sans les dates déjà enregistrées, les réécrire les effacerait.
+    if (rowError) return { error: failure("lire les dates de la facture", { cause: rowError }) };
     const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
     const dates = datesAfterToggle(
       { sentOn: row?.sent_on ?? null, paidOn: row?.paid_on ?? null },
@@ -249,14 +251,18 @@ export async function setInvoiceStep(
       checked,
       validDate(date, today),
     );
-    await supabase
+    const { error: datesError } = await supabase
       .from("invoice_tracking")
       .upsert(
         { module_id: moduleId, sent_on: dates.sentOn, paid_on: dates.paidOn },
         { onConflict: "module_id" },
       );
-  } catch {
-    // Table des dates pas encore créée : la case est enregistrée, sans date.
+    if (datesError) {
+      refresh(moduleId);
+      return {
+        error: `La case est enregistrée, mais pas sa date. ${failure("enregistrer la date", { cause: datesError })}`,
+      };
+    }
   }
 
   refresh(moduleId);

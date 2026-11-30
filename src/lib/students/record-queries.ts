@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 
 import type { GradeLine } from "./record";
@@ -62,26 +63,22 @@ export interface StudentAppreciation {
   text: string;
 }
 
-/** Appréciations écrites ; table absente → `available: false`. */
+/** Appréciations écrites. */
 export async function listStudentAppreciations(
   studentId: string,
 ): Promise<{ available: boolean; items: StudentAppreciation[] }> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("appreciation")
-      .select("text, module:module_id(id, name)")
-      .eq("student_id", studentId);
-    if (error || !data) return { available: false, items: [] };
-    return {
-      available: true,
-      items: (data as unknown as { text: string; module: { id: string; name: string } | null }[])
-        .filter((r) => r.module && r.text.trim())
-        .map((r) => ({ moduleId: r.module!.id, moduleName: r.module!.name, text: r.text })),
-    };
-  } catch {
-    return { available: false, items: [] };
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("appreciation")
+    .select("text, module:module_id(id, name)")
+    .eq("student_id", studentId);
+  if (error) throw error;
+  return {
+    available: true,
+    items: (data as unknown as { text: string; module: { id: string; name: string } | null }[])
+      .filter((r) => r.module && r.text.trim())
+      .map((r) => ({ moduleId: r.module!.id, moduleName: r.module!.name, text: r.text })),
+  };
 }
 
 export interface StudentSubmission {
@@ -93,43 +90,38 @@ export interface StudentSubmission {
   moduleId: string;
 }
 
-/** Rendus de la personne (les siens et ceux de ses groupes) ; table absente → liste vide. */
+/** Rendus de la personne (les siens et ceux de ses groupes). */
 export async function listStudentSubmissions(studentId: string): Promise<StudentSubmission[]> {
-  try {
-    const supabase = await createClient();
-    const { data: memberships } = await supabase
-      .from("group_member")
-      .select("student_group_id")
-      .eq("student_id", studentId);
-    const groupIds = (memberships ?? []).map((m) => m.student_group_id);
-    const filter = [
-      `student_id.eq.${studentId}`,
-      ...(groupIds.length ? [`group_id.in.(${groupIds.join(",")})`] : []),
-    ].join(",");
-    const { data, error } = await supabase
-      .from("submission_item")
-      .select("id, label, kind, assessment:assessment_id(id, title, module_id)")
-      .or(filter)
-      .order("created_at", { ascending: false });
-    if (error || !data) return [];
-    return (
-      data as unknown as {
-        id: string;
-        label: string;
-        kind: string;
-        assessment: { id: string; title: string; module_id: string } | null;
-      }[]
-    )
-      .filter((r) => r.assessment)
-      .map((r) => ({
-        id: r.id,
-        label: r.label,
-        kind: r.kind,
-        assessmentId: r.assessment!.id,
-        assessmentTitle: r.assessment!.title,
-        moduleId: r.assessment!.module_id,
-      }));
-  } catch {
-    return [];
-  }
+  const supabase = await createClient();
+  const { data: memberships } = orThrow(
+    await supabase.from("group_member").select("student_group_id").eq("student_id", studentId),
+  );
+  const groupIds = (memberships ?? []).map((m) => m.student_group_id);
+  const filter = [
+    `student_id.eq.${studentId}`,
+    ...(groupIds.length ? [`group_id.in.(${groupIds.join(",")})`] : []),
+  ].join(",");
+  const { data, error } = await supabase
+    .from("submission_item")
+    .select("id, label, kind, assessment:assessment_id(id, title, module_id)")
+    .or(filter)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (
+    data as unknown as {
+      id: string;
+      label: string;
+      kind: string;
+      assessment: { id: string; title: string; module_id: string } | null;
+    }[]
+  )
+    .filter((r) => r.assessment)
+    .map((r) => ({
+      id: r.id,
+      label: r.label,
+      kind: r.kind,
+      assessmentId: r.assessment!.id,
+      assessmentTitle: r.assessment!.title,
+      moduleId: r.assessment!.module_id,
+    }));
 }

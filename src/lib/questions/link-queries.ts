@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 
 import { resourcesByQuestion } from "./links";
@@ -10,21 +11,17 @@ export interface QuestionLinks {
   pairs: { resourceId: string; questionId: string }[];
 }
 
-/** Tous les couples (ressource, question). Tolérant : table absente → `available: false`. */
+/** Tous les couples (ressource, question). */
 export async function listQuestionLinks(): Promise<QuestionLinks> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("resource_question")
-      .select("resource_id, question_id");
-    if (error || !data) return { available: false, pairs: [] };
-    return {
-      available: true,
-      pairs: data.map((r) => ({ resourceId: r.resource_id, questionId: r.question_id })),
-    };
-  } catch {
-    return { available: false, pairs: [] };
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("resource_question")
+    .select("resource_id, question_id");
+  if (error) throw error;
+  return {
+    available: true,
+    pairs: data.map((r) => ({ resourceId: r.resource_id, questionId: r.question_id })),
+  };
 }
 
 /** Ressource d'origine de chaque question (titres), pour la banque. */
@@ -32,9 +29,11 @@ export async function questionOrigins(): Promise<Map<string, { id: string; title
   const { available, pairs } = await listQuestionLinks();
   if (!available || pairs.length === 0) return new Map();
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("resource")
-    .select("id, title")
-    .in("id", [...new Set(pairs.map((p) => p.resourceId))]);
+  const { data } = orThrow(
+    await supabase
+      .from("resource")
+      .select("id, title")
+      .in("id", [...new Set(pairs.map((p) => p.resourceId))]),
+  );
   return resourcesByQuestion(pairs, new Map((data ?? []).map((r) => [r.id, r.title])));
 }

@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { schoolYear } from "@/lib/ynov/teacher-name";
 import { cache } from "react";
 
@@ -30,7 +31,7 @@ export async function listModules(
 
 export async function listSchools(): Promise<Pick<Tables<"school">, "id" | "name">[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("school").select("id, name").order("name");
+  const { data } = orThrow(await supabase.from("school").select("id, name").order("name"));
   return data ?? [];
 }
 
@@ -56,12 +57,16 @@ export type CourseWithResources = Tables<"course"> & {
 
 async function loadModuleCourses(moduleId: string): Promise<CourseWithResources[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("course")
-    .select("*, course_resource(resource:resource_id(id, title, kind, audience, status, category))")
-    .eq("module_id", moduleId)
-    .order("position")
-    .order("created_at");
+  const { data } = orThrow(
+    await supabase
+      .from("course")
+      .select(
+        "*, course_resource(resource:resource_id(id, title, kind, audience, status, category))",
+      )
+      .eq("module_id", moduleId)
+      .order("position")
+      .order("created_at"),
+  );
 
   return (data ?? []).map((c) => {
     const { course_resource, ...course } = c as unknown as Tables<"course"> & {
@@ -104,11 +109,13 @@ const PICKER_DESCRIPTION_LIMIT = 200;
 /** Ressources actives, pour le sélecteur d'un cours. */
 export async function listActiveResources(): Promise<PickerSource[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("resource")
-    .select("id, title, kind, audience, status, category, description, tags")
-    .is("archived_at", null)
-    .order("title");
+  const { data } = orThrow(
+    await supabase
+      .from("resource")
+      .select("id, title, kind, audience, status, category, description, tags")
+      .is("archived_at", null)
+      .order("title"),
+  );
   return (data ?? []).map((r) => ({
     ...r,
     description: r.description?.slice(0, PICKER_DESCRIPTION_LIMIT) ?? null,
@@ -118,11 +125,13 @@ export async function listActiveResources(): Promise<PickerSource[]> {
 /** Ressources retenues du module (US-55), dans l'ordre où elles ont été retenues. */
 export async function getRetainedResources(moduleId: string): Promise<LinkedResource[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("module_resource")
-    .select("created_at, resource:resource_id(id, title, kind, audience, status, category)")
-    .eq("module_id", moduleId)
-    .order("created_at");
+  const { data } = orThrow(
+    await supabase
+      .from("module_resource")
+      .select("created_at, resource:resource_id(id, title, kind, audience, status, category)")
+      .eq("module_id", moduleId)
+      .order("created_at"),
+  );
   return ((data ?? []) as unknown as { resource: LinkedResource | null }[])
     .map((row) => row.resource)
     .filter((r) => r !== null);
@@ -131,22 +140,26 @@ export async function getRetainedResources(moduleId: string): Promise<LinkedReso
 /** Modules actifs (nom, année) où l'on peut retenir une ressource. */
 export async function listActiveModules(): Promise<{ id: string; name: string; year: number }[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("module")
-    .select("id, name, year")
-    .is("archived_at", null)
-    .order("year", { ascending: false })
-    .order("name");
+  const { data } = orThrow(
+    await supabase
+      .from("module")
+      .select("id, name, year")
+      .is("archived_at", null)
+      .order("year", { ascending: false })
+      .order("name"),
+  );
   return data ?? [];
 }
 
 export async function getModuleDocuments(moduleId: string): Promise<Tables<"module_document">[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("module_document")
-    .select("*")
-    .eq("module_id", moduleId)
-    .order("created_at", { ascending: false });
+  const { data } = orThrow(
+    await supabase
+      .from("module_document")
+      .select("*")
+      .eq("module_id", moduleId)
+      .order("created_at", { ascending: false }),
+  );
   return data ?? [];
 }
 
@@ -159,13 +172,15 @@ export async function getCourseExport(moduleId: string): Promise<CourseExport | 
   const mod = await getModule(moduleId);
   if (!mod) return null;
 
-  const { data } = await supabase
-    .from("course")
-    .select(
-      "id, title, position, session_date, learning_objectives, material, course_resource(role, resource:resource_id(id, title, description, content, url, audience, status, files, updated_at))",
-    )
-    .eq("module_id", moduleId)
-    .order("position");
+  const { data } = orThrow(
+    await supabase
+      .from("course")
+      .select(
+        "id, title, position, session_date, learning_objectives, material, course_resource(role, resource:resource_id(id, title, description, content, url, audience, status, files, updated_at))",
+      )
+      .eq("module_id", moduleId)
+      .order("position"),
+  );
   // PDF des étudiant·es : seulement les parties choisies pour chaque séance.
   const rows = (data ?? []) as unknown as (ExportCourseRow & { id: string })[];
   const choices = await loadSectionChoices(rows.map((c) => c.id));
@@ -215,7 +230,7 @@ export async function loadSectionChoices(courseIds: string[]): Promise<Map<strin
     .from("course_resource")
     .select("course_id, resource_id, selected_sections, known_sections")
     .in("course_id", courseIds);
-  if (error) return out;
+  if (error) throw error;
   for (const r of data ?? []) {
     if (r.selected_sections) {
       out.set(`${r.course_id}|${r.resource_id}`, {
@@ -236,10 +251,12 @@ export async function getCourseResourcesFull(
   options: { raw?: boolean } = {},
 ): Promise<Tables<"resource">[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("course_resource")
-    .select("role, resource:resource_id(*)")
-    .eq("course_id", courseId);
+  const { data } = orThrow(
+    await supabase
+      .from("course_resource")
+      .select("role, resource:resource_id(*)")
+      .eq("course_id", courseId),
+  );
 
   const ordered = (
     (data ?? []) as unknown as { role: string; resource: Tables<"resource"> | null }[]
@@ -260,11 +277,13 @@ export async function getCourseResourcesFull(
 /** Ressources distinctes d'un module, dans l'ordre des séances (même avertissement). */
 export async function getModuleResourcesFull(moduleId: string): Promise<Tables<"resource">[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("course")
-    .select("position, course_resource(role, resource:resource_id(*))")
-    .eq("module_id", moduleId)
-    .order("position");
+  const { data } = orThrow(
+    await supabase
+      .from("course")
+      .select("position, course_resource(role, resource:resource_id(*))")
+      .eq("module_id", moduleId)
+      .order("position"),
+  );
 
   const seen = new Map<string, Tables<"resource">>();
   for (const c of (data ?? []) as unknown as {
@@ -284,11 +303,13 @@ export type ModuleExpectation = Tables<"module_expectation">;
 /** Attendus de l'école pour le module (US-53) : objectifs, puis unités, dans l'ordre saisi. */
 export async function getModuleExpectations(moduleId: string): Promise<ModuleExpectation[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("module_expectation")
-    .select("*")
-    .eq("module_id", moduleId)
-    .order("position");
+  const { data } = orThrow(
+    await supabase
+      .from("module_expectation")
+      .select("*")
+      .eq("module_id", moduleId)
+      .order("position"),
+  );
   return data ?? [];
 }
 
@@ -303,12 +324,14 @@ export interface ImportSource {
 /** Modules (actifs et archivés) dont on peut reprendre des séances, sauf le module courant (US-58). */
 export async function listImportSources(excludeId: string): Promise<ImportSource[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("module")
-    .select("id, name, year, archived_at, course(count)")
-    .neq("id", excludeId)
-    .order("year", { ascending: false })
-    .order("name");
+  const { data } = orThrow(
+    await supabase
+      .from("module")
+      .select("id, name, year, archived_at, course(count)")
+      .neq("id", excludeId)
+      .order("year", { ascending: false })
+      .order("name"),
+  );
   return (
     (data ?? []) as unknown as {
       id: string;
@@ -331,14 +354,16 @@ export async function listImportSources(excludeId: string): Promise<ImportSource
 /** Séances d'un module avec les liens vers leurs ressources, dans l'ordre (US-58). */
 export async function getImportableCourses(moduleId: string): Promise<ImportableCourse[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("course")
-    .select(
-      "id, title, type, position, learning_objectives, animation_notes, assessment_notes, material, course_resource(resource_id, role)",
-    )
-    .eq("module_id", moduleId)
-    .order("position")
-    .order("created_at");
+  const { data } = orThrow(
+    await supabase
+      .from("course")
+      .select(
+        "id, title, type, position, learning_objectives, animation_notes, assessment_notes, material, course_resource(resource_id, role)",
+      )
+      .eq("module_id", moduleId)
+      .order("position")
+      .order("created_at"),
+  );
   return (
     (data ?? []) as unknown as (Omit<ImportableCourse, "resourceLinks"> & {
       course_resource: ImportableCourse["resourceLinks"];

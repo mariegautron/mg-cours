@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { hashToken, isWellFormedToken } from "@/lib/quiz/token";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -21,11 +22,13 @@ export async function liveQuizForStudent(
   studentId: string,
 ): Promise<LiveQuiz | null> {
   const admin = createAdminClient();
-  const { data: quizzes } = await admin
-    .from("quiz")
-    .select("title, closes_at, assessment!inner(id, module_id, makeup_of_id)")
-    .eq("assessment.module_id", moduleId)
-    .eq("status", "published");
+  const { data: quizzes } = orThrow(
+    await admin
+      .from("quiz")
+      .select("title, closes_at, assessment!inner(id, module_id, makeup_of_id)")
+      .eq("assessment.module_id", moduleId)
+      .eq("status", "published"),
+  );
   type A = { id: string; makeup_of_id: string | null };
   const candidates = (quizzes ?? [])
     .filter((q) => !q.closes_at || new Date(q.closes_at).getTime() > Date.now())
@@ -99,15 +102,17 @@ export async function quizSubmittedAtForToken(token: string): Promise<string | n
     .is("revoked_at", null)
     .maybeSingle();
   if (!link) return null;
-  const { data } = await admin
-    .from("quiz_attempt")
-    .select("submitted_at, quiz!inner(status, assessment!inner(module_id))")
-    .eq("student_id", link.student_id)
-    .eq("status", "submitted")
-    .is("revoked_at", null)
-    .eq("quiz.status", "published")
-    .eq("quiz.assessment.module_id", link.module_id)
-    .order("submitted_at", { ascending: false })
-    .limit(1);
+  const { data } = orThrow(
+    await admin
+      .from("quiz_attempt")
+      .select("submitted_at, quiz!inner(status, assessment!inner(module_id))")
+      .eq("student_id", link.student_id)
+      .eq("status", "submitted")
+      .is("revoked_at", null)
+      .eq("quiz.status", "published")
+      .eq("quiz.assessment.module_id", link.module_id)
+      .order("submitted_at", { ascending: false })
+      .limit(1),
+  );
   return data?.[0]?.submitted_at ?? null;
 }

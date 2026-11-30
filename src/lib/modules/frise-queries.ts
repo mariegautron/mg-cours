@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { buildFrise, type Frise } from "@/lib/modules/frise";
 import { DEFAULT_ESPACE_OPTIONS, isStale, type EspaceOptions } from "@/lib/modules/espace";
 import { parseEspace } from "@/lib/modules/espace";
@@ -27,15 +28,13 @@ export async function loadFrise(moduleId: string): Promise<Frise | null> {
   if (!mod) return null;
   // Slides par séance : colonne additive, lue à part pour que la frise survive sans la migration.
   const slides = new Map<string, string | null>();
-  try {
-    const { data, error } = await supabase
-      .from("course")
-      .select("id, slides_url")
-      .eq("module_id", moduleId);
-    if (!error) for (const c of data ?? []) slides.set(c.id, c.slides_url);
-  } catch {
-    /* colonne absente : pas de slides */
-  }
+  const { data, error } = await supabase
+    .from("course")
+    .select("id, slides_url")
+    .eq("module_id", moduleId);
+  if (error) throw error;
+  for (const c of data) slides.set(c.id, c.slides_url);
+
   return buildFrise({
     moduleName: mod.name,
     totalHours: mod.total_hours ?? null,
@@ -59,45 +58,37 @@ export interface ShareLinkInfo {
 
 /** `true` si le lien de la classe est actif (espace publié, non révoqué). */
 export async function isModuleShared(moduleId: string): Promise<boolean> {
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase
-      .from("module_share_link")
-      .select("module_id")
-      .eq("module_id", moduleId)
-      .is("revoked_at", null)
-      .maybeSingle();
-    return !!data;
-  } catch {
-    return false;
-  }
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("module_share_link")
+    .select("module_id")
+    .eq("module_id", moduleId)
+    .is("revoked_at", null)
+    .maybeSingle();
+  return !!data;
 }
 
 export async function getShareLinkInfo(moduleId: string): Promise<ShareLinkInfo> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("module_share_link")
-      .select("published_at, view_count, payload")
-      .eq("module_id", moduleId)
-      .is("revoked_at", null)
-      .maybeSingle();
-    if (error) return { available: false, active: null };
-    return {
-      available: true,
-      active: data
-        ? {
-            publishedAt: data.published_at,
-            viewCount: data.view_count,
-            options: optionsOf(data.payload) ?? DEFAULT_ESPACE_OPTIONS,
-            quizUrl: parseEspace(data.payload)?.quiz?.url ?? null,
-            stale: isStale(data.published_at, await latestChange(moduleId)),
-          }
-        : null,
-    };
-  } catch {
-    return { available: false, active: null };
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("module_share_link")
+    .select("published_at, view_count, payload")
+    .eq("module_id", moduleId)
+    .is("revoked_at", null)
+    .maybeSingle();
+  if (error) throw error;
+  return {
+    available: true,
+    active: data
+      ? {
+          publishedAt: data.published_at,
+          viewCount: data.view_count,
+          options: optionsOf(data.payload) ?? DEFAULT_ESPACE_OPTIONS,
+          quizUrl: parseEspace(data.payload)?.quiz?.url ?? null,
+          stale: isStale(data.published_at, await latestChange(moduleId)),
+        }
+      : null,
+  };
 }
 
 export interface StudentLinkRow {
@@ -117,66 +108,31 @@ export async function getStudentLinkInfo(
   moduleId: string,
   students: { id: string; first_name: string; last_name: string }[],
 ): Promise<{ available: boolean; students: number; active: number; rows: StudentLinkRow[] }> {
-  const empty = (available: boolean) => ({
-    available,
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("module_student_link")
+    .select("student_id, sent_at, send_error, first_viewed_at, view_count")
+    .eq("module_id", moduleId)
+    .is("revoked_at", null);
+  if (error) throw error;
+  const byStudent = new Map((data ?? []).map((l) => [l.student_id, l]));
+  return {
+    available: true,
     students: students.length,
-    active: 0,
-    rows: students.map((s) => ({
-      studentId: s.id,
-      name: `${s.first_name} ${s.last_name}`,
-      hasLink: false,
-      sentAt: null,
-      sendError: null,
-      firstViewedAt: null,
-      viewCount: 0,
-    })),
-  });
-  try {
-    const supabase = await createClient();
-    const base = supabase
-      .from("module_student_link")
-      .select("student_id, sent_at, send_error, first_viewed_at, view_count")
-      .eq("module_id", moduleId)
-      .is("revoked_at", null);
-    const first = await base;
-    let data = first.data;
-    if (first.error) {
-      // Colonnes d'envoi pas encore migrées : on lit sans elles.
-      const fallback = await supabase
-        .from("module_student_link")
-        .select("student_id")
-        .eq("module_id", moduleId)
-        .is("revoked_at", null);
-      if (fallback.error) return empty(false);
-      data = (fallback.data ?? []).map((l) => ({
-        ...l,
-        sent_at: null,
-        send_error: null,
-        first_viewed_at: null,
-        view_count: 0,
-      }));
-    }
-    const byStudent = new Map((data ?? []).map((l) => [l.student_id, l]));
-    return {
-      available: true,
-      students: students.length,
-      active: byStudent.size,
-      rows: students.map((s) => {
-        const link = byStudent.get(s.id);
-        return {
-          studentId: s.id,
-          name: `${s.first_name} ${s.last_name}`,
-          hasLink: !!link,
-          sentAt: link?.sent_at ?? null,
-          sendError: link?.send_error ?? null,
-          firstViewedAt: link?.first_viewed_at ?? null,
-          viewCount: link?.view_count ?? 0,
-        };
-      }),
-    };
-  } catch {
-    return empty(false);
-  }
+    active: byStudent.size,
+    rows: students.map((s) => {
+      const link = byStudent.get(s.id);
+      return {
+        studentId: s.id,
+        name: `${s.first_name} ${s.last_name}`,
+        hasLink: !!link,
+        sentAt: link?.sent_at ?? null,
+        sendError: link?.send_error ?? null,
+        firstViewedAt: link?.first_viewed_at ?? null,
+        viewCount: link?.view_count ?? 0,
+      };
+    }),
+  };
 }
 
 export interface StudentSpaceModule {
@@ -206,15 +162,13 @@ export async function getStudentSpaces(
 
 /** Étudiant·es du module qui ont un espace personnel actif (lien non révoqué). */
 export async function activeSpaceStudentIds(moduleId: string): Promise<Set<string>> {
-  try {
-    const supabase = await createClient();
-    const { data } = await supabase
+  const supabase = await createClient();
+  const { data } = orThrow(
+    await supabase
       .from("module_student_link")
       .select("student_id")
       .eq("module_id", moduleId)
-      .is("revoked_at", null);
-    return new Set((data ?? []).map((l) => l.student_id));
-  } catch {
-    return new Set();
-  }
+      .is("revoked_at", null),
+  );
+  return new Set((data ?? []).map((l) => l.student_id));
 }

@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { listQuestions } from "@/lib/questions/queries";
 import type { QuestionType } from "@/lib/questions/types";
 import { leftStudentIds } from "@/lib/students/enrollment";
@@ -36,17 +37,15 @@ export async function getQuizByAssessment(assessmentId: string): Promise<QuizWit
 
 /** Réserve de questions d'un QCM (US-157) ; table absente ou réserve vide → `null` (toute la banque). */
 export async function getQuizPool(quizId: string): Promise<Set<string> | null> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("quiz_pool")
-      .select("question_id")
-      .eq("quiz_id", quizId);
-    if (error || !data || data.length === 0) return null;
-    return new Set(data.map((r) => r.question_id));
-  } catch {
-    return null;
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("quiz_pool")
+    .select("question_id")
+    .eq("quiz_id", quizId);
+  // Une erreur ne doit jamais passer pour « toute la banque ».
+  if (error) throw error;
+  if (data.length === 0) return null;
+  return new Set(data.map((r) => r.question_id));
 }
 
 /** Banque active, dans la forme attendue par le tirage ; limitée à la réserve du QCM s'il en a une. */
@@ -98,12 +97,14 @@ export interface AttemptSummary {
 /** Tentatives d'un QCM, sans le tirage ni les réponses (allégé pour la liste de suivi). */
 export async function listAttempts(quizId: string): Promise<AttemptSummary[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("quiz_attempt")
-    .select(
-      "id, student_id, status, revoked_at, sent_at, used_at, started_at, deadline_at, submitted_at, submitted_late, late_answers, time_multiplier, question_count, reused_count, total_points, auto_score, score, review_complete, student:student_id(first_name, last_name, email)",
-    )
-    .eq("quiz_id", quizId);
+  const { data } = orThrow(
+    await supabase
+      .from("quiz_attempt")
+      .select(
+        "id, student_id, status, revoked_at, sent_at, used_at, started_at, deadline_at, submitted_at, submitted_late, late_answers, time_multiplier, question_count, reused_count, total_points, auto_score, score, review_complete, student:student_id(first_name, last_name, email)",
+      )
+      .eq("quiz_id", quizId),
+  );
   return (data ?? [])
     .map((a) => {
       const s = a.student as unknown as {

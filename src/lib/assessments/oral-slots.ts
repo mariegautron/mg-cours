@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -13,10 +14,9 @@ export async function oralCoversAllGroups(
 ): Promise<boolean> {
   if (groupIds.length === 0) return false;
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("oral_slot")
-    .select("student_group_id")
-    .eq("assessment_id", assessmentId);
+  const { data } = orThrow(
+    await supabase.from("oral_slot").select("student_group_id").eq("assessment_id", assessmentId),
+  );
   const slotted = new Set((data ?? []).map((r) => r.student_group_id));
   return groupIds.every((g) => slotted.has(g));
 }

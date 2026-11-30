@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import type { SubjectDeckInput } from "@/components/present/deck";
 import { firstLine } from "@/lib/modules/frise";
 import { getAssessment, listModuleAssessments } from "@/lib/assessments/queries";
@@ -17,12 +18,14 @@ export async function loadSubjectDeck(assessmentId: string): Promise<SubjectDeck
   let sessionNumber: number | null = null;
   if (assessment.course_id) {
     const supabase = await createClient();
-    const { data: courses } = await supabase
-      .from("course")
-      .select("id, session_date")
-      .eq("module_id", assessment.module_id)
-      .order("position")
-      .order("created_at");
+    const { data: courses } = orThrow(
+      await supabase
+        .from("course")
+        .select("id, session_date")
+        .eq("module_id", assessment.module_id)
+        .order("position")
+        .order("created_at"),
+    );
     const index = (courses ?? []).findIndex((c) => c.id === assessment.course_id);
     if (index >= 0) {
       sessionNumber = index + 1;

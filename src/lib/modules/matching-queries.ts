@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/db";
 
@@ -64,10 +65,12 @@ export async function listCandidateResources(): Promise<CandidateResource[]> {
 /** Séances du module couvrant chaque attendu : expectation_id → course_id[]. */
 export async function getExpectationCourses(moduleId: string): Promise<Map<string, string[]>> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("course_expectation")
-    .select("expectation_id, course_id, course:course_id!inner(module_id)")
-    .eq("course.module_id", moduleId);
+  const { data } = orThrow(
+    await supabase
+      .from("course_expectation")
+      .select("expectation_id, course_id, course:course_id!inner(module_id)")
+      .eq("course.module_id", moduleId),
+  );
 
   const map = new Map<string, string[]>();
   for (const row of data ?? []) {

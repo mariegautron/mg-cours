@@ -1,6 +1,6 @@
 "use server";
 
-import { logFailure } from "@/lib/supabase/result";
+import { logFailure, orThrow } from "@/lib/supabase/result";
 import { duplicateModuleContent } from "@/lib/modules/duplicate-server";
 import { nextPosition } from "@/lib/modules/reorder";
 import { revalidatePath } from "next/cache";
@@ -303,8 +303,6 @@ export interface FinishModuleResult {
   error?: string;
   /** Horodatage de « Terminer » : jeton à renvoyer pour « Annuler ». */
   finishedAt?: string;
-  /** `true` si la base n'a pas encore la colonne « terminé » : le module a été rangé à la place. */
-  archivedInstead?: boolean;
 }
 
 function refreshModule(id: string) {
@@ -317,8 +315,7 @@ function refreshModule(id: string) {
 /**
  * Termine un module (maquette « Modules ») : il sort de « En cours », il est archivé et passe dans
  * « Terminés » (un seul geste, doublon D16) ; la facture reste à faire. Le mot « Ce que je retiens »
- * est gardé au mieux. Sans la colonne `finished_at` (migration pas appliquée), le module est
- * seulement archivé (US-160).
+ * est gardé avec (US-160).
  */
 export async function finishModule(id: string, note: string | null): Promise<FinishModuleResult> {
   const cleaned = cleanRetrospective(note);
@@ -326,38 +323,28 @@ export async function finishModule(id: string, note: string | null): Promise<Fin
 
   const supabase = await createClient();
   const now = new Date().toISOString();
-  let archivedInstead = false;
-  const first = await supabase
+  const { data, error } = await supabase
     .from("module")
     .update({ finished_at: now, archived_at: now })
     .eq("id", id)
     .select("id")
     .maybeSingle();
-  let data = first.data;
-  if (first.error) {
-    const fallback = await supabase
-      .from("module")
-      .update({ archived_at: now })
-      .eq("id", id)
-      .select("id")
-      .maybeSingle();
-    if (fallback.error) return { error: failure("terminer le module") };
-    data = fallback.data;
-    archivedInstead = true;
-  }
+  if (error) return { error: failure("terminer le module", { cause: error }) };
   if (!data) return { error: NOT_FOUND.module };
 
   if (cleaned.note) {
-    try {
-      await supabase
-        .from("module_retrospective")
-        .upsert({ module_id: id, note: cleaned.note }, { onConflict: "module_id" });
-    } catch {
-      // Table pas encore créée : le module est terminé, sans le mot.
+    const { error: noteError } = await supabase
+      .from("module_retrospective")
+      .upsert({ module_id: id, note: cleaned.note }, { onConflict: "module_id" });
+    if (noteError) {
+      refreshModule(id);
+      return {
+        error: `Le module est terminé, mais ton retour n’est pas enregistré. ${failure("l’enregistrer", { cause: noteError })}`,
+      };
     }
   }
   refreshModule(id);
-  return { ok: true, finishedAt: now, archivedInstead };
+  return { ok: true, finishedAt: now };
 }
 
 /**
@@ -383,13 +370,13 @@ export async function saveRetrospective(id: string, note: string): Promise<Finis
 export async function undoFinishModule(
   id: string,
   finishedAt: string,
-  archivedInstead = false,
 ): Promise<FinishModuleResult> {
   const supabase = await createClient();
-  const column = archivedInstead ? "archived_at" : "finished_at";
-  const { data } = await supabase.from("module").select(column).eq("id", id).maybeSingle();
+  const { data } = orThrow(
+    await supabase.from("module").select("finished_at").eq("id", id).maybeSingle(),
+  );
   if (!data) return { error: NOT_FOUND.module };
-  const current = (data as unknown as Record<string, string | null>)[column] ?? null;
+  const current = data.finished_at;
   if (!canUndoArchive(current, finishedAt, Date.now())) {
     return {
       error: "Le délai pour annuler est passé : tu peux rouvrir le module depuis « Terminés ».",
@@ -397,11 +384,7 @@ export async function undoFinishModule(
   }
   const { error } = await supabase
     .from("module")
-    .update(
-      archivedInstead
-        ? { archived_at: RESTORED_ARCHIVED_AT }
-        : { finished_at: RESTORED_ARCHIVED_AT, archived_at: RESTORED_ARCHIVED_AT },
-    )
+    .update({ finished_at: RESTORED_ARCHIVED_AT, archived_at: RESTORED_ARCHIVED_AT })
     .eq("id", id);
   if (error) return { error: failure("annuler", { cause: error }) };
   refreshModule(id);

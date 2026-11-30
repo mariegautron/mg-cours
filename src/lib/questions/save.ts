@@ -1,4 +1,4 @@
-import { logFailure } from "@/lib/supabase/result";
+import { logFailure, orThrow } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 import type { QuestionInput } from "@/lib/questions/types";
 import { normalizeChoices } from "@/lib/questions/validate";
@@ -60,7 +60,9 @@ export async function updateQuestion(
 ): Promise<{ error?: string }> {
   const { error } = await supabase.from("question").update(questionColumns(input)).eq("id", id);
   if (error) return { error: `la question n’a pas pu être enregistrée (${error.message})` };
-  const { data: old } = await supabase.from("question_choice").select("*").eq("question_id", id);
+  const { data: old } = orThrow(
+    await supabase.from("question_choice").select("*").eq("question_id", id),
+  );
   {
     const { error: writeError } = await supabase
       .from("question_choice")

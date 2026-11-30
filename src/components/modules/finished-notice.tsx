@@ -7,17 +7,7 @@ import { undoFinishModule } from "@/app/(app)/modules/actions";
 import { Button } from "@/components/ui/button";
 
 /** Après « Terminer le module » : « {module} est terminé · il est dans Terminés · Annuler », 8 s. */
-export function FinishedNotice({
-  id,
-  name,
-  token,
-  archivedInstead,
-}: {
-  id: string;
-  name: string;
-  token: string;
-  archivedInstead: boolean;
-}) {
+export function FinishedNotice({ id, name, token }: { id: string; name: string; token: string }) {
   const router = useRouter();
   const [visible, setVisible] = useState(true);
   const [message, setMessage] = useState("");
@@ -47,7 +37,7 @@ export function FinishedNotice({
           disabled={pending}
           onClick={() =>
             start(async () => {
-              const r = await undoFinishModule(id, token, archivedInstead);
+              const r = await undoFinishModule(id, token);
               setMessage(
                 r.ok
                   ? `« ${name} » est de retour dans les modules en cours.`

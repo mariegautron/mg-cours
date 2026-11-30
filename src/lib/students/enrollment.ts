@@ -9,10 +9,7 @@ export interface Enrollment {
   leftAt: string | null;
 }
 
-/**
- * Inscrit·es d'un module. Sans la table `module_student` (migration pas encore appliquée) : les
- * membres de ses groupes, comme avant.
- */
+/** Inscrit·es d'un module. */
 export async function listEnrollments(
   moduleId: string,
 ): Promise<{ available: boolean; rows: Enrollment[] }> {
@@ -21,22 +18,11 @@ export async function listEnrollments(
     .from("module_student")
     .select("student_id, left_at")
     .eq("module_id", moduleId);
-  if (!error) {
-    return {
-      available: true,
-      rows: (data ?? []).map((r) => ({ studentId: r.student_id, leftAt: r.left_at })),
-    };
-  }
-  const { data: groups } = await supabase
-    .from("student_group")
-    .select("group_member(student_id)")
-    .eq("module_id", moduleId);
-  const ids = new Set(
-    ((groups ?? []) as unknown as { group_member: { student_id: string }[] }[]).flatMap((g) =>
-      g.group_member.map((m) => m.student_id),
-    ),
-  );
-  return { available: false, rows: [...ids].map((studentId) => ({ studentId, leftAt: null })) };
+  if (error) throw error;
+  return {
+    available: true,
+    rows: data.map((r) => ({ studentId: r.student_id, leftAt: r.left_at })),
+  };
 }
 
 /** Personnes parties du module : elles sortent des comptes (appréciations, copies, liens…). */

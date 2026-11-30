@@ -51,11 +51,13 @@ export async function loadMakeupGroups(moduleId: string): Promise<MakeupGroup[]>
       if (it.student_id) taken.add(`${it.assessment_id}:${it.student_id}`);
     const quizOf = new Map((quizzes ?? []).map((q) => [q.id, q.assessment_id] as const));
     if (quizOf.size) {
-      const { data: attempts } = await supabase
-        .from("quiz_attempt")
-        .select("quiz_id, student_id, submitted_at")
-        .in("quiz_id", [...quizOf.keys()])
-        .not("submitted_at", "is", null);
+      const { data: attempts } = orThrow(
+        await supabase
+          .from("quiz_attempt")
+          .select("quiz_id, student_id, submitted_at")
+          .in("quiz_id", [...quizOf.keys()])
+          .not("submitted_at", "is", null),
+      );
       for (const a of attempts ?? []) taken.add(`${quizOf.get(a.quiz_id)}:${a.student_id}`);
     }
     for (const g of groups)
@@ -93,10 +95,9 @@ export async function unenrollFromMakeups(
   assessmentId: string,
   studentId: string,
 ) {
-  const { data: makeups } = await supabase
-    .from("assessment")
-    .select("id")
-    .eq("makeup_of_id", assessmentId);
+  const { data: makeups } = orThrow(
+    await supabase.from("assessment").select("id").eq("makeup_of_id", assessmentId),
+  );
   for (const m of makeups ?? []) {
     const { data: g } = await supabase
       .from("grade")

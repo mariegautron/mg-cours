@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import {
   getAssessment,
   getGradesByAssessment,
@@ -76,17 +77,18 @@ async function attachOpenQuestions(assessmentId: string, sheets: ResultSheet[]) 
     .eq("assessment_id", assessmentId)
     .maybeSingle();
   if (!quiz || quiz.correction_mode !== "open_questions") return;
-  const { data: attempts } = await supabase
-    .from("quiz_attempt")
-    .select("id, student_id")
-    .eq("quiz_id", quiz.id);
+  const { data: attempts } = orThrow(
+    await supabase.from("quiz_attempt").select("id, student_id").eq("quiz_id", quiz.id),
+  );
   const ids = (attempts ?? []).map((a) => a.id);
   if (ids.length === 0) return;
-  const { data: reviews } = await supabase
-    .from("open_review")
-    .select("attempt_id, written, locked")
-    .in("attempt_id", ids)
-    .eq("locked", true);
+  const { data: reviews } = orThrow(
+    await supabase
+      .from("open_review")
+      .select("attempt_id, written, locked")
+      .in("attempt_id", ids)
+      .eq("locked", true),
+  );
   const studentOf = new Map((attempts ?? []).map((a) => [a.id, a.student_id]));
   const writtenOf = new Map<string, NonNullable<ReturnType<typeof parseWrittenReview>>>();
   for (const r of reviews ?? []) {

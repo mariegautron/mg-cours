@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { gradeCompletion, isGradeCounted } from "@/lib/assessments/completeness";
 import { loadRewriteKeys } from "@/lib/assessments/oral-space-server";
 import { createClient } from "@/lib/supabase/server";
@@ -8,7 +9,7 @@ import { isUngradedReview } from "@/lib/assessments/progress-review";
 /** Avancement des séances par module (faites / total), pour « Tes modules en cours ». */
 export async function listCourseProgress(): Promise<Map<string, { done: number; total: number }>> {
   const supabase = await createClient();
-  const { data } = await supabase.from("course").select("module_id, completion");
+  const { data } = orThrow(await supabase.from("course").select("module_id, completion"));
   const map = new Map<string, { done: number; total: number }>();
   for (const c of data ?? []) {
     const cur = map.get(c.module_id) ?? { done: 0, total: 0 };
@@ -39,12 +40,14 @@ export interface ToCorrect {
  */
 export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("assessment")
-    .select(
-      "id, title, type, review_graded, module_id, date, is_group_grade, makeup_of_id, is_bonus, auto_validated_criterion_ids, grading_grid:grading_grid_id(grid_criterion(id, is_bonus)), module:module_id(name, archived_at, finished_at), assessment_group(student_group:student_group_id(id, name, group_member(student:student_id(id, first_name, last_name))))",
-    )
-    .is("makeup_of_id", null);
+  const { data } = orThrow(
+    await supabase
+      .from("assessment")
+      .select(
+        "id, title, type, review_graded, module_id, date, is_group_grade, makeup_of_id, is_bonus, auto_validated_criterion_ids, grading_grid:grading_grid_id(grid_criterion(id, is_bonus)), module:module_id(name, archived_at, finished_at), assessment_group(student_group:student_group_id(id, name, group_member(student:student_id(id, first_name, last_name))))",
+      )
+      .is("makeup_of_id", null),
+  );
   // Pas de correction proposée avant l'épreuve (retest du 13 nov.) : seulement les évaluations
   // passées, ou sans date.
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -53,13 +56,15 @@ export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
     return m && !m.archived_at && !m.finished_at && (!a.date || a.date.slice(0, 10) <= todayIso);
   });
   if (rows.length === 0) return [];
-  const { data: grades } = await supabase
-    .from("grade")
-    .select("assessment_id, student_id, student_group_id, value, scores, attendance")
-    .in(
-      "assessment_id",
-      rows.map((a) => a.id),
-    );
+  const { data: grades } = orThrow(
+    await supabase
+      .from("grade")
+      .select("assessment_id, student_id, student_group_id, value, scores, attendance")
+      .in(
+        "assessment_id",
+        rows.map((a) => a.id),
+      ),
+  );
   const rewrite = await loadRewriteKeys(
     supabase,
     rows.map((a) => a.id),
@@ -85,10 +90,12 @@ export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
   // Point d'étape (sans note) : traité = retour terminé ; en cours = retour commencé.
   const reviewIds = rows.filter((a) => isUngradedReview(a)).map((a) => a.id);
   if (reviewIds.length) {
-    const { data: reviews } = await supabase
-      .from("progress_review")
-      .select("assessment_id, subject_id, state")
-      .in("assessment_id", reviewIds);
+    const { data: reviews } = orThrow(
+      await supabase
+        .from("progress_review")
+        .select("assessment_id, subject_id, state")
+        .in("assessment_id", reviewIds),
+    );
     for (const r of reviews ?? []) {
       if (r.state === "done") handled.add(`${r.assessment_id}:${r.subject_id}`);
       else startedCopies.set(r.assessment_id, (startedCopies.get(r.assessment_id) ?? 0) + 1);
@@ -161,7 +168,7 @@ export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
   }
   const today = new Date().toISOString().slice(0, 10);
   // QCM avec des copies rendues à relire : « À corriger » même si l'épreuve est datée du futur.
-  const { data: quizzes } = await supabase.from("quiz").select("id, assessment_id");
+  const { data: quizzes } = orThrow(await supabase.from("quiz").select("id, assessment_id"));
   const { data: submittedAttempts } = quizzes?.length
     ? await supabase
         .from("quiz_attempt")

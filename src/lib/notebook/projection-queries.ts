@@ -9,21 +9,17 @@ import type { ProjectionEventInput } from "./projection";
  * lecture échoue, on renvoie un journal vide et la clôture reste utilisable.
  */
 export async function listProjectionEvents(courseId: string): Promise<ProjectionEventInput[]> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("projection_event")
-      .select("section_key, resource_id, kind, projected_at")
-      .eq("course_id", courseId)
-      .order("projected_at");
-    if (error || !data) return [];
-    return data.map((e) => ({
-      sectionKey: e.section_key,
-      resourceId: e.resource_id,
-      kind: e.kind === "private" ? "private" : "projected",
-      projectedAt: e.projected_at,
-    }));
-  } catch {
-    return [];
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("projection_event")
+    .select("section_key, resource_id, kind, projected_at")
+    .eq("course_id", courseId)
+    .order("projected_at");
+  if (error) throw error;
+  return data.map((e) => ({
+    sectionKey: e.section_key,
+    resourceId: e.resource_id,
+    kind: e.kind === "private" ? "private" : "projected",
+    projectedAt: e.projected_at,
+  }));
 }

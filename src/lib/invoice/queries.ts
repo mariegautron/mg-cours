@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { moduleNoteProgress } from "@/lib/assessments/queries";
 import { isOutlineSent } from "@/lib/modules/outline-sent";
 import { getModule, listModules, type ModuleWithSchool } from "@/lib/modules/queries";
@@ -91,7 +92,7 @@ export async function getInvoice(id: string): Promise<Tables<"invoice"> | null> 
 
 export async function listInvoiceNumbers(): Promise<string[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("invoice").select("number");
+  const { data } = orThrow(await supabase.from("invoice").select("number"));
   return (data ?? []).map((r) => r.number);
 }
 

@@ -18,16 +18,14 @@ export async function attachGroupsToUngroupedAssessments(
   groupIds: string[],
 ): Promise<void> {
   if (groupIds.length === 0) return;
-  const { data: assessments } = await supabase
-    .from("assessment")
-    .select("id")
-    .eq("module_id", moduleId);
+  const { data: assessments } = orThrow(
+    await supabase.from("assessment").select("id").eq("module_id", moduleId),
+  );
   const ids = (assessments ?? []).map((a) => a.id);
   if (ids.length === 0) return;
-  const { data: linked } = await supabase
-    .from("assessment_group")
-    .select("assessment_id")
-    .in("assessment_id", ids);
+  const { data: linked } = orThrow(
+    await supabase.from("assessment_group").select("assessment_id").in("assessment_id", ids),
+  );
   const waiting = ungroupedAssessmentIds(
     ids,
     (linked ?? []).map((l) => l.assessment_id),

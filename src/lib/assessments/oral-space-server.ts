@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { isAttendance, type Attendance, type MemberOverride } from "@/lib/assessments/attendance";
 import { parseCriterionComments } from "@/lib/assessments/feedback";
 import {
@@ -71,10 +72,12 @@ export async function loadOralContext(
 
   let members: { id: string; name: string }[];
   if (a.is_group_grade) {
-    const { data: rows } = await supabase
-      .from("group_member")
-      .select("student:student_id(id, first_name, last_name)")
-      .eq("student_group_id", subjectId);
+    const { data: rows } = orThrow(
+      await supabase
+        .from("group_member")
+        .select("student:student_id(id, first_name, last_name)")
+        .eq("student_group_id", subjectId),
+    );
     members = (rows ?? [])
       .map((r) => r.student as { id: string; first_name: string; last_name: string } | null)
       .filter((s): s is NonNullable<typeof s> => s !== null)

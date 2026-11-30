@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { listModuleAssessments, type AssessmentWithMeta } from "@/lib/assessments/queries";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/db";
@@ -55,10 +56,12 @@ export async function themeTitleByGroup(
 ): Promise<Record<string, string>> {
   if (!projectId) return {};
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("project_theme_assignment")
-    .select("student_group_id, theme:theme_id(title)")
-    .eq("project_id", projectId);
+  const { data } = orThrow(
+    await supabase
+      .from("project_theme_assignment")
+      .select("student_group_id, theme:theme_id(title)")
+      .eq("project_id", projectId),
+  );
   const out: Record<string, string> = {};
   for (const row of (data ?? []) as unknown as {
     student_group_id: string;
@@ -80,10 +83,12 @@ export interface ReusableProject {
 /** Projets des autres modules (récents d'abord), pour « Partir d'un projet existant ». */
 export async function listReusableProjects(excludeModuleId: string): Promise<ReusableProject[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("module_project")
-    .select("id, title, module:module_id(id, name, year)")
-    .neq("module_id", excludeModuleId);
+  const { data } = orThrow(
+    await supabase
+      .from("module_project")
+      .select("id, title, module:module_id(id, name, year)")
+      .neq("module_id", excludeModuleId),
+  );
   return (
     (data ?? []) as unknown as {
       id: string;

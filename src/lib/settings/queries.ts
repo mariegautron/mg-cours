@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/db";
 
@@ -9,7 +10,7 @@ export async function getProfile(): Promise<Tables<"teacher_profile"> | null> {
 
 export async function listAllSchools(): Promise<Tables<"school">[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("school").select("*").order("name");
+  const { data } = orThrow(await supabase.from("school").select("*").order("name"));
   return data ?? [];
 }
 
@@ -37,15 +38,11 @@ export async function listSchoolRules(): Promise<{
   available: boolean;
   bySchool: Map<string, SchoolRulesRow>;
 }> {
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("school_setting")
-      // « * » : les colonnes de notation sont lues si la base est à jour, ignorées sinon.
-      .select("*");
-    if (error || !data) return { available: false, bySchool: new Map() };
-    return { available: true, bySchool: new Map(data.map((r) => [r.school_id, r])) };
-  } catch {
-    return { available: false, bySchool: new Map() };
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("school_setting")
+    // « * » : les colonnes de notation sont lues si la base est à jour, ignorées sinon.
+    .select("*");
+  if (error) throw error;
+  return { available: true, bySchool: new Map(data.map((r) => [r.school_id, r])) };
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { loadSubjectDeck } from "@/lib/assessments/present-data";
 import type { SubjectDeckInput } from "@/components/present/deck";
 import { isUngradedReview } from "@/lib/assessments/progress-review";
@@ -178,11 +179,13 @@ export async function loadEspace(
 
   // QCM ouvert : seulement son titre et sa fermeture (jamais ses questions).
   let quiz: Espace["quiz"] = null;
-  const { data: quizzes } = await supabase
-    .from("quiz")
-    .select("title, closes_at, assessment!inner(module_id)")
-    .eq("assessment.module_id", moduleId)
-    .eq("status", "published");
+  const { data: quizzes } = orThrow(
+    await supabase
+      .from("quiz")
+      .select("title, closes_at, assessment!inner(module_id)")
+      .eq("assessment.module_id", moduleId)
+      .eq("status", "published"),
+  );
   const open = (quizzes ?? []).find(
     (q) => !q.closes_at || new Date(q.closes_at).getTime() > Date.now(),
   );

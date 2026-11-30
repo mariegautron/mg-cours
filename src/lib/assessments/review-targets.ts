@@ -17,21 +17,18 @@ export async function listReviewTargets(moduleId: string, exceptId?: string) {
     }));
 }
 
-/** Retours terminés (ou publiés) par point d'étape. Table absente : aucun. */
+/** Retours terminés (ou publiés) par point d'étape. */
 export async function countDoneReviews(assessmentIds: readonly string[]) {
   const out = new Map<string, number>();
   if (assessmentIds.length === 0) return out;
-  try {
-    const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("progress_review")
-      .select("assessment_id, state")
-      .in("assessment_id", [...assessmentIds])
-      .eq("state", "done");
-    if (error) return out;
-    for (const r of data ?? []) out.set(r.assessment_id, (out.get(r.assessment_id) ?? 0) + 1);
-  } catch {
-    // Base pas encore à jour : aucun retour.
-  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("progress_review")
+    .select("assessment_id, state")
+    .in("assessment_id", [...assessmentIds])
+    .eq("state", "done");
+  if (error) throw error;
+  for (const r of data ?? []) out.set(r.assessment_id, (out.get(r.assessment_id) ?? 0) + 1);
+
   return out;
 }

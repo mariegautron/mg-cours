@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import type { OralSpaceInit } from "@/components/assessments/oral-space";
 import type { TextMeta } from "@/components/assessments/oral-texts-panel";
 import { memberValues, parseWritten, type OralCriterion } from "@/lib/assessments/oral-space";
@@ -43,46 +44,44 @@ async function loadReviewHistory(
   groups: readonly { id: string; name: string; members: { id: string; first_name: string }[] }[],
 ): Promise<(ids: readonly string[]) => ReviewHistoryEntry[]> {
   const none = () => [];
-  try {
-    const { data: reviews, error } = await supabase
-      .from("assessment")
-      .select("id, title, date")
-      .eq("review_for_id", assessmentId);
-    if (error || !reviews?.length) return none;
-    const { data: rows } = await supabase
+  const { data: reviews, error } = await supabase
+    .from("assessment")
+    .select("id, title, date")
+    .eq("review_for_id", assessmentId);
+  if (error) throw error;
+  const { data: rows } = orThrow(
+    await supabase
       .from("progress_review")
       .select("assessment_id, subject_id, marks, global_comment, done_at, state")
       .in(
         "assessment_id",
         reviews.map((r) => r.id),
       )
-      .eq("state", "done");
-    if (!rows?.length) return none;
-    const nameOf = new Map<string, string>();
-    for (const g of groups) {
-      nameOf.set(g.id, g.name);
-      for (const m of g.members) nameOf.set(m.id, m.first_name);
-    }
-    const byId = new Map(reviews.map((r) => [r.id, r]));
-    return (ids) => {
-      const want = new Set(ids);
-      return rows
-        .filter((r) => want.has(r.subject_id))
-        .map((r) => {
-          const a = byId.get(r.assessment_id);
-          return {
-            title: a?.title ?? "Point d’étape",
-            date: a?.date ?? r.done_at,
-            who: ids[0] === r.subject_id ? null : (nameOf.get(r.subject_id) ?? null),
-            marks: strMap(r.marks),
-            globalComment: r.global_comment,
-          };
-        })
-        .sort((x, y) => (x.date ?? "").localeCompare(y.date ?? ""));
-    };
-  } catch {
-    return none;
+      .eq("state", "done"),
+  );
+  if (!rows?.length) return none;
+  const nameOf = new Map<string, string>();
+  for (const g of groups) {
+    nameOf.set(g.id, g.name);
+    for (const m of g.members) nameOf.set(m.id, m.first_name);
   }
+  const byId = new Map(reviews.map((r) => [r.id, r]));
+  return (ids) => {
+    const want = new Set(ids);
+    return rows
+      .filter((r) => want.has(r.subject_id))
+      .map((r) => {
+        const a = byId.get(r.assessment_id);
+        return {
+          title: a?.title ?? "Point d’étape",
+          date: a?.date ?? r.done_at,
+          who: ids[0] === r.subject_id ? null : (nameOf.get(r.subject_id) ?? null),
+          marks: strMap(r.marks),
+          globalComment: r.global_comment,
+        };
+      })
+      .sort((x, y) => (x.date ?? "").localeCompare(y.date ?? ""));
+  };
 }
 
 export interface SpaceSubject {
@@ -119,10 +118,12 @@ export async function buildSpaceInits({
     .eq("assessment_id", assessmentId);
   const schoolRule = await getAbsenceRuleForModule(id);
   // Prénoms du module (un texte de groupe n'en contient aucun) et supports déposés par groupe.
-  const { data: nameRows } = await supabase
-    .from("group_member")
-    .select("student:student_id(first_name), student_group:student_group_id!inner(module_id)")
-    .eq("student_group.module_id", id);
+  const { data: nameRows } = orThrow(
+    await supabase
+      .from("group_member")
+      .select("student:student_id(first_name), student_group:student_group_id!inner(module_id)")
+      .eq("student_group.module_id", id),
+  );
   const moduleNames = [
     ...new Set(
       (nameRows ?? [])

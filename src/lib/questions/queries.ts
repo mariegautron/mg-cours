@@ -1,3 +1,4 @@
+import { orThrow } from "@/lib/supabase/result";
 import { createClient } from "@/lib/supabase/server";
 import type { QuestionInput, QuestionType } from "@/lib/questions/types";
 import type { Tables } from "@/types/db";
@@ -10,11 +11,13 @@ const byPosition = (a: { position: number }, b: { position: number }) => a.posit
 /** Toute la banque (choix compris), tri par catégorie puis nom : la recherche se fait en mémoire. */
 export async function listQuestions(): Promise<QuestionWithChoices[]> {
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("question")
-    .select("*, choices:question_choice(*)")
-    .order("category")
-    .order("name");
+  const { data } = orThrow(
+    await supabase
+      .from("question")
+      .select("*, choices:question_choice(*)")
+      .order("category")
+      .order("name"),
+  );
   return ((data ?? []) as unknown as QuestionWithChoices[]).map((q) => ({
     ...q,
     choices: [...q.choices].sort(byPosition),

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import type { PlanningCategory, PlanningInput } from "@/lib/modules/planning";
 import { createClient } from "@/lib/supabase/server";
 
@@ -67,10 +68,9 @@ export async function loadPlanning(
     : [{ data: [] }, { data: [] }];
 
   // Groupes de projet : ceux rattachés à l'évaluation ; sinon la promotion répartie en groupes de 4.
-  const { data: studentGroups } = await supabase
-    .from("student_group")
-    .select("id")
-    .eq("module_id", moduleId);
+  const { data: studentGroups } = orThrow(
+    await supabase.from("student_group").select("id").eq("module_id", moduleId),
+  );
   const groupIds = (studentGroups ?? []).map((g) => g.id);
   const { data: members } = groupIds.length
     ? await supabase.from("group_member").select("student_id").in("student_group_id", groupIds)

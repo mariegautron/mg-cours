@@ -157,12 +157,7 @@ export default async function ModulesPage({ searchParams }: PageProps<"/modules"
   return (
     <div className="space-y-4">
       {finishedId && finishedToken ? (
-        <FinishedNotice
-          id={finishedId}
-          name={finishedName ?? "Le module"}
-          token={finishedToken}
-          archivedInstead={sp.a === "1"}
-        />
+        <FinishedNotice id={finishedId} name={finishedName ?? "Le module"} token={finishedToken} />
       ) : null}
       <PageHeader
         title="Tous les modules"

@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { pendingByStudent, studentIndicators, type Indicator } from "./indicators";
 
-/** Indicateurs de toutes les tuiles. Tolérant : une table absente retire simplement l'indicateur. */
+/** Indicateurs de toutes les tuiles. */
 export async function loadStudentIndicators(): Promise<Map<string, Indicator[]>> {
   const supabase = await createClient();
   const [{ data: members }, apprec, subs, grades, ggm] = await Promise.all([
@@ -15,16 +15,7 @@ export async function loadStudentIndicators(): Promise<Map<string, Indicator[]>>
     supabase.from("submission_item").select("assessment_id, student_id, group_id"),
     supabase.from("grade").select("id, assessment_id, student_id, student_group_id, value"),
     supabase.from("group_grade_member").select("student_id, grade_id"),
-  ]).catch(
-    () =>
-      [
-        { data: null },
-        { data: null, error: true },
-        { data: null, error: true },
-        { data: null, error: true },
-        { data: null, error: true },
-      ] as never,
-  );
+  ]);
 
   const rows = (members ?? []) as unknown as {
     student_id: string;

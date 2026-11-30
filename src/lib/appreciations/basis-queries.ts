@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { isOralAssessment } from "@/lib/assessments/oral";
 import { lettersFromScores } from "@/lib/assessments/oral-space";
 import { sortLevels } from "@/lib/assessments/levels";
@@ -229,11 +230,15 @@ export async function getAppreciationBasis(
   // ceux qui ont une ligne de présence particulière (group_grade_member).
   const groupIds = groups.map((g) => g.id);
   if (groupIds.length) {
-    const { data: groupGrades } = await supabase
-      .from("grade")
-      .select("strengths, progress, feedback, assessment:assessment_id!inner(id, title, module_id)")
-      .in("student_group_id", groupIds)
-      .eq("assessment.module_id", moduleId);
+    const { data: groupGrades } = orThrow(
+      await supabase
+        .from("grade")
+        .select(
+          "strengths, progress, feedback, assessment:assessment_id!inner(id, title, module_id)",
+        )
+        .in("student_group_id", groupIds)
+        .eq("assessment.module_id", moduleId),
+    );
     for (const r of (groupGrades ?? []) as unknown as {
       strengths: string | null;
       progress: string | null;

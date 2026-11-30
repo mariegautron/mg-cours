@@ -1,5 +1,6 @@
 import "server-only";
 
+import { orThrow } from "@/lib/supabase/result";
 import { getExpectationLinks } from "@/lib/modules/expectation-links";
 import {
   coverageFromLinks,
@@ -33,7 +34,9 @@ export async function getModuleCoverage(
     const status = new Map<string, "ready" | "progress">();
     if (linkedIds.length) {
       const supabase = await createClient();
-      const { data } = await supabase.from("resource").select("id, status").in("id", linkedIds);
+      const { data } = orThrow(
+        await supabase.from("resource").select("id, status").in("id", linkedIds),
+      );
       for (const r of data ?? []) status.set(r.id, r.status);
     }
     return summarizeCoverage(
