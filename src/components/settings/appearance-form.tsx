@@ -8,6 +8,8 @@ import { DENSITIES, DENSITY_LABELS, type Density } from "@/lib/settings/density"
 import { TEXT_SIZE_LABELS, TEXT_SIZES, type TextSize } from "@/lib/settings/text-size";
 import { cn } from "@/lib/utils";
 
+const NOT_SAVED = "Pas enregistré : ton réglage d’avant est remis. Réessaie.";
+
 const THEMES = [
   { value: "system", label: "Comme mon système" },
   { value: "light", label: "Clair" },
@@ -68,18 +70,30 @@ export function AppearanceForm({ textSize, density }: { textSize: TextSize; dens
   }, [dens]);
 
   function pickDensity(next: Density) {
+    const before = dens;
     setDens(next);
     startTransition(async () => {
-      await saveDensity(next);
-      setSaved(`Densité : ${DENSITY_LABELS[next].toLowerCase()}.`);
+      try {
+        await saveDensity(next);
+        setSaved(`Densité : ${DENSITY_LABELS[next].toLowerCase()}.`);
+      } catch {
+        setDens(before);
+        setSaved(NOT_SAVED);
+      }
     });
   }
 
   function pickSize(next: TextSize) {
+    const before = size;
     setSize(next);
     startTransition(async () => {
-      await saveTextSize(next);
-      setSaved(`Taille du texte : ${TEXT_SIZE_LABELS[next].toLowerCase()}.`);
+      try {
+        await saveTextSize(next);
+        setSaved(`Taille du texte : ${TEXT_SIZE_LABELS[next].toLowerCase()}.`);
+      } catch {
+        setSize(before);
+        setSaved(NOT_SAVED);
+      }
     });
   }
 

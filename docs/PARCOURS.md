@@ -177,6 +177,11 @@ appliquer avant le déploiement.
   page une fois, car une erreur jusqu'ici cachée s'y verrait maintenant.
 - **Lot 3, QCM** : si la réserve de questions ne peut pas être lue, l'appli s'arrête au lieu de
   piocher dans toute la banque.
+- **Lot 4, sauvegardes visibles** : si un choix « Pour moi » (caché à la projection) n'est pas
+  enregistré, un message le dit et l'écran revient au dernier choix enregistré, s'il y en a un. Au
+  démarrage du cours, l'appli prévient sans bloquer : la fenêtre ouverte garde tes choix. Même
+  principe pour la taille du texte, la densité, le passage d'un groupe à l'oral et le lien entre une
+  question et un critère. Pas encore essayé.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

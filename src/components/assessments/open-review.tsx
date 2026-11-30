@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useCallback, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
@@ -1044,7 +1045,17 @@ export function OpenReview({
                           ? (links[q.questionId] ?? []).filter((x) => x !== k.id)
                           : [...(links[q.questionId] ?? []), k.id];
                         setLinks((prev) => ({ ...prev, [q.questionId]: next }));
-                        void setQuestionCriteria(moduleId, assessmentId, q.questionId, next);
+                        void setQuestionCriteria(moduleId, assessmentId, q.questionId, next)
+                          .catch(() => ({ error: "Pas enregistré. Réessaie." }))
+                          .then((res) => {
+                            if (!res.error) return;
+                            // Retire ou remet seulement cette case, pas les choix faits depuis.
+                            setLinks((prev) => {
+                              const rest = (prev[q.questionId] ?? []).filter((x) => x !== k.id);
+                              return { ...prev, [q.questionId]: on ? [...rest, k.id] : rest };
+                            });
+                            toast.error(res.error);
+                          });
                       }}
                     />
                     {k.label}

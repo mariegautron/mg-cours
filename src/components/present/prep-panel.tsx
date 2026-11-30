@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
+import { toast } from "sonner";
 
 import {
   recordKeptForMe,
@@ -68,6 +69,11 @@ export function PrepPanel({
 }) {
   const router = useRouter();
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  /** Dernier choix enregistré avec la séance : on y revient si un enregistrement échoue. */
+  const savedHidden = useRef<string[] | null>(storedHidden);
+  /** Les enregistrements passent l'un après l'autre : le dernier choix gagne toujours. */
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const lastSave = useRef(0);
   const [calledDone, setCalledDone] = useState(false);
   const [ready, setReady] = useState(false);
   const [qcmLimit, setQcmLimit] = useState<number | null>(QCM_DEFAULT_LIMIT);
@@ -82,10 +88,7 @@ export function PrepPanel({
     // ouverture de la projection (carnet, adresse…) applique, même si le choix venait d'avant.
     if (storedHidden === null) {
       const known = new Set(items.map((i) => i.key));
-      void saveHiddenKeys(
-        courseId,
-        [...initial].filter((k) => known.has(k)),
-      );
+      saveHidden([...initial].filter((k) => known.has(k)));
     }
     try {
       setCalledDone(window.localStorage.getItem(`mg-appel-${courseId}`) === "1");
@@ -98,21 +101,49 @@ export function PrepPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- lu une fois par séance, après hydratation
   }, [courseId]);
 
-  function persistHidden(next: Set<string>) {
-    setHidden(next);
+  function rememberHere(keys: Iterable<string>) {
     try {
-      window.localStorage.setItem(`mg-hidden-${courseId}`, JSON.stringify([...next]));
+      window.localStorage.setItem(`mg-hidden-${courseId}`, JSON.stringify([...keys]));
     } catch {
       /* ignoré */
     }
-    void saveHiddenKeys(courseId, [...next]);
+  }
+
+  /** Enregistre avec la séance. `undo` : en cas d'échec, remet à l'écran le dernier choix enregistré. */
+  function saveHidden(keys: string[], undo = false) {
+    const id = ++lastSave.current;
+    queue.current = queue.current.then(async () => {
+      const { ok } = await saveHiddenKeys(courseId, keys).catch(() => ({ ok: false }));
+      if (ok) {
+        savedHidden.current = keys;
+        return;
+      }
+      // Un choix plus récent attend son tour : c'est lui qui compte.
+      if (id !== lastSave.current) return;
+      if (undo && savedHidden.current) {
+        setHidden(new Set(savedHidden.current));
+        rememberHere(savedHidden.current);
+        toast.error("Pas enregistré : ton dernier choix « Pour moi » est annulé. Réessaie.");
+      } else {
+        toast.error(
+          "Tes choix « Pour moi » ne sont pas enregistrés. Si tu rouvres la projection autrement, vérifie ce qui est affiché.",
+        );
+      }
+    });
+  }
+
+  function persistHidden(next: Set<string>) {
+    setHidden(next);
+    rememberHere(next);
+    saveHidden([...next], true);
   }
 
   /** Un seul geste : ouvre la fenêtre projetée (à part) et la vue privée (ici). */
   function start() {
     window.open(projectedHref, `mg-projection-${courseId}`);
     void recordKeptForMe(courseId, kept);
-    void saveHiddenKeys(courseId, kept);
+    // La fenêtre ouverte porte déjà ces choix dans son adresse : le cours commence sans attendre.
+    saveHidden(kept);
     router.push(privateHref);
   }
 

@@ -89,7 +89,13 @@ export function OralStage({
   function goNext() {
     startTransition(async () => {
       const current = active;
-      await setSlotStatus(moduleId, assessmentId, current.id, "done");
+      const { error } = await setSlotStatus(moduleId, assessmentId, current.id, "done").catch(
+        () => ({ error: "Pas enregistré. Réessaie." }),
+      );
+      if (error) {
+        setMessage(`${current.groupName} reste à passer. ${error}`);
+        return;
+      }
       const next = nextWaiting(
         slots.map((s) => (s.id === current.id ? { ...s, status: "done" as const } : s)),
         current.id,
