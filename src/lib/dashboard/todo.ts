@@ -13,6 +13,7 @@ import { isSessionReady } from "@/lib/prep-status";
 export const TODO_LIMIT = 3;
 
 export type TodoKind =
+  | "to_correct"
   | "session_close"
   | "session_prep"
   | "assessment_prep"
@@ -25,6 +26,7 @@ export type TodoKind =
 
 /** Ordre de départage à urgence égale (le plus pressant d'abord). */
 const KIND_ORDER: TodoKind[] = [
+  "to_correct",
   "session_close",
   "session_prep",
   "assessment_prep",

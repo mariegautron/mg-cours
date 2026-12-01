@@ -26,6 +26,21 @@ export interface AgendaItem {
   moduleFinished: boolean;
 }
 
+/** Évaluations par semaine (clé : le lundi), dans l'ordre reçu ; « none » sans date. */
+function byWeek(items: readonly AgendaItem[]): [string, AgendaItem[]][] {
+  const weeks = new Map<string, AgendaItem[]>();
+  for (const a of items) {
+    let key = "none";
+    if (a.date) {
+      const day = new Date(`${a.date.slice(0, 10)}T12:00:00Z`);
+      day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+      key = day.toISOString().slice(0, 10);
+    }
+    weeks.set(key, [...(weeks.get(key) ?? []), a]);
+  }
+  return [...weeks];
+}
+
 /** Passée : date dépassée, ou sans date dans un module terminé. */
 function isPast(a: AgendaItem, todayIso: string): boolean {
   return a.date ? a.date.slice(0, 10) < todayIso : a.moduleFinished;
@@ -209,7 +224,16 @@ export function AgendaList({
       <p role="status" className="text-muted-foreground text-[0.8125rem]">
         {upcoming.length + past.length} évaluation{upcoming.length + past.length > 1 ? "s" : ""}
       </p>
-      {upcoming.length ? <ul className="space-y-2">{upcoming.map(row)}</ul> : null}
+      {byWeek(upcoming).map(([week, list]) => (
+        <section key={week} aria-labelledby={`week-${week}`} className="space-y-2">
+          <h2 id={`week-${week}`} className="text-sm font-semibold">
+            {week === "none"
+              ? "Sans date"
+              : `Semaine du ${frDate(`${week}T12:00:00`, { day: "numeric", month: "long" })}`}
+          </h2>
+          <ul className="space-y-2">{list.map(row)}</ul>
+        </section>
+      ))}
       {past.length ? (
         <details>
           <summary className="text-muted-foreground min-h-11 cursor-pointer py-2 text-sm font-medium">

@@ -4,7 +4,9 @@ import type { Metadata } from "next";
 
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { UrgentBand } from "@/components/ui/urgent-band";
 import { AgendaList, type AgendaItem } from "@/components/agenda/agenda-list";
+import { listToCorrect } from "@/lib/dashboard/overview-queries";
 import { kindOf } from "@/lib/assessments/individual";
 import { PREP_STATUS_LABELS, PREP_STATUSES } from "@/lib/assessments/subject";
 import { listAllAssessments } from "@/lib/assessments/queries";
@@ -23,7 +25,10 @@ export default async function AssessmentsPage({ searchParams }: PageProps<"/asse
   const prepFilter = one("sujet");
   const fromDate = one("du");
   const toDate = one("au");
-  const all = await listAllAssessments();
+  const [all, toCorrect] = await Promise.all([
+    listAllAssessments(),
+    listToCorrect(Number.POSITIVE_INFINITY),
+  ]);
   const toGrade = filtre === "a-noter";
   // Chaque module une seule fois ; l'année scolaire entre parenthèses seulement quand deux
   // modules portent le même nom (lot 6, point 32).
@@ -60,6 +65,19 @@ export default async function AssessmentsPage({ searchParams }: PageProps<"/asse
   return (
     <div className="space-y-6">
       <PageHeader title="Agenda des évaluations" meta="Toutes écoles et modules confondus." />
+      <UrgentBand
+        items={toCorrect.map((c) => ({
+          key: c.assessmentId,
+          level: "warn" as const,
+          text: `${c.name} : ${c.remaining} ${c.ungraded ? "retour" : "copie"}${c.remaining > 1 ? "s" : ""} à ${c.ungraded ? "finir" : "corriger"}`,
+          detail: c.moduleName,
+          action: {
+            id: "a-correct",
+            label: c.ungraded ? "Finir" : "Corriger",
+            href: `/modules/${c.moduleId}/assessments/${c.assessmentId}/correct${c.nextCopyId ? `?copy=${c.nextCopyId}` : ""}`,
+          },
+        }))}
+      />
       {all.length === 0 ? (
         <EmptyState
           title="Aucune évaluation"

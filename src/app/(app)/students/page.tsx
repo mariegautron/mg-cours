@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Étudiant·es" };
 function IndicatorBadges({ items }: { items: { key: string; label: string }[] }) {
   if (items.length === 0) return null;
   return (
-    <span className="mt-2 flex flex-wrap gap-1">
+    <span className="flex flex-wrap gap-1">
       {items.map((i) => (
         <Badge key={i.key} variant={i.key === "appreciation_written" ? "outline" : "secondary"}>
           {i.label}
@@ -68,18 +68,19 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
         title="Étudiant·es"
         meta={scholarGroup || undefined}
         primary={{
-          id: "st-imp",
-          label: "Importer une liste",
-          href: "/students/import",
-          icon: <Upload aria-hidden />,
+          id: "st-add",
+          label: "Ajouter une personne",
+          href: "/students/new",
+          icon: <Plus aria-hidden />,
         }}
-        secondary={[
+        more={[
           {
-            id: "st-add",
-            label: "Ajouter une personne",
-            href: "/students/new",
-            icon: <Plus aria-hidden />,
+            id: "st-imp",
+            label: "Importer une liste",
+            href: "/students/import",
+            icon: <Upload aria-hidden />,
           },
+          { id: "st-photos", label: "Photos", href: "/students/photos" },
         ]}
       />
 
@@ -185,42 +186,56 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
           ]}
         />
       ) : view === "list" ? (
-        <section aria-label="Liste des étudiant·es" className="bg-card rounded-xl border p-2">
-          <ul className="divide-y">
-            {students.map((s) => {
-              const promo = promotionToShow(s.years, year);
-              const note = notes.get(s.id);
-              return (
-                <li key={s.id}>
-                  <Link
-                    href={`/students/${s.id}`}
-                    className="hover:bg-accent focus-visible:ring-ring flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-2 focus-visible:ring-2 focus-visible:outline-none"
+        <div
+          role="region"
+          aria-label="Étudiant·es, tableau défilable si besoin"
+          tabIndex={0}
+          className="bg-card focus-visible:ring-ring overflow-x-auto rounded-xl border focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <table className="w-full text-sm">
+            <caption className="sr-only">Étudiant·es</caption>
+            <thead>
+              <tr>
+                {["Personne", "Promotion", "Observations", "Suivi"].map((h) => (
+                  <th
+                    key={h}
+                    scope="col"
+                    className="text-muted-foreground-2 px-3 py-2 text-left text-xs font-normal"
                   >
-                    <StudentPhoto student={s} size="sm" />
-                    <h2 className="min-w-40 flex-1 text-sm font-semibold">
-                      {s.first_name} {s.last_name}
-                    </h2>
-                    <span className="text-muted-foreground text-sm">{promo?.group ?? ""}</span>
-                    <span className="text-muted-foreground text-sm">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {students.map((s) => {
+                const note = notes.get(s.id);
+                return (
+                  <tr key={s.id} className="border-hairline hover:bg-row-hover border-t">
+                    <th scope="row" className="px-3 py-2 text-left font-medium">
+                      <Link
+                        href={`/students/${s.id}`}
+                        className="flex min-h-11 items-center gap-3 hover:underline"
+                      >
+                        <StudentPhoto student={s} size="sm" />
+                        {s.first_name} {s.last_name}
+                      </Link>
+                    </th>
+                    <td className="px-3 py-2">{promotionToShow(s.years, year)?.group ?? "–"}</td>
+                    <td className="text-muted-foreground px-3 py-2">
                       {note
-                        ? `${note.count} observation${note.count > 1 ? "s" : ""}`
-                        : "aucune observation"}
-                    </span>
-                    {note ? (
-                      <span className="text-muted-foreground text-sm">
-                        Dernière : {OBSERVATION_TAG_LABELS[note.lastTag].toLowerCase()}
-                      </span>
-                    ) : null}
-                    <IndicatorBadges items={indicators.get(s.id) ?? []} />
-                    <span aria-hidden className="text-muted-foreground">
-                      ›
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+                        ? `${note.count} · dernière : ${OBSERVATION_TAG_LABELS[note.lastTag].toLowerCase()}`
+                        : "aucune"}
+                    </td>
+                    <td className="px-3 py-2">
+                      <IndicatorBadges items={indicators.get(s.id) ?? []} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {students.map((s) => (

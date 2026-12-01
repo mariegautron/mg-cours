@@ -2,6 +2,10 @@ import { schoolYearOf } from "@/lib/modules/list-state";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { KpiBand } from "@/components/ui/kpi-band";
+import { PageHeader } from "@/components/ui/page-header";
+import { UrgentBand } from "@/components/ui/urgent-band";
+import { daysBetween } from "@/lib/dashboard/todo";
 import { Pill } from "@/components/dashboard/pill";
 
 import { SimpleInvoice } from "@/components/billing/simple-invoice";
@@ -83,13 +87,30 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1>Facturation</h1>
-        <p className="text-muted-foreground">
-          Tu fais ta facture toi-même. Ici, tu la déposes et tu suis où elle en est. Chaque case
-          s’enregistre toute seule.
-        </p>
-      </div>
+      <PageHeader
+        title="Facturation"
+        meta="Tu fais ta facture toi-même. Ici, tu la déposes et tu suis où elle en est."
+      />
+      <UrgentBand
+        items={details
+          .filter(
+            (d) =>
+              d.status === "sent" &&
+              !!d.tracking.sentOn &&
+              daysBetween(d.tracking.sentOn.slice(0, 10), today) > 30,
+          )
+          .map((d) => ({
+            key: d.row.module.id,
+            level: "bad" as const,
+            text: `${d.row.module.name} : facture en attente de paiement`,
+            detail: `envoyée il y a ${daysBetween(d.tracking.sentOn!.slice(0, 10), today)} jours`,
+            action: {
+              id: "b-late",
+              label: "Voir la facture",
+              href: `/modules/${d.row.module.id}/billing`,
+            },
+          }))}
+      />
 
       {rows.length === 0 ? (
         <EmptyState
@@ -99,17 +120,10 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
         />
       ) : (
         <>
-          <ul
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-            aria-label="Où en sont les factures"
-          >
-            {KPI.map((k) => (
-              <li key={k.status} className="bg-card rounded-xl border p-4">
-                <span className="text-muted-foreground text-sm">{k.label}</span>
-                <strong className="font-heading block text-3xl">{count(k.status)}</strong>
-              </li>
-            ))}
-          </ul>
+          <KpiBand
+            label="Où en sont les factures"
+            items={KPI.map((k) => ({ label: k.label, value: count(k.status) }))}
+          />
           <p className="flex flex-wrap items-center gap-3 text-sm">
             <span className="text-muted-foreground">
               {all

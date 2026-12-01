@@ -3,12 +3,10 @@ import { ChevronRight, ExternalLink, Play } from "lucide-react";
 
 import { Status } from "@/components/dashboard/pill";
 import { EmptyState } from "@/components/empty-state";
-import { ModuleTag, PhaseBoxes } from "@/components/modules/module-marks";
+import { ModuleTag } from "@/components/modules/module-marks";
 import { Button } from "@/components/ui/button";
-import { ProgressBar, ProgressRing } from "@/components/ui/progress-ring";
-import { correctionTime } from "@/lib/dashboard/margot";
 import type { DashboardDay, WeekItem } from "@/lib/dashboard/assemble";
-import type { DashboardData, DashboardModule } from "@/lib/dashboard/page-data";
+import type { DashboardData } from "@/lib/dashboard/page-data";
 import { sessionPrimaryAction } from "@/lib/dashboard/primary-action";
 import { sessionReadiness } from "@/lib/dashboard/readiness";
 import type { TodoItem } from "@/lib/dashboard/todo";
@@ -71,7 +69,7 @@ export function NextSessionCard({
   return (
     <section
       aria-labelledby="next-session"
-      className={cn(CARD, "card-featured flex flex-wrap gap-5 px-5 py-4 lg:col-span-8")}
+      className={cn(CARD, "card-featured flex flex-wrap gap-5 px-5 py-4")}
     >
       <p className="flex min-w-24 flex-col justify-center pr-4.5 sm:border-r">
         <span className="title-display text-primary text-[2.125rem] leading-none tracking-[-0.02em]">
@@ -100,7 +98,7 @@ export function NextSessionCard({
           ))}
         </ul>
         <div className="flex flex-wrap gap-2">
-          <Button asChild data-action={primary.id}>
+          <Button asChild variant="secondary" data-action={primary.id}>
             <Link href={primary.href}>
               {primary.id === "t-start" ? <Play aria-hidden /> : null}
               {primary.label}
@@ -130,7 +128,7 @@ export function NextSessionCard({
 
 export function NoSessionCard({ hasModules }: { hasModules: boolean }) {
   return (
-    <section aria-label="Prochaine séance" className={cn(CARD, "lg:col-span-8")}>
+    <section aria-label="Prochaine séance" className={CARD}>
       {hasModules ? (
         <EmptyState
           compact
@@ -144,57 +142,6 @@ export function NoSessionCard({ hasModules }: { hasModules: boolean }) {
           actions={[{ label: "Créer un module", href: "/modules/new" }]}
         />
       )}
-    </section>
-  );
-}
-
-/** Copies à corriger : mène directement à la copie à reprendre. */
-export function ToCorrectTile({ items }: { items: DashboardData["toCorrect"] }) {
-  const remaining = items.reduce((n, c) => n + c.remaining, 0);
-  const total = items.reduce((n, c) => n + c.total, 0);
-  const first = items[0];
-  if (!first)
-    return (
-      <section
-        aria-labelledby="to-correct"
-        className={cn(CARD, "flex items-center gap-3.5 px-4 py-3.5 lg:col-span-4")}
-      >
-        <ProgressRing value={1} max={1} tone="ready" size={64} />
-        <h2 id="to-correct" className="text-muted-foreground text-[0.8125rem]">
-          <span className="title-display text-foreground block text-[2.125rem] leading-none">
-            0
-          </span>
-          copie à corriger
-        </h2>
-      </section>
-    );
-  return (
-    <section aria-labelledby="to-correct" className={cn(CARD, "lg:col-span-4")}>
-      <Link
-        href={`/modules/${first.moduleId}/assessments/${first.assessmentId}/correct${first.nextCopyId ? `?copy=${first.nextCopyId}` : ""}`}
-        data-action="t-corr"
-        className="hover:bg-row-hover flex h-full items-center gap-3.5 rounded-xl px-4 py-3.5"
-      >
-        <ProgressRing value={total - remaining} max={total} tone="todo" size={64} />
-        <span className="min-w-0">
-          <span id="to-correct" className="block">
-            <span className="title-display block text-[2.125rem] leading-none tracking-[-0.02em]">
-              {remaining}
-            </span>
-            <span className="text-muted-foreground block text-[0.8125rem]">
-              copie{remaining > 1 ? "s" : ""} à corriger
-            </span>
-          </span>
-          <span className="text-muted-foreground block truncate text-[0.8125rem]">
-            {items.length > 1 ? `${items.length} évaluations` : first.title} · ≈{" "}
-            {correctionTime(remaining)}
-          </span>
-        </span>
-        <span className="text-row-action ml-auto flex items-center text-sm font-medium">
-          Corriger
-          <ChevronRight aria-hidden className="size-4" />
-        </span>
-      </Link>
     </section>
   );
 }
@@ -221,7 +168,7 @@ export function WeekTile({ days, nextWeek }: { days: DashboardDay[]; nextWeek: b
   const assessments = all.filter((i) => i.dashed).length;
   const sessions = all.length - assessments;
   return (
-    <section aria-labelledby="week" className={cn(CARD, "pb-3 lg:col-span-7")}>
+    <section aria-labelledby="week" className={cn(CARD, "pb-3")}>
       <CardTitle
         id="week"
         title={nextWeek ? "La semaine prochaine" : "Cette semaine"}
@@ -232,13 +179,13 @@ export function WeekTile({ days, nextWeek }: { days: DashboardDay[]; nextWeek: b
           .filter(Boolean)
           .join(" · ")}
       />
-      <ol className="grid gap-2 px-4 pt-1.5 sm:grid-cols-5">
+      <ol className="space-y-2 px-4 pt-1.5">
         {days.map((d) => (
           <li
             key={d.date}
             aria-current={d.isToday ? "date" : undefined}
             className={cn(
-              "min-w-0 border-t-2 pt-1.5 sm:min-h-27",
+              "min-w-0 border-t-2 pt-1.5",
               d.isToday ? "border-t-primary" : "border-t-track",
             )}
           >
@@ -302,7 +249,7 @@ export function TodoTile({ todos }: { todos: TodoItem[] }) {
   const shown = todos.filter(pinned);
   const rest = todos.filter((t, i) => !pinned(t, i));
   return (
-    <section aria-labelledby="todo" className={cn(CARD, "overflow-hidden lg:col-span-5")}>
+    <section aria-labelledby="todo" className={cn(CARD, "overflow-hidden")}>
       <CardTitle id="todo" title="À faire" detail={String(todos.length)} />
       {todos.length === 0 ? (
         <EmptyState
@@ -329,39 +276,6 @@ export function TodoTile({ todos }: { todos: TodoItem[] }) {
           </ol>
         </details>
       ) : null}
-    </section>
-  );
-}
-
-export function RunningModules({ modules }: { modules: DashboardModule[] }) {
-  if (modules.length === 0) return null;
-  return (
-    <section aria-label="Modules en cours" className="lg:col-span-12">
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {modules.map((m) => (
-          <li key={m.id} className={CARD}>
-            <Link
-              href={`/modules/${m.id}`}
-              className="hover:bg-row-hover flex items-center gap-3.5 rounded-xl px-4 py-3"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">{m.name}</span>
-                <span className="text-muted-foreground-2 block text-xs">
-                  {m.done} / {m.total} séances
-                  {m.remaining > 0 ? (
-                    <span className="text-foreground">
-                      {" "}
-                      · {m.remaining} copie{m.remaining > 1 ? "s" : ""} à corriger
-                    </span>
-                  ) : null}
-                </span>
-                <ProgressBar value={m.done} max={m.total} className="mt-1.5 max-w-45" />
-              </span>
-              <PhaseBoxes current={m.phase} closed={false} />
-            </Link>
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

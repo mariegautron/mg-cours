@@ -87,7 +87,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           },
           {
             key: "ecoles",
-            label: "Écoles",
+            label: "Écoles et règles",
             content: (
               <div className="space-y-10">
                 <section aria-labelledby="schools">
@@ -208,32 +208,39 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             ),
           },
           {
+            key: "donnees",
+            label: "Mes données",
+            content: (
+              <section aria-labelledby="my-data" className="space-y-2">
+                <h2 id="my-data" className="text-sm font-semibold">
+                  Mes données
+                </h2>
+                <p className="text-muted-foreground text-sm">
+                  Tout ce que l’appli garde pour toi, fichiers compris, dans un .zip (tes
+                  observations restent dans l’appli). Il contient tes coordonnées bancaires et les
+                  données de tes étudiant·es : garde-le en lieu sûr.
+                </p>
+                <ExportButton />
+              </section>
+            ),
+          },
+          {
             key: "compte",
             label: "Compte",
             content: (
-              <div className="space-y-10">
-                <section aria-labelledby="my-data" className="space-y-2">
-                  <h2 id="my-data" className="text-sm font-semibold">
-                    Mes données
-                  </h2>
-                  <p className="text-muted-foreground text-sm">
-                    Tout ce que l’appli garde pour toi, fichiers compris, dans un .zip (tes
-                    observations restent dans l’appli). Il contient tes coordonnées bancaires et les
-                    données de tes étudiant·es : garde-le en lieu sûr.
-                  </p>
-                  <ExportButton />
-                </section>
-
-                <section aria-labelledby="account" className="space-y-2">
-                  <h2 id="account" className="text-sm font-semibold">
-                    Compte
-                  </h2>
-                  <p className="text-muted-foreground text-sm">Connexion et sécurité.</p>
-                  <AccountSection />
-                </section>
-                <ClickSettings enabled={measureClicks} top={topClicks} />
-              </div>
+              <section aria-labelledby="account" className="space-y-2">
+                <h2 id="account" className="text-sm font-semibold">
+                  Compte
+                </h2>
+                <p className="text-muted-foreground text-sm">Connexion et sécurité.</p>
+                <AccountSection />
+              </section>
             ),
+          },
+          {
+            key: "clics",
+            label: "Mes actions les plus utilisées",
+            content: <ClickSettings enabled={measureClicks} top={topClicks} />,
           },
         ]}
       />
