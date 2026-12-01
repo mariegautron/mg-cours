@@ -215,6 +215,11 @@ appliquer avant le déploiement.
   Marie. L'assistant de groupes et l'écran d'oral n'ont pas été repris.
 - **Bandes de chiffres** (1er décembre, après la mise en ligne) : la CI a trouvé un balisage mal lu
   par les lecteurs d'écran. Corrigé ; l'affichage ne doit pas changer.
+- **Copies à corriger** (1er décembre, pas encore vu à l'écran) : une copie ne compte dans les
+  pastilles, « copies à corriger », Aujourd'hui et Cette semaine que si elle est rendue et pas encore
+  corrigée ou commentée. Un fichier ou un lien ajouté par Marie compte comme rendu. QCM et questions
+  ouvertes : copie envoyée. Oral, écrit en classe et note de l'école : rien à déposer, rien ne
+  change. « Autre » : la règle s'applique dès qu'un premier rendu est déposé.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

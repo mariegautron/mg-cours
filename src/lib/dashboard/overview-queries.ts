@@ -2,6 +2,7 @@ import "server-only";
 
 import { orThrow } from "@/lib/supabase/result";
 import { gradeCompletion, isGradeCounted } from "@/lib/assessments/completeness";
+import { loadCopyReceived } from "@/lib/assessments/received-copies";
 import { loadRewriteKeys } from "@/lib/assessments/oral-space-server";
 import { createClient } from "@/lib/supabase/server";
 import { isUngradedReview } from "@/lib/assessments/progress-review";
@@ -27,6 +28,7 @@ export interface ToCorrect {
   moduleName: string;
   date: string | null;
   remaining: number;
+  /** Copies traitées + copies à corriger (sans celles qui ne sont pas rendues). */
   total: number;
   /** Copies commencées mais pas finies. */
   inProgress: number;
@@ -36,7 +38,8 @@ export interface ToCorrect {
 
 /**
  * Évaluations dont il reste des copies à corriger (modules ni rangés ni terminés), la plus ancienne
- * épreuve d'abord. Une copie compte comme traitée quand elle a une note ou une absence excusée.
+ * épreuve d'abord. Une copie compte comme traitée quand elle a une note ou une absence excusée ;
+ * une copie pas encore rendue ne compte pas (voir `loadCopyReceived`).
  */
 export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
   const supabase = await createClient();
@@ -44,7 +47,7 @@ export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
     await supabase
       .from("assessment")
       .select(
-        "id, title, type, review_graded, module_id, date, is_group_grade, makeup_of_id, is_bonus, auto_validated_criterion_ids, grading_grid:grading_grid_id(grid_criterion(id, is_bonus)), module:module_id(name, archived_at, finished_at), assessment_group(student_group:student_group_id(id, name, group_member(student:student_id(id, first_name, last_name))))",
+        "id, title, type, kind, exam_kind, review_graded, module_id, date, is_group_grade, makeup_of_id, is_bonus, auto_validated_criterion_ids, grading_grid:grading_grid_id(grid_criterion(id, is_bonus)), module:module_id(name, archived_at, finished_at), assessment_group(student_group:student_group_id(id, name, group_member(student:student_id(id, first_name, last_name))))",
       )
       .is("makeup_of_id", null),
   );
@@ -65,10 +68,13 @@ export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
         rows.map((a) => a.id),
       ),
   );
-  const rewrite = await loadRewriteKeys(
-    supabase,
-    rows.map((a) => a.id),
-  );
+  const [rewrite, isReceived] = await Promise.all([
+    loadRewriteKeys(
+      supabase,
+      rows.map((a) => a.id),
+    ),
+    loadCopyReceived(rows),
+  ]);
   const criteriaOf = new Map(
     rows.map((a) => [
       a.id,
@@ -151,7 +157,8 @@ export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
       }
     }
     if (ids.length === 0) continue;
-    const todo = ids.filter((id) => !handled.has(`${a.id}:${id}`));
+    const unhandled = ids.filter((id) => !handled.has(`${a.id}:${id}`));
+    const todo = unhandled.filter((id) => isReceived(a.id, id));
     // Rien de noté du tout et pas de date : évaluation pas encore passée, on ne la réclame pas.
     if (todo.length === 0) continue;
     out.push({
@@ -161,7 +168,7 @@ export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
       moduleName: (a.module as { name: string } | null)?.name ?? "",
       date: a.date,
       remaining: todo.length,
-      total: ids.length,
+      total: ids.length - unhandled.length + todo.length,
       inProgress: startedCopies.get(a.id) ?? 0,
       nextCopyId: todo[0] ?? null,
     });

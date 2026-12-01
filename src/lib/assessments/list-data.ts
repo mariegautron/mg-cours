@@ -11,7 +11,8 @@ import {
 } from "@/lib/assessments/primary-action";
 import { isProgressReview, isUngradedReview } from "@/lib/assessments/progress-review";
 import { listModuleAssessments, type AssessmentWithMeta } from "@/lib/assessments/queries";
-import { countDoneReviews } from "@/lib/assessments/review-targets";
+import { loadCopyReceived } from "@/lib/assessments/received-copies";
+import { listDoneReviews } from "@/lib/assessments/review-targets";
 import { canPresent } from "@/lib/assessments/subject";
 import { todayInParis } from "@/lib/modules/next-session";
 import type { getModuleCourses } from "@/lib/modules/queries";
@@ -30,6 +31,8 @@ export interface AssessmentRow {
   needsReview: boolean;
   expected: number;
   handled: number;
+  /** Copies rendues et pas encore traitées. */
+  waiting: number;
   ungraded: boolean;
   stage: AssessmentStage;
   action: { label: string; href: string; newTab: boolean };
@@ -62,7 +65,7 @@ export interface AssessmentListData {
   rows: AssessmentRow[];
   /** Évaluations notées (hors points d'étape et rattrapages) dont les résultats sont publiés. */
   published: number;
-  /** Copies qui restent à corriger sur les évaluations à corriger. */
+  /** Copies rendues qui restent à corriger, et total avec les copies traitées. */
   toCorrect: { remaining: number; total: number };
 }
 
@@ -77,10 +80,25 @@ export async function loadAssessmentList(
     listModuleGroups(moduleId),
   ]);
   const ids = assessments.map((a) => a.id);
-  const [enrolled, published, reviewsDone] = await Promise.all([
+  const byId = new Map(assessments.map((a) => [a.id, a]));
+  const [enrolled, published, reviewsDone, isReceived] = await Promise.all([
     makeupEnrolled(assessments.filter((a) => a.makeup_of_id).map((a) => a.id)),
     publishedIds(ids),
-    countDoneReviews(assessments.filter((a) => isProgressReview(a)).map((a) => a.id)),
+    listDoneReviews(assessments.filter((a) => isProgressReview(a)).map((a) => a.id)),
+    // Un rattrapage a le type de l'évaluation qu'il rattrape.
+    loadCopyReceived(
+      assessments.map((a) => {
+        const source = byId.get(a.makeup_of_id ?? "") ?? a;
+        return {
+          id: a.id,
+          kind: source.kind,
+          type: source.type,
+          exam_kind: source.exam_kind,
+          title: source.title,
+          is_group_grade: a.is_group_grade,
+        };
+      }),
+    ),
   ]);
   const today = todayInParis();
   const titleOf = new Map(assessments.map((a) => [a.id, a.title]));
@@ -98,10 +116,12 @@ export async function loadAssessmentList(
     const course = a.course_id ? courseOf.get(a.course_id) : undefined;
     const date = a.date ?? course?.date ?? null;
     const targets = targetsOf(a);
-    const handledIds = new Set(a.handledIds);
-    const handled = ungraded
-      ? Math.min(reviewsDone.get(a.id) ?? 0, targets.length)
-      : targets.filter((id) => handledIds.has(id)).length;
+    const handledIds = ungraded
+      ? (reviewsDone.get(a.id) ?? new Set<string>())
+      : new Set(a.handledIds);
+    const unhandled = targets.filter((id) => !handledIds.has(id));
+    const handled = targets.length - unhandled.length;
+    const waiting = unhandled.filter((id) => isReceived(a.id, id)).length;
     const oral = isOralAssessment(a);
     const base = `/modules/${moduleId}/assessments/${a.id}`;
     const stage = assessmentStage({
@@ -121,7 +141,7 @@ export async function loadAssessmentList(
       correctHref: oral ? `${base}/oral` : `${base}/correct`,
       kind: oral ? "oral" : examKindOf(a) === "qcm" ? "quiz" : "copies",
       ungraded,
-      remaining: targets.length - handled,
+      remaining: waiting,
     });
     const people = (enrolled.get(a.id) ?? []).map((s) => s.name).join(", ");
     const reviewed = a.review_for_id ? titleOf.get(a.review_for_id) : undefined;
@@ -157,6 +177,7 @@ export async function loadAssessmentList(
       needsReview: a.needs_review,
       expected: targets.length,
       handled,
+      waiting,
       ungraded,
       stage,
       action: { label: action.short, href: action.href, newTab: action.newTab ?? false },
@@ -184,8 +205,8 @@ export async function loadAssessmentList(
     rows,
     published: [...graded].filter((id) => published.has(id)).length,
     toCorrect: {
-      remaining: correcting.reduce((n, r) => n + r.expected - r.handled, 0),
-      total: correcting.reduce((n, r) => n + r.expected, 0),
+      remaining: correcting.reduce((n, r) => n + r.waiting, 0),
+      total: correcting.reduce((n, r) => n + r.handled + r.waiting, 0),
     },
   };
 }

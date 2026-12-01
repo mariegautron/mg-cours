@@ -1,5 +1,6 @@
 import "server-only";
 
+import { loadCopyReceived } from "@/lib/assessments/received-copies";
 import {
   buildSessionSections,
   toObservationLines,
@@ -154,18 +155,22 @@ export async function getAssessmentPageData(moduleId: string, assessmentId: stri
   const hasGrades = grades.some((g) => g.value !== null);
   const makeupGroup = makeupGroups.find((g) => g.assessment.id === assessmentId);
 
-  const [overrideRows, attempts, oralCovers, spaceIds, makeupGrades] = await Promise.all([
-    listGroupGradeMembers(grades.filter((g) => g.student_group_id).map((g) => g.id)),
-    quiz ? listAttempts(quiz.id) : null,
-    isOral && (assessment.grading_grid?.criteria.length ?? 0) > 0
-      ? oralCoversAllGroups(
-          assessmentId,
-          assessment.groups.map((g) => g.id),
-        )
-      : false,
-    hasGrades ? activeSpaceStudentIds(moduleId) : new Set<string>(),
-    makeupGroup?.makeup ? getGradesByAssessment(makeupGroup.makeup.id, { skipRewrite: true }) : [],
-  ]);
+  const [overrideRows, attempts, oralCovers, spaceIds, makeupGrades, isReceived] =
+    await Promise.all([
+      listGroupGradeMembers(grades.filter((g) => g.student_group_id).map((g) => g.id)),
+      quiz ? listAttempts(quiz.id) : null,
+      isOral && (assessment.grading_grid?.criteria.length ?? 0) > 0
+        ? oralCoversAllGroups(
+            assessmentId,
+            assessment.groups.map((g) => g.id),
+          )
+        : false,
+      hasGrades ? activeSpaceStudentIds(moduleId) : new Set<string>(),
+      makeupGroup?.makeup
+        ? getGradesByAssessment(makeupGroup.makeup.id, { skipRewrite: true })
+        : [],
+      loadCopyReceived([{ id: assessmentId, kind, is_group_grade: assessment.is_group_grade }]),
+    ]);
 
   const tracksSubmissions = submissions.available && blocks.submissions;
   const submittedQuiz = attempts
@@ -262,7 +267,9 @@ export async function getAssessmentPageData(moduleId: string, assessmentId: stri
     correctHref,
     kind: isOral ? "oral" : isClassicQuiz ? "quiz" : "copies",
     ungraded,
-    remaining: overview.total - overview.done,
+    // Même compte que la liste et les pastilles : seulement les copies rendues.
+    remaining: overview.rows.filter((r) => r.state !== "done" && isReceived(assessmentId, r.id))
+      .length,
   });
 
   /** Personnes dont la note a changé depuis sa publication. */
