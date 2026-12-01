@@ -7,12 +7,8 @@ import { ModuleTag, PhaseBoxes } from "@/components/modules/module-marks";
 import { Button } from "@/components/ui/button";
 import { ProgressBar, ProgressRing } from "@/components/ui/progress-ring";
 import { correctionTime } from "@/lib/dashboard/margot";
-import type {
-  DashboardData,
-  DashboardDay,
-  DashboardModule,
-  WeekItem,
-} from "@/lib/dashboard/page-data";
+import type { DashboardDay, WeekItem } from "@/lib/dashboard/assemble";
+import type { DashboardData, DashboardModule } from "@/lib/dashboard/page-data";
 import { sessionPrimaryAction } from "@/lib/dashboard/primary-action";
 import { sessionReadiness } from "@/lib/dashboard/readiness";
 import type { TodoItem } from "@/lib/dashboard/todo";
