@@ -194,6 +194,9 @@ appliquer avant le déploiement.
   « Déjà noté chez les autres » a la même forme dans les deux vues, et le détail du total n'est plus
   dans la page quand il n'y a rien à détailler. **À retester en priorité** (P8) : note de groupe et
   individuelle, vue par critère, absence, deux onglets ouverts, coupure de connexion, note bonus.
+- **Lot 9, enregistrer une note** : si le barème bonus, la copie ou les présences ne peuvent pas être
+  lus, l'enregistrement s'arrête avec un message. Avant, une note bonus pouvait être vidée et des
+  présences posées ailleurs pouvaient être écrasées.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

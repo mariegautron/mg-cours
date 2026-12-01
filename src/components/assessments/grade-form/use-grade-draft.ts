@@ -1,6 +1,6 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 
-import type { GradeFormState } from "@/app/(app)/modules/[id]/assessments/actions";
+import type { GradeFormState } from "@/app/(app)/modules/[id]/assessments/grade-actions";
 import type { MemberDraft } from "@/components/assessments/grade-form/attendance";
 import { isAttendance, type Attendance, type MemberOverride } from "@/lib/assessments/attendance";
 import { parseCriterionComments } from "@/lib/assessments/feedback";

@@ -11,8 +11,8 @@ import { gradingTargets } from "@/lib/assessments/targets";
 import { deadlineOf } from "@/lib/deposits/rules";
 import { groupByOwner } from "@/lib/projects/submission-items";
 import { listSubmissionItems } from "@/lib/projects/submission-queries";
-import { createClient } from "@/lib/supabase/server";
-import type { Json, Tables } from "@/types/db";
+import { listProgressReviews } from "@/lib/assessments/progress-review-queries";
+import type { Json } from "@/types/db";
 
 const obj = (v: Json | null | undefined): Record<string, Json> =>
   typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, Json>) : {};
@@ -27,14 +27,11 @@ export async function ProgressReviewPage({
   assessment: AssessmentDetail;
   initialId?: string;
 }) {
-  const supabase = await createClient();
-  const [{ data: rows }, submissionData] = await Promise.all([
-    supabase.from("progress_review").select("*").eq("assessment_id", assessment.id),
+  const [rows, submissionData] = await Promise.all([
+    listProgressReviews(assessment.id),
     listSubmissionItems(assessment.id),
   ]);
-  const reviews = new Map(
-    ((rows ?? []) as Tables<"progress_review">[]).map((r) => [r.subject_id, r]),
-  );
+  const reviews = new Map(rows.map((r) => [r.subject_id, r]));
   const criteria: ReviewCriterion[] = reviewCriteria(
     assessment.grading_grid?.criteria ?? [],
     assessment.review_criterion_ids,

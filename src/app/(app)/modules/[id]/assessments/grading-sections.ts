@@ -1,4 +1,7 @@
-import { saveGroupGrade, saveStudentGrade } from "@/app/(app)/modules/[id]/assessments/actions";
+import {
+  saveGroupGrade,
+  saveStudentGrade,
+} from "@/app/(app)/modules/[id]/assessments/grade-actions";
 import type { SessionSection } from "@/components/assessments/grading-session";
 import type { AssessmentDetail } from "@/lib/assessments/queries";
 import { observationsForCopy, type ObservationLine } from "@/lib/assessments/session";

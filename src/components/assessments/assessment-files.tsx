@@ -8,7 +8,7 @@ import { ActionError } from "@/components/action-error";
 import {
   deleteAssessmentFile,
   registerAssessmentFile,
-} from "@/app/(app)/modules/[id]/assessments/actions";
+} from "@/app/(app)/modules/[id]/assessments/file-actions";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { FileCard } from "@/components/files/file-card";
 import { FileDropZone } from "@/components/files/file-drop-zone";

@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useRef, useState } from "react";
 
-import type { GradeFormState } from "@/app/(app)/modules/[id]/assessments/actions";
+import type { GradeFormState } from "@/app/(app)/modules/[id]/assessments/grade-actions";
 import type { ScaleBand } from "@/lib/assessments/score-scale";
 import { CopyHeader, CopyRail, ViewSwitch, type NavCopy } from "@/components/assessments/copy-nav";
 import { cn } from "@/lib/utils";
