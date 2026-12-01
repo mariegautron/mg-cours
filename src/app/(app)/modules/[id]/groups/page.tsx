@@ -1,4 +1,6 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { MainSideLayout } from "@/components/ui/layouts";
+import { UrgentBand } from "@/components/ui/urgent-band";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,6 +48,7 @@ export default async function ModuleGroupsPage({ params }: PageProps<"/modules/[
       leftAt: e.leftAt,
     }))
     .sort((a, b) => Number(!!a.leftAt) - Number(!!b.leftAt) || a.name.localeCompare(b.name, "fr"));
+  const noGroup = roster.filter((r) => !r.leftAt && r.groups.length === 0);
   const importAction = {
     id: "g-add",
     label: "Ajouter les étudiant·es",
@@ -57,82 +60,127 @@ export default async function ModuleGroupsPage({ params }: PageProps<"/modules/[
     href: `/modules/${id}/groups/wizard`,
   };
   return (
-    <div className="space-y-6">
-      <section aria-labelledby="groups">
-        <PageHeader
-          title={<span id="groups">Étudiant·es et groupes</span>}
-          meta={
-            <>
-              <strong>{roster.filter((r) => !r.leftAt).length}</strong> étudiant·es ·{" "}
-              <strong>{groups.length}</strong> groupe{groups.length > 1 ? "s" : ""}
-            </>
-          }
-          primary={roster.length === 0 ? { ...importAction, id: "g-make" } : makeGroups}
-          secondary={[
-            roster.length === 0 ? null : importAction,
-            groups.length > 0
-              ? {
-                  id: "g-proj",
-                  element: (
-                    <OpenInWindowButton href={`/present/modules/${id}/groups`} variant="secondary">
-                      Projeter la liste
-                    </OpenInWindowButton>
-                  ),
-                }
-              : null,
-          ]}
-          more={[{ id: "g-photos", label: "Photos", href: "/students/photos" }]}
-        />
-        {groups.length === 0 ? (
-          <EmptyState
-            compact
-            title="Pas encore de groupes"
-            description="Crée un groupe (TP, TD, projet) pour y rattacher les étudiant·es et saisir les notes. Il faut des étudiant·es dans le module pour former des groupes."
-            actions={[
-              { label: "Faire les groupes", href: `/modules/${mod.id}/groups/wizard` },
-              { label: "Ajouter les étudiant·es", href: `/modules/${mod.id}/groups/import` },
-            ]}
-          />
-        ) : (
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {groups.map((g) => (
-              <li key={g.id}>
-                <Link
-                  href={`/modules/${mod.id}/groups/${g.id}`}
-                  className="hover:bg-accent focus-visible:ring-ring block rounded-lg border p-3 focus-visible:ring-2 focus-visible:outline-none"
-                >
-                  <p className="font-medium">{g.name}</p>
-                  {(() => {
-                    // Les personnes parties ne comptent plus ; elles restent visibles, grisées.
-                    const active = g.members.filter((m) => !leftIds.has(m.id)).length;
-                    const gone = g.members.length - active;
-                    return (
-                      <p className="text-muted-foreground text-sm">
-                        {active} étudiant·e{active > 1 ? "s" : ""}
-                        {gone ? ` · ${gone} parti·e${gone > 1 ? "s" : ""}` : ""}
-                      </p>
-                    );
-                  })()}
-                  {g.members.length > 0 ? (
-                    <span className="mt-2 flex flex-wrap gap-1" aria-hidden>
-                      {g.members.slice(0, 8).map((m) => (
-                        <span
-                          key={m.id}
-                          className={leftIds.has(m.id) ? "opacity-40 grayscale" : ""}
-                        >
-                          <StudentPhoto student={m} size="sm" />
-                        </span>
-                      ))}
-                    </span>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <ModuleRoster moduleId={id} rows={roster} />
+    <div className="space-y-5">
+      <PageHeader
+        title="Étudiant·es et groupes"
+        meta={
+          <>
+            <strong>{roster.filter((r) => !r.leftAt).length}</strong> étudiant·es ·{" "}
+            <strong>{groups.length}</strong> groupe{groups.length > 1 ? "s" : ""}
+          </>
+        }
+        primary={
+          roster.length === 0
+            ? { ...importAction, id: "g-make" }
+            : groups.length === 0
+              ? makeGroups
+              : null
+        }
+        secondary={[
+          roster.length === 0 ? null : importAction,
+          groups.length > 0
+            ? {
+                id: "g-proj",
+                element: (
+                  <OpenInWindowButton href={`/present/modules/${id}/groups`} variant="secondary">
+                    Projeter la liste
+                  </OpenInWindowButton>
+                ),
+              }
+            : null,
+        ]}
+        more={[
+          groups.length > 0 ? makeGroups : null,
+          { id: "g-photos", label: "Photos", href: "/students/photos" },
+        ]}
+      />
+      <UrgentBand
+        items={[
+          ...(noGroup.length > 0 && groups.length > 0
+            ? [
+                {
+                  key: "no-group",
+                  level: "warn" as const,
+                  text: `${noGroup.length} personne${noGroup.length > 1 ? "s" : ""} sans groupe`,
+                  detail: noGroup.map((r) => r.name).join(", "),
+                  action: { id: "g-nogroup", label: "Faire les groupes", href: makeGroups.href },
+                },
+              ]
+            : []),
+          ...groups.flatMap((g) => {
+            const gone = g.members.filter((m) => leftIds.has(m.id));
+            return gone.length > 0
+              ? [
+                  {
+                    key: `gone-${g.id}`,
+                    level: "warn" as const,
+                    text: `${g.name} : ${gone.length} personne${gone.length > 1 ? "s parties" : " partie"} encore dans le groupe`,
+                    detail: gone.map((m) => `${m.first_name} ${m.last_name}`).join(", "),
+                    action: {
+                      id: "g-gone",
+                      label: "Voir le groupe",
+                      href: `/modules/${id}/groups/${g.id}`,
+                    },
+                  },
+                ]
+              : [];
+          }),
+        ]}
+      />
+      <MainSideLayout side={<ModuleRoster moduleId={id} rows={roster} />}>
+        <section aria-labelledby="groups">
+          <h2 id="groups" className="sr-only">
+            Groupes
+          </h2>
+          {groups.length === 0 ? (
+            <EmptyState
+              compact
+              title="Pas encore de groupes"
+              description="Crée un groupe (TP, TD, projet) pour y rattacher les étudiant·es et saisir les notes. Il faut des étudiant·es dans le module pour former des groupes."
+              actions={[
+                { label: "Faire les groupes", href: `/modules/${mod.id}/groups/wizard` },
+                { label: "Ajouter les étudiant·es", href: `/modules/${mod.id}/groups/import` },
+              ]}
+            />
+          ) : (
+            <ul className="grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-3">
+              {groups.map((g) => (
+                <li key={g.id}>
+                  <Link
+                    href={`/modules/${mod.id}/groups/${g.id}`}
+                    className="hover:bg-accent focus-visible:ring-ring block rounded-lg border p-3 focus-visible:ring-2 focus-visible:outline-none"
+                  >
+                    <p className="font-medium">{g.name}</p>
+                    {(() => {
+                      // Les personnes parties ne comptent plus ; elles restent visibles, grisées.
+                      const active = g.members.filter((m) => !leftIds.has(m.id)).length;
+                      const gone = g.members.length - active;
+                      return (
+                        <p className="text-muted-foreground text-sm">
+                          {active} étudiant·e{active > 1 ? "s" : ""}
+                          {gone ? ` · ${gone} parti·e${gone > 1 ? "s" : ""}` : ""}
+                        </p>
+                      );
+                    })()}
+                    {g.members.length > 0 ? (
+                      <span className="mt-2 flex flex-wrap gap-1" aria-hidden>
+                        {g.members.slice(0, 8).map((m) => (
+                          <span
+                            key={m.id}
+                            className={leftIds.has(m.id) ? "opacity-40 grayscale" : ""}
+                          >
+                            <StudentPhoto student={m} size="sm" />
+                          </span>
+                        ))}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </MainSideLayout>
     </div>
   );
 }

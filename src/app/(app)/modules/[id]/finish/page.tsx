@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { MainSideLayout } from "@/components/ui/layouts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -83,100 +84,121 @@ export default async function FinishModulePage({ params }: PageProps<"/modules/[
   const card = "bg-card rounded-xl border p-5";
 
   return (
-    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-      <section aria-labelledby="tm" className={`${card} min-w-0 flex-[3_1_0] space-y-3`}>
-        <PageHeader
-          title={<span id="tm">Terminer le module</span>}
-          meta="Tout ce qu’il reste avant de le terminer. Rien n’est bloquant : tu peux revenir."
-        />
-        <ul className="divide-y">
-          {items.map((i) => (
-            <li key={i.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <div className="flex items-center gap-3">
-                <Pill tone={i.done ? "ok" : i.optional ? "plain" : "warn"}>
-                  {i.done ? "✓" : i.optional ? "·" : "!"}
-                </Pill>
-                <div>
-                  {i.href?.startsWith("#") ? (
-                    // Ancre native : elle défile et surligne à chaque clic, même si l’adresse la porte déjà.
-                    <a href={i.href} className="font-bold underline-offset-2 hover:underline">
-                      {i.label}
-                    </a>
-                  ) : i.href ? (
-                    <Link href={i.href} className="font-bold underline-offset-2 hover:underline">
-                      {i.label}
-                    </Link>
-                  ) : (
-                    <strong>{i.label}</strong>
-                  )}
-                  <div className="text-muted-foreground text-sm">{i.detail}</div>
+    <div className="space-y-5">
+      <PageHeader
+        title="Terminer le module"
+        meta="Tout ce qu’il reste avant de le terminer. Rien n’est bloquant : tu peux revenir."
+        primary={
+          mod.finished_at
+            ? null
+            : { id: "fi-end", label: "Terminer le module", href: "#retour-module" }
+        }
+      />
+      <MainSideLayout
+        side={
+          <>
+            <section
+              aria-labelledby="cl"
+              className="bg-primary/10 border-primary/50 space-y-2 rounded-xl border p-5"
+            >
+              <h2 id="cl" className="text-sm font-semibold">
+                Terminer
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                {mod.finished_at
+                  ? "Ce module est terminé et archivé. Tu peux encore écrire ton retour ; pour le rouvrir, passe par la liste des modules (« Terminés »)."
+                  : "Le module est archivé : il sort de « En cours » et du tableau de bord. Tu le retrouves dans « Terminés », et tu peux le rouvrir."}
+              </p>
+            </section>
+            <section aria-labelledby="fb" className={`${card} space-y-2`}>
+              <h2 id="fb" className="text-sm font-semibold">
+                Retour des étudiant·es
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                Un questionnaire anonyme à leur envoyer, pour savoir quoi améliorer la prochaine
+                fois.
+              </p>
+              <Button asChild variant="outline" size="touch">
+                <Link href={`/modules/${mod.id}/feedback`}>Ouvrir le questionnaire</Link>
+              </Button>
+            </section>
+            <section aria-labelledby="ar" className={`${card} space-y-1`}>
+              <h2 id="ar" className="text-sm font-semibold">
+                Ce qui reste accessible
+              </h2>
+              <p className="text-muted-foreground text-sm">
+                Notes, résultats publiés, observations et facture restent consultables. Les
+                étudiant·es gardent leur lien personnel.
+              </p>
+            </section>
+          </>
+        }
+      >
+        <section aria-labelledby="tm" className={`${card} space-y-3`}>
+          <h2 id="tm" className="text-sm font-semibold">
+            Ce qu’il reste
+          </h2>
+          <ul className="divide-y">
+            {items.map((i) => (
+              <li key={i.key} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div className="flex items-center gap-3">
+                  <Pill tone={i.done ? "ok" : i.optional ? "plain" : "warn"}>
+                    {i.done ? "✓" : i.optional ? "·" : "!"}
+                  </Pill>
+                  <div>
+                    {i.href?.startsWith("#") ? (
+                      // Ancre native : elle défile et surligne à chaque clic, même si l’adresse la porte déjà.
+                      <a href={i.href} className="font-bold underline-offset-2 hover:underline">
+                        {i.label}
+                      </a>
+                    ) : i.href ? (
+                      <Link href={i.href} className="font-bold underline-offset-2 hover:underline">
+                        {i.label}
+                      </Link>
+                    ) : (
+                      <strong>{i.label}</strong>
+                    )}
+                    <div className="text-muted-foreground text-sm">{i.detail}</div>
+                  </div>
                 </div>
-              </div>
-              <Pill tone={i.done ? "ok" : i.optional ? "plain" : "warn"}>
-                {i.done ? "Fait" : i.optional ? "Facultatif" : "À faire"}
-              </Pill>
-            </li>
-          ))}
-        </ul>
-        <section aria-labelledby="admin-docs" className="space-y-2 border-t pt-3">
-          <h2 id="admin-docs" className="text-sm font-semibold">
-            Documents administratifs
-          </h2>
-          <AdminDocsChecklist
-            moduleId={mod.id}
-            adminDocs={(mod.admin_docs as Record<string, boolean>) ?? {}}
-          />
+                <Pill tone={i.done ? "ok" : i.optional ? "plain" : "warn"}>
+                  {i.done ? "Fait" : i.optional ? "Facultatif" : "À faire"}
+                </Pill>
+              </li>
+            ))}
+          </ul>
+          <section aria-labelledby="admin-docs" className="space-y-2 border-t pt-3">
+            <h2 id="admin-docs" className="text-sm font-semibold">
+              Documents administratifs
+            </h2>
+            <AdminDocsChecklist
+              moduleId={mod.id}
+              adminDocs={(mod.admin_docs as Record<string, boolean>) ?? {}}
+            />
+          </section>
         </section>
-        <div className="flex flex-wrap items-center gap-2 border-t pt-3">
-          <h2 className="text-sm font-semibold">Ton retour, pour toi seule</h2>
-          <Pill tone="plain">Privé</Pill>
-        </div>
         {mod.finished_at && !askNote ? null : (
-          <FinishModuleForm
-            id={mod.id}
-            name={mod.name}
-            askNote={askNote}
-            initialNote={note ?? ""}
-            finished={!!mod.finished_at}
-          />
+          <section
+            id="retour-module"
+            aria-labelledby="retour-titre"
+            className={`${card} scroll-mt-4 space-y-3`}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="retour-titre" className="text-sm font-semibold">
+                Ton retour, pour toi seule
+              </h2>
+              <Pill tone="plain">Privé</Pill>
+            </div>
+            <FinishModuleForm
+              id={mod.id}
+              name={mod.name}
+              askNote={askNote}
+              initialNote={note ?? ""}
+              finished={!!mod.finished_at}
+            />
+          </section>
         )}
-      </section>
-
-      <div className="min-w-0 flex-[2_1_0] space-y-4 lg:max-w-md">
-        <section
-          aria-labelledby="cl"
-          className="bg-primary/10 border-primary/50 space-y-2 rounded-xl border p-5"
-        >
-          <h2 id="cl" className="text-sm font-semibold">
-            Terminer
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            {mod.finished_at
-              ? "Ce module est terminé et archivé. Tu peux encore écrire ton retour ; pour le rouvrir, passe par la liste des modules (« Terminés »)."
-              : "Le module est archivé : il sort de « En cours » et du tableau de bord. Tu le retrouves dans « Terminés », et tu peux le rouvrir."}
-          </p>
-        </section>
-        <section aria-labelledby="fb" className={`${card} space-y-2`}>
-          <h2 id="fb" className="text-sm font-semibold">
-            Retour des étudiant·es
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Un questionnaire anonyme à leur envoyer, pour savoir quoi améliorer la prochaine fois.
-          </p>
-          <Button asChild variant="outline" size="touch">
-            <Link href={`/modules/${mod.id}/feedback`}>Ouvrir le questionnaire</Link>
-          </Button>
-        </section>
-        <section aria-labelledby="ar" className={`${card} space-y-1`}>
-          <h2 id="ar" className="text-sm font-semibold">
-            Ce qui reste accessible
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Notes, résultats publiés, observations et facture restent consultables. Les étudiant·es
-            gardent leur lien personnel.
-          </p>
-        </section>
-      </div>
+      </MainSideLayout>
     </div>
   );
 }

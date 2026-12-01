@@ -26,6 +26,7 @@ export default async function ModuleDocumentsPage({
             <strong>{documents.length}</strong> fichier{documents.length > 1 ? "s" : ""} du module
           </>
         }
+        primary={{ id: "d-add", label: "Ajouter un fichier", href: "#documents" }}
       />
 
       {/* Exports pour Moodle : une seule fois, ici (doublon D25), plus sur chaque séance. */}

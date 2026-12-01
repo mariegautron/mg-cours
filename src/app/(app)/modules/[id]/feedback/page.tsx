@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { MainSideLayout } from "@/components/ui/layouts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -82,27 +83,29 @@ export default async function FeedbackPage({ params }: PageProps<"/modules/[id]/
           Cette page sera disponible après la mise à jour de la base de données.
         </p>
       ) : (
-        <>
-          {id === AGILE_FEEDBACK_MODULE_ID && summary.total > 0 ? <FeedbackAnalysisAgile /> : null}
-
-          <section aria-labelledby="fl" className={`${card} space-y-3`}>
-            <h2 id="fl" className="text-sm font-semibold">
-              Donner accès au questionnaire
-            </h2>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-              <div className="min-w-0 flex-1 space-y-2">
-                <FeedbackControls moduleId={id} url={url} sentAt={link?.sent_at ?? null} />
+        <MainSideLayout
+          side={
+            <section aria-labelledby="fl" className={`${card} space-y-3`}>
+              <h2 id="fl" className="text-sm font-semibold">
+                Donner accès au questionnaire
+              </h2>
+              <div className="flex flex-col gap-4">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <FeedbackControls moduleId={id} url={url} sentAt={link?.sent_at ?? null} />
+                </div>
+                {qr ? (
+                  <div
+                    role="img"
+                    aria-label="QR code vers le questionnaire"
+                    className="size-40 shrink-0 rounded-md bg-white p-1 [&>svg]:size-full"
+                    dangerouslySetInnerHTML={{ __html: qr }}
+                  />
+                ) : null}
               </div>
-              {qr ? (
-                <div
-                  role="img"
-                  aria-label="QR code vers le questionnaire"
-                  className="size-40 shrink-0 rounded-md bg-white p-1 [&>svg]:size-full"
-                  dangerouslySetInnerHTML={{ __html: qr }}
-                />
-              ) : null}
-            </div>
-          </section>
+            </section>
+          }
+        >
+          {id === AGILE_FEEDBACK_MODULE_ID && summary.total > 0 ? <FeedbackAnalysisAgile /> : null}
 
           <section aria-labelledby="fr" className={`${card} space-y-4`}>
             <h2 id="fr" className="text-sm font-semibold">
@@ -116,7 +119,7 @@ export default async function FeedbackPage({ params }: PageProps<"/modules/[id]/
               <FeedbackResults summary={summary} hasAnalysis={id === AGILE_FEEDBACK_MODULE_ID} />
             )}
           </section>
-        </>
+        </MainSideLayout>
       )}
 
       <Button asChild variant="ghost" size="touch">

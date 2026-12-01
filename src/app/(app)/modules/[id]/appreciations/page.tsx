@@ -1,4 +1,7 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { MainSideLayout } from "@/components/ui/layouts";
+import { Fold } from "@/components/ui/fold";
+import { UrgentBand } from "@/components/ui/urgent-band";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,8 +20,6 @@ import { getModule } from "@/lib/modules/queries";
 import { getSchoolRulesForModule } from "@/lib/settings/rules-queries";
 import { notebookStudents } from "@/lib/notebook/notebook";
 import { listModuleGroups } from "@/lib/students/queries";
-import { ClassOverview } from "@/components/students/class-overview";
-import { loadClassOverview } from "@/lib/students/class-overview-queries";
 
 export const metadata: Metadata = { title: "Appréciations" };
 
@@ -61,8 +62,11 @@ export default async function AppreciationsPage({
       .map((s) => ({ id: s.id, firstName: s.first_name, lastName: s.last_name })),
   ).map((s) => ({ id: s.id, name: `${s.firstName} ${s.lastName}` }));
   const written = rows.filter((r) => r.text.trim() !== "").length;
-  // « Observations » de la classe, par personne et par groupe : ici, où elles servent à écrire.
-  const { overview, groupRows } = await loadClassOverview(id);
+  const toReport = students.filter((s) => {
+    const row = rows.find((r) => r.studentId === s.id);
+    return !!row?.text.trim() && row.text !== (appreciations.reported.get(s.id) ?? null);
+  }).length;
+  const nextId = sortRows(rows).find((r) => r.text.trim() === "")?.studentId ?? null;
 
   return (
     <div className="space-y-5">
@@ -74,6 +78,15 @@ export default async function AppreciationsPage({
             <strong>{students.length - notValidated.length}</strong> validée
             {students.length - notValidated.length > 1 ? "s" : ""} sur {students.length}
           </>
+        }
+        primary={
+          nextId
+            ? {
+                id: "ap-next",
+                label: "Rédiger la suivante",
+                href: `/modules/${id}/appreciations/${nextId}`,
+              }
+            : null
         }
         more={[
           {
@@ -92,25 +105,95 @@ export default async function AppreciationsPage({
         />
       ) : (
         <>
-          {publication ? (
-            <section aria-labelledby="pu" className="bg-card space-y-2 rounded-xl border px-5 py-3">
-              <h2 id="pu" className="text-sm font-semibold">
-                Espaces étudiant·es
-              </h2>
-              <AppreciationPublication
-                moduleId={id}
-                published={publication.published}
-                notValidated={notValidated}
-                pendingNames={publication.pending
-                  .flatMap((sid) => nameOf.get(sid) ?? [])
-                  .sort((a, b) => a.localeCompare(b, "fr"))}
-              />
-            </section>
-          ) : null}
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+          <UrgentBand
+            items={
+              toReport > 0
+                ? [
+                    {
+                      key: "report",
+                      level: "warn",
+                      text: `${toReport} appréciation${toReport > 1 ? "s" : ""} à reporter dans Hyperplanning`,
+                      action: { id: "ap-report", label: "Reporter", href: "#ex" },
+                    },
+                  ]
+                : []
+            }
+          />
+          <MainSideLayout
+            side={
+              <>
+                <section aria-label="Avancement" className="bg-card rounded-xl border p-5">
+                  <p className="title-display text-2xl">
+                    {written} / {students.length}
+                  </p>
+                  <p className="text-muted-foreground text-[0.8125rem]">rédigées</p>
+                </section>
+                <section
+                  aria-labelledby="ex"
+                  className="bg-primary/10 space-y-2 rounded-xl border p-5"
+                >
+                  <h2 id="ex" className="text-sm font-semibold">
+                    Reporter dans Hyperplanning
+                  </h2>
+                  <AppreciationExport
+                    moduleId={id}
+                    rows={rows}
+                    tooLong={tooLong}
+                    notValidated={notValidated}
+                  />
+                </section>
+                {publication ? (
+                  <section
+                    aria-labelledby="pu"
+                    className="bg-card space-y-2 rounded-xl border px-5 py-3"
+                  >
+                    <h2 id="pu" className="text-sm font-semibold">
+                      Espaces étudiant·es
+                    </h2>
+                    <AppreciationPublication
+                      moduleId={id}
+                      published={publication.published}
+                      notValidated={notValidated}
+                      pendingNames={publication.pending
+                        .flatMap((sid) => nameOf.get(sid) ?? [])
+                        .sort((a, b) => a.localeCompare(b, "fr"))}
+                    />
+                  </section>
+                ) : null}
+                <Fold title="Comment les rédiger" hint={`${rules.appreciationMax} caractères`}>
+                  <p className="text-muted-foreground text-sm">
+                    {mod.school ? (
+                      <>
+                        Longueur maximale pour {mod.school.name} (celle du champ d’Hyperplanning)
+                        :{" "}
+                      </>
+                    ) : (
+                      <>Limite par défaut : </>
+                    )}
+                    <strong className="text-foreground">{rules.appreciationMax} caractères</strong>.{" "}
+                    {mod.school ? (
+                      <Link
+                        href={`/settings?retour=${encodeURIComponent(`/modules/${id}/appreciations`)}#rules-${mod.school.id}`}
+                        className="underline underline-offset-2"
+                      >
+                        Changer cette limite pour {mod.school.name}
+                      </Link>
+                    ) : (
+                      <Link href={`/modules/${id}/edit`} className="underline underline-offset-2">
+                        Choisir l’école du module
+                      </Link>
+                    )}
+                  </p>
+                  <p className="text-muted-foreground text-sm">
+                    Un point fort, un axe de progrès, un encouragement. Au « tu ».
+                  </p>
+                </Fold>
+              </>
+            }
+          >
             <section
               aria-labelledby="ap"
-              className="bg-card min-w-0 flex-[3_1_0] space-y-1 rounded-xl border p-5"
+              className="bg-card min-w-0 space-y-1 rounded-xl border p-5"
             >
               <h2 id="ap" className="sr-only text-sm font-semibold">
                 Appréciations par personne
@@ -133,69 +216,9 @@ export default async function AppreciationsPage({
                 )}
               />
             </section>
-
-            <div className="min-w-0 flex-[2_1_0] space-y-4">
-              <section aria-labelledby="rg" className="bg-card space-y-2 rounded-xl border p-5">
-                <h2 id="rg" className="text-sm font-semibold">
-                  Comment les rédiger
-                </h2>
-                <p className="text-muted-foreground text-sm">
-                  {mod.school ? (
-                    <>
-                      Longueur maximale pour {mod.school.name} (celle du champ d’Hyperplanning)
-                      :{" "}
-                    </>
-                  ) : (
-                    <>Limite par défaut : </>
-                  )}
-                  <strong className="text-foreground">{rules.appreciationMax} caractères</strong>.{" "}
-                  {mod.school ? (
-                    <Link
-                      href={`/settings?retour=${encodeURIComponent(`/modules/${id}/appreciations`)}#rules-${mod.school.id}`}
-                      className="underline underline-offset-2"
-                    >
-                      Changer cette limite pour {mod.school.name}
-                    </Link>
-                  ) : (
-                    <Link href={`/modules/${id}/edit`} className="underline underline-offset-2">
-                      Choisir l’école du module
-                    </Link>
-                  )}
-                </p>
-                <p className="text-muted-foreground text-sm">
-                  Un point fort, un axe de progrès, un encouragement. Au « tu ».
-                </p>
-              </section>
-              <section
-                aria-labelledby="ex"
-                className="bg-primary/10 space-y-2 rounded-xl border p-5"
-              >
-                <h2 id="ex" className="text-sm font-semibold">
-                  Reporter dans Hyperplanning
-                </h2>
-                <AppreciationExport
-                  moduleId={id}
-                  rows={rows}
-                  tooLong={tooLong}
-                  notValidated={notValidated}
-                />
-              </section>
-            </div>
-          </div>
+          </MainSideLayout>
         </>
       )}
-
-      {overview.length > 0 ? (
-        <section aria-labelledby="observations" className="rounded-lg border p-4">
-          <h2 id="observations" className="mb-2 text-sm font-semibold">
-            Observations
-          </h2>
-          <p className="text-muted-foreground mb-2 text-sm">
-            Tes observations privées, par personne. Clique un titre de colonne pour trier.
-          </p>
-          <ClassOverview moduleId={id} rows={overview} groups={groupRows} />
-        </section>
-      ) : null}
     </div>
   );
 }

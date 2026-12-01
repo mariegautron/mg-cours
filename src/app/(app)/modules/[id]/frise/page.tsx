@@ -1,5 +1,7 @@
 import { frDate } from "@/lib/fr-time";
-import { ObjectTabs } from "@/components/assessments/object-tabs";
+import { MainSideLayout } from "@/components/ui/layouts";
+import { Fold } from "@/components/ui/fold";
+import { UrgentBand } from "@/components/ui/urgent-band";
 import { StudentLinksPanel } from "@/components/modules/student-links-panel";
 import { PageHeader } from "@/components/ui/page-header";
 import { Status } from "@/components/dashboard/pill";
@@ -75,87 +77,87 @@ export default async function FrisePage({ params }: PageProps<"/modules/[id]/fri
         ]}
       />
 
-      <ObjectTabs
-        label="Parties de l’espace étudiant·es"
-        actionId="sp-tabs"
-        tabs={[
-          {
-            key: "contenu",
-            label: "Ce qu’ils voient",
-            content: (
-              <>
-                {" "}
-                <section aria-labelledby="frise-titre" className={card}>
-                  <h2 id="frise-titre" className="mb-3 text-sm font-semibold">
-                    La frise du module
-                  </h2>
-                  <FriseProjected frise={frise} embedded />
-                </section>
-                <div className="flex flex-wrap items-start gap-5 lg:flex-nowrap">
-                  <div className="w-full min-w-0 flex-1 lg:basis-0">
-                    <ShareLinkPanel
-                      moduleId={id}
-                      available={share.available}
-                      active={share.active}
-                      evaluationList={assessments
-                        .filter((a) => !a.makeup_of_id)
-                        .map((a) => ({
-                          id: a.id,
-                          title: a.title,
-                          included: canPresent(a.prep_status),
-                          canMarkReady: !canPresent(a.prep_status) && subjectSections(a).length > 0,
-                          reason: !canPresent(a.prep_status)
-                            ? subjectSections(a).length > 0
-                              ? "sujet rédigé mais au statut « À construire »"
-                              : "sujet à rédiger"
-                            : !a.date && !a.course_id
-                              ? "date à renseigner (visible quand même)"
-                              : null,
-                          href: `/modules/${id}/assessments/${a.id}`,
-                        }))}
-                      counts={{
-                        brief: !!espace.brief,
-                        evaluations: espace.evaluations.length,
-                        grids: espace.evaluations.filter((e) => e.grid).length,
-                        resources: espace.courses.reduce((n, c) => n + c.resources.length, 0),
-                      }}
-                    />
-                  </div>
-                  <section
-                    aria-labelledby="etu"
-                    className={`${card} w-full min-w-0 lg:w-[26rem] lg:flex-none`}
-                  >
-                    <h2 id="etu" className="mb-1 text-sm font-semibold">
-                      Ce que voient les étudiant·es
-                    </h2>
-                    <p className="text-muted-foreground mb-3 text-sm">
-                      La page du lien, sur un téléphone : l’état au moment où tu crées le lien.
-                    </p>
-                    <div className="bg-background rounded-xl border p-4">
-                      <FriseStudent frise={frise} today={today} embedded />
-                    </div>
-                  </section>
-                </div>
-              </>
-            ),
-          },
-          {
-            key: "liens",
-            label: "Liens et accès",
-            content: (
-              <section aria-label="Liens et accès" className={card}>
-                <StudentLinksPanel
-                  moduleId={id}
-                  available={studentLinks.available}
-                  students={studentLinks.students}
-                  active={studentLinks.active}
-                  rows={studentLinks.rows}
-                />
-              </section>
-            ),
-          },
-        ]}
+      <UrgentBand
+        items={
+          share.active?.stale
+            ? [
+                {
+                  key: "stale",
+                  level: "warn",
+                  text: "Des changements ne sont pas encore publiés",
+                  action: { id: "sp-stale", label: "Mettre à jour", href: "#share" },
+                },
+              ]
+            : []
+        }
       />
+
+      <MainSideLayout
+        side={
+          <>
+            <ShareLinkPanel
+              moduleId={id}
+              available={share.available}
+              active={share.active}
+              evaluationList={assessments
+                .filter((a) => !a.makeup_of_id)
+                .map((a) => ({
+                  id: a.id,
+                  title: a.title,
+                  included: canPresent(a.prep_status),
+                  canMarkReady: !canPresent(a.prep_status) && subjectSections(a).length > 0,
+                  reason: !canPresent(a.prep_status)
+                    ? subjectSections(a).length > 0
+                      ? "sujet rédigé mais au statut « À construire »"
+                      : "sujet à rédiger"
+                    : !a.date && !a.course_id
+                      ? "date à renseigner (visible quand même)"
+                      : null,
+                  href: `/modules/${id}/assessments/${a.id}`,
+                }))}
+              counts={{
+                brief: !!espace.brief,
+                evaluations: espace.evaluations.length,
+                grids: espace.evaluations.filter((e) => e.grid).length,
+                resources: espace.courses.reduce((n, c) => n + c.resources.length, 0),
+              }}
+            />
+
+            <Fold
+              id="liens"
+              title="Liens personnels"
+              hint={`${studentLinks.active} actif${studentLinks.active > 1 ? "s" : ""}`}
+            >
+              <StudentLinksPanel
+                moduleId={id}
+                available={studentLinks.available}
+                students={studentLinks.students}
+                active={studentLinks.active}
+                rows={studentLinks.rows}
+              />
+            </Fold>
+          </>
+        }
+      >
+        <section aria-labelledby="frise-titre" className={card}>
+          <h2 id="frise-titre" className="mb-3 text-sm font-semibold">
+            La frise du module
+          </h2>
+          <FriseProjected frise={frise} embedded />
+        </section>
+
+        <section aria-labelledby="etu" className={card}>
+          <h2 id="etu" className="mb-1 text-sm font-semibold">
+            Ce que voient les étudiant·es
+          </h2>
+          <p className="text-muted-foreground mb-3 text-sm">
+            La page du lien, sur un téléphone : l’état au moment où tu crées le lien.
+          </p>
+          <div className="bg-background rounded-xl border p-4">
+            <FriseStudent frise={frise} today={today} embedded />
+          </div>
+        </section>
+      </MainSideLayout>
     </div>
   );
 }
