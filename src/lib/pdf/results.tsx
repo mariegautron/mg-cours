@@ -1,15 +1,17 @@
 import { formatNumber } from "@/lib/format";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import { PDF_FONT } from "@/lib/pdf/document-fonts";
+
 import type { ResultCriterionLine, ResultSheet } from "@/lib/assessments/results";
 
 import { APP_NAME } from "@/lib/brand";
 import { MarkdownPdf } from "@/lib/pdf/markdown-view";
 
 const styles = StyleSheet.create({
-  page: { padding: 40, fontSize: 11, fontFamily: "Helvetica", color: "#111" },
+  page: { padding: 40, fontSize: 11, fontFamily: PDF_FONT, color: "#111" },
   footer: { position: "absolute", bottom: 20, left: 40, right: 40, fontSize: 8, color: "#777" },
-  title: { fontSize: 18, fontFamily: "Helvetica-Bold", marginBottom: 4 },
+  title: { fontSize: 18, fontWeight: 700, marginBottom: 4 },
   sub: { color: "#555", marginBottom: 14 },
   who: { fontSize: 12, marginBottom: 12 },
   row: {
@@ -24,7 +26,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 10,
     paddingVertical: 3,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     backgroundColor: "#f3f3f3",
   },
   criterion: { flex: 1, paddingRight: 8 },
@@ -32,10 +34,10 @@ const styles = StyleSheet.create({
   ref: { color: "#555", fontSize: 9 },
   level: { color: "#333", fontSize: 10, marginTop: 2 },
   gridLevel: { color: "#555", fontSize: 8, marginTop: 1 },
-  comment: { fontSize: 10, marginTop: 2, fontFamily: "Helvetica-Oblique" },
+  comment: { fontSize: 10, marginTop: 2, fontStyle: "italic" },
   overflow: { marginTop: 2, color: "#555" },
-  total: { marginTop: 10, fontSize: 14, fontFamily: "Helvetica-Bold" },
-  h: { fontFamily: "Helvetica-Bold", marginTop: 14, marginBottom: 3 },
+  total: { marginTop: 10, fontSize: 14, fontWeight: 700 },
+  h: { fontWeight: 700, marginTop: 14, marginBottom: 3 },
 });
 
 /** Points d'un critère : « 4 / 6 », « +0,5 » pour un bonus, « validé d'office » sinon. */

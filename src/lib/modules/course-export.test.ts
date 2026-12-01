@@ -58,4 +58,53 @@ describe("toExportCourses", () => {
     expect(course.number).toBe(1);
     expect(course.resources[0]).not.toHaveProperty("audience");
   });
+
+  it("retire corrigés, banques de questions et fiches « pour aller plus loin » destinés aux étudiant·es", () => {
+    const [course] = toExportCourses([
+      {
+        ...rows[0],
+        course_resource: [
+          { role: "primary", resource: { ...resource("Cours", "students"), id: "a" } },
+          {
+            role: "secondary",
+            resource: { ...resource("Exercice 1", "students"), id: "b", kind: "answer_key" },
+          },
+          { role: "secondary", resource: { ...resource("Corrigé du TP", "students"), id: "c" } },
+          {
+            role: "secondary",
+            resource: { ...resource("QCM", "students"), id: "d", kind: "question_bank" },
+          },
+          {
+            role: "secondary",
+            resource: { ...resource("Scrum pour aller plus loin", "students"), id: "e" },
+          },
+        ],
+      },
+    ]);
+    expect(course.resources.map((r) => r.title)).toEqual(["Cours"]);
+  });
+
+  it("suit les choix « Pour moi » de la séance et l'ordre du déroulé", () => {
+    const [course] = toExportCourses(
+      [
+        {
+          ...rows[0],
+          id: "s1",
+          hidden_keys: ["resource:b"],
+          course_resource: [
+            { role: "primary", resource: { ...resource("A", "students"), id: "a" } },
+            { role: "secondary", resource: { ...resource("B", "students"), id: "b" } },
+            { role: "secondary", resource: { ...resource("C", "students"), id: "c" } },
+          ],
+        },
+      ],
+      { orders: new Map([["s1", ["c", "b", "a"]]]) },
+    );
+    expect(course.resources.map((r) => r.title)).toEqual(["C", "A"]);
+  });
+
+  it("PDF des corrigés : seulement les corrigés, même réservés à l'enseignante", () => {
+    const [course] = toExportCourses(rows, { answers: true });
+    expect(course.resources.map((r) => r.title)).toEqual(["Corrigé cartographie"]);
+  });
 });

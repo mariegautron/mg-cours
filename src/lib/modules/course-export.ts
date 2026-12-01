@@ -1,5 +1,14 @@
 import type { Json } from "@/types/db";
-import { studentFacing, type ResourceAudience, type ResourceStatus } from "@/lib/resources/kind";
+import { formatTime } from "@/lib/modules/course-duration";
+import { orderResources } from "@/lib/modules/session-builder";
+import { resolveHidden } from "@/lib/present/items";
+import { resourceKey } from "@/lib/present/plan";
+import {
+  studentFacing,
+  type ResourceAudience,
+  type ResourceKind,
+  type ResourceStatus,
+} from "@/lib/resources/kind";
 
 export interface CourseExport {
   module: {
@@ -15,6 +24,11 @@ export interface CourseExport {
     number: number;
     title: string;
     sessionDate: string | null;
+    /** Horaires « 09:00 », absents si non saisis. */
+    startTime?: string | null;
+    endTime?: string | null;
+    /** Lien des diapositives de la séance. */
+    slidesUrl?: string | null;
     objectives: string[];
     material: string | null;
     /** Dernière modification de ses fiches (ISO) ; null sans fiche datée. */
@@ -33,8 +47,14 @@ export interface CourseExport {
 
 /** Séance telle que lue en base pour l'export (séances triées par `position`). */
 export interface ExportCourseRow {
+  id?: string;
   title: string;
   session_date: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
+  slides_url?: string | null;
+  /** Éléments « Pour moi » choisis pour la séance (null : valeurs par défaut). */
+  hidden_keys?: string[] | null;
   learning_objectives: string[];
   material: string | null;
   course_resource: {
@@ -49,26 +69,56 @@ export interface ExportCourseRow {
       url: string | null;
       audience: ResourceAudience;
       status: ResourceStatus;
+      kind?: ResourceKind | null;
     } | null;
   }[];
 }
 
+/** Types de fiches qui ne vont jamais dans le PDF des cours (ils ont leur propre export ou restent privés). */
+const NOT_IN_COURSE_PDF: ReadonlySet<string> = new Set([
+  "answer_key",
+  "question_bank",
+  "teacher_notes",
+]);
+
+/** Un corrigé : fiche de type corrigé, ou dont le titre commence par « Corrigé ». */
+export const isAnswerKey = (r: { kind?: string | null; title: string }) =>
+  r.kind === "answer_key" || /^\s*corrig[ée]/i.test(r.title);
+
+type Row = ExportCourseRow["course_resource"][number]["resource"] & {};
+
 /**
- * Séances du PDF « cours », destiné aux étudiant·es : ressource principale d'abord, et jamais
- * de ressource réservée à l'enseignante (corrigés, banques de questions, notes).
+ * Séances du PDF « cours », destiné aux étudiant·es et à l'école : dans l'ordre du déroulé choisi
+ * pour la séance (sinon la principale d'abord), sans fiche réservée à l'enseignante, ni corrigé,
+ * banque de questions ou note, ni fiche gardée « Pour moi » (mêmes règles que la projection).
+ * `answers` : l'inverse, les seuls corrigés de chaque séance (PDF « Corrigés », pour Marie).
  */
-export function toExportCourses(rows: ExportCourseRow[]): CourseExport["courses"] {
+export function toExportCourses(
+  rows: ExportCourseRow[],
+  options: { orders?: ReadonlyMap<string, readonly string[]>; answers?: boolean } = {},
+): CourseExport["courses"] {
   return rows.map((c, i) => {
-    const shown = studentFacing(
-      [...c.course_resource]
-        .sort((a, b) => (a.role === b.role ? 0 : a.role === "primary" ? -1 : 1))
-        .map((cr) => cr.resource)
-        .filter((r) => r !== null),
-    );
+    const all = [...c.course_resource]
+      .sort((a, b) => (a.role === b.role ? 0 : a.role === "primary" ? -1 : 1))
+      .map((cr) => cr.resource)
+      .filter((r): r is Row => r !== null);
+    const withIds = all.map((r, j) => ({ ...r, id: r.id ?? `sans-id-${j}` }));
+    const ordered = orderResources(withIds, c.id ? options.orders?.get(c.id) : null);
+    let shown: typeof ordered;
+    if (options.answers) {
+      shown = ordered.filter(isAnswerKey);
+    } else {
+      const facing = studentFacing(ordered).filter((r) => !NOT_IN_COURSE_PDF.has(r.kind ?? ""));
+      const hidden = resolveHidden(null, c.hidden_keys, facing);
+      shown = facing.filter((r) => !hidden.has(resourceKey(r.id)) && !isAnswerKey(r));
+    }
     return {
       number: i + 1,
       title: c.title,
       sessionDate: c.session_date,
+      startTime: formatTime(c.start_time ?? null) || null,
+      endTime: formatTime(c.end_time ?? null) || null,
+      slidesUrl: c.slides_url?.trim() || null,
       objectives: c.learning_objectives,
       material: c.material,
       updatedAt:
@@ -77,7 +127,7 @@ export function toExportCourses(rows: ExportCourseRow[]): CourseExport["courses"
           .sort()
           .at(-1) || null,
       resources: shown.map(({ id, title, description, content, url, files }) => ({
-        id: id ?? null,
+        id: id.startsWith("sans-id-") ? null : id,
         title,
         description,
         content,

@@ -241,6 +241,21 @@ export default async function AssessmentPage({
             ? { id: "ev-cons", label: "Voir les consignes", href: `${base}/consignes` }
             : null,
           quizInMenu ? { id: "ev-qcm", label: "QCM en ligne", href: `${base}/quiz` } : null,
+          // Pour Hyperplanning (sujet et corrigé joints à la note) : les PDF de cette évaluation.
+          ready && !assessment.makeup_of_id
+            ? {
+                id: "ev-pdfsubject",
+                element: (
+                  <DownloadButton
+                    href={`/api/modules/${id}/evaluations?assessment=${assessmentId}`}
+                    kind="zip"
+                    doneLabel="Sujet, critères et corrigé téléchargés."
+                  >
+                    Sujet et corrigé (zip, Hyperplanning)
+                  </DownloadButton>
+                ),
+              }
+            : null,
           assessment.grading_grid && ready
             ? {
                 id: "ev-pdfgrid",

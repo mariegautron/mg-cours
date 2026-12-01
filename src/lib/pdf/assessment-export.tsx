@@ -1,21 +1,24 @@
 import { formatNumber } from "@/lib/format";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import { PDF_FONT } from "@/lib/pdf/document-fonts";
+
 import type { ProjectContext, QcmPlan, QcmTheme } from "@/lib/assessments/export";
+import { formatMinutes } from "@/lib/modules/activity";
 import { dueLabel } from "@/lib/modules/espace";
 
-import { MarkdownPdf } from "@/lib/pdf/markdown-view";
+import { MarkdownPdf, type ImageMap } from "@/lib/pdf/markdown-view";
 
 const styles = StyleSheet.create({
-  page: { padding: 40, fontSize: 11, fontFamily: "Helvetica", color: "#111", lineHeight: 1.4 },
-  title: { fontSize: 18, fontFamily: "Helvetica-Bold", marginBottom: 4 },
+  page: { padding: 40, fontSize: 11, fontFamily: PDF_FONT, color: "#111", lineHeight: 1.4 },
+  title: { fontSize: 18, fontWeight: 700, marginBottom: 4 },
   sub: { color: "#555", marginBottom: 12 },
-  h2: { fontSize: 13, fontFamily: "Helvetica-Bold", marginTop: 12, marginBottom: 4 },
+  h2: { fontSize: 13, fontWeight: 700, marginTop: 12, marginBottom: 4 },
   criterion: { paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: "#ddd" },
   head: { flexDirection: "row", justifyContent: "space-between" },
-  label: { flex: 1, paddingRight: 8, fontFamily: "Helvetica-Bold" },
+  label: { flex: 1, paddingRight: 8, fontWeight: 700 },
   level: { flexDirection: "row", marginTop: 2, paddingLeft: 8, fontSize: 10 },
-  levelPoints: { width: 44, fontFamily: "Helvetica-Bold" },
+  levelPoints: { width: 44, fontWeight: 700 },
   ref: { color: "#555", fontSize: 9, marginTop: 2 },
 });
 
@@ -41,7 +44,7 @@ const subtitle = (c: Context, what: string) =>
     c.moduleName,
     c.type,
     fmtDate(c.date),
-    c.durationMinutes ? `${c.durationMinutes} min` : null,
+    c.durationMinutes ? formatMinutes(c.durationMinutes) : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -51,9 +54,12 @@ export function SubjectDocument({
   context,
   sections,
   plan,
+  images,
 }: {
   context: Context;
   sections: { heading: string; text: string }[];
+  /** Images jointes au sujet et citées dans le texte (nom de fichier → image). */
+  images?: ImageMap;
   /** Déroulement du QCM (durée, thèmes, barème) : jamais les questions. */
   plan?: QcmPlan | null;
 }) {
@@ -68,7 +74,7 @@ export function SubjectDocument({
             context.date
               ? `Échéance ou date : ${dueLabel(context.date, context.time ?? null)}`
               : null,
-            context.durationMinutes ? `Durée : ${context.durationMinutes} min` : null,
+            context.durationMinutes ? `Durée : ${formatMinutes(context.durationMinutes)}` : null,
             context.whereToSubmit ? `Où rendre : ${context.whereToSubmit}` : null,
             context.groupGrade === undefined
               ? null
@@ -84,7 +90,7 @@ export function SubjectDocument({
         {sections.map((s) => (
           <View key={s.heading}>
             <Text style={styles.h2}>{s.heading}</Text>
-            <MarkdownPdf source={s.text} />
+            <MarkdownPdf source={s.text} images={images} />
           </View>
         ))}
         {plan ? (
@@ -92,7 +98,9 @@ export function SubjectDocument({
             <Text style={styles.h2} minPresenceAhead={80}>
               Déroulement du QCM
             </Text>
-            {plan.durationMinutes ? <Text>Durée : {plan.durationMinutes} min</Text> : null}
+            {plan.durationMinutes ? (
+              <Text>Durée : {formatMinutes(plan.durationMinutes)}</Text>
+            ) : null}
             {plan.instructions ? <MarkdownPdf source={plan.instructions} /> : null}
             {plan.themes.length ? (
               <View style={{ marginTop: 4 }}>
@@ -226,8 +234,9 @@ export function ProjectContextDocument({
               Mails du client
             </Text>
             {project.mails.map((mail, i) => (
-              <View key={i} style={styles.criterion} wrap={false}>
-                <Text style={styles.label}>
+              // Un mail plus long qu'une page se coupe au lieu d'être tronqué en bas de page.
+              <View key={i} style={styles.criterion}>
+                <Text style={styles.label} minPresenceAhead={40}>
                   {mail.title}
                   {mail.sessionNumber ? ` — envoyé en séance ${mail.sessionNumber}` : ""}
                   {mail.date ? ` (${dueLabel(mail.date, null)})` : ""}

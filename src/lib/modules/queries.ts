@@ -8,7 +8,7 @@ import {
   type ExportCourseRow,
 } from "@/lib/modules/course-export";
 import type { ImportableCourse } from "@/lib/modules/course-import";
-import { getCourseResourceOrder } from "@/lib/modules/course-plan-queries";
+import { getCourseResourceOrder, getModulePlans } from "@/lib/modules/course-plan-queries";
 import { orderResources } from "@/lib/modules/session-builder";
 import { filterSections } from "@/lib/resources/sections";
 import { createClient } from "@/lib/supabase/server";
@@ -164,10 +164,14 @@ export async function getModuleDocuments(moduleId: string): Promise<Tables<"modu
 }
 
 /**
- * Données du PDF « cours » (destiné aux étudiant·es) : séances dans l'ordre, avec le contenu
- * complet des ressources liées — sauf celles réservées à l'enseignante.
+ * Données du PDF « cours » (destiné aux étudiant·es et à l'école) : séances dans l'ordre, fiches
+ * dans l'ordre du déroulé, réduites aux parties choisies (voir `toExportCourses` pour ce qui est
+ * retiré). `answers` : seulement les corrigés (PDF « Corrigés », pour Marie).
  */
-export async function getCourseExport(moduleId: string): Promise<CourseExport | null> {
+export async function getCourseExport(
+  moduleId: string,
+  options: { answers?: boolean } = {},
+): Promise<CourseExport | null> {
   const supabase = await createClient();
   const mod = await getModule(moduleId);
   if (!mod) return null;
@@ -176,14 +180,17 @@ export async function getCourseExport(moduleId: string): Promise<CourseExport | 
     await supabase
       .from("course")
       .select(
-        "id, title, position, session_date, learning_objectives, material, course_resource(role, resource:resource_id(id, title, description, content, url, audience, status, files, updated_at))",
+        "id, title, position, session_date, start_time, end_time, slides_url, hidden_keys, learning_objectives, material, course_resource(role, resource:resource_id(id, title, description, content, url, audience, status, kind, files, updated_at))",
       )
       .eq("module_id", moduleId)
       .order("position"),
   );
   // PDF des étudiant·es : seulement les parties choisies pour chaque séance.
   const rows = (data ?? []) as (ExportCourseRow & { id: string })[];
-  const choices = await loadSectionChoices(rows.map((c) => c.id));
+  const [choices, { plans }] = await Promise.all([
+    loadSectionChoices(rows.map((c) => c.id)),
+    getModulePlans(rows.map((c) => c.id)),
+  ]);
   for (const c of rows) {
     for (const cr of c.course_resource) {
       const choice = cr.resource?.id ? choices.get(`${c.id}|${cr.resource.id}`) : undefined;
@@ -205,7 +212,10 @@ export async function getCourseExport(moduleId: string): Promise<CourseExport | 
       year: mod.year,
       schoolYear: schoolYear(mod.first_session_date, mod.year),
     },
-    courses: toExportCourses(rows),
+    courses: toExportCourses(rows, {
+      orders: new Map([...plans].map(([id, plan]) => [id, plan.resourceOrder])),
+      answers: options.answers,
+    }),
   };
 }
 

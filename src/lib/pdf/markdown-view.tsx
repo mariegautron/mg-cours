@@ -1,7 +1,9 @@
 import type { PdfImage } from "@/lib/pdf/image-size";
 import { Image, StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import { PDF_MONO } from "@/lib/pdf/document-fonts";
 import { parseMarkdown, type Block, type InlineRun, type ListBlock } from "@/lib/pdf/markdown";
+import { pdfText } from "@/lib/pdf/pdf-text";
 
 /** Nom de fichier → image en URI de données (voir `src/lib/pdf/images.ts`, serveur). */
 export type ImageMap = Record<string, PdfImage>;
@@ -19,15 +21,28 @@ function imageName(src: string): string {
 const styles = StyleSheet.create({
   figure: { marginVertical: 6, alignItems: "center" },
   caption: { marginTop: 3, fontSize: 8.5, color: "#555", textAlign: "center" },
-  h1: { fontSize: 14, fontFamily: "Helvetica-Bold", marginTop: 8, marginBottom: 3 },
-  h2: { fontSize: 12.5, fontFamily: "Helvetica-Bold", marginTop: 7, marginBottom: 3 },
-  h3: { fontFamily: "Helvetica-Bold", marginTop: 6, marginBottom: 2 },
-  h4: { fontFamily: "Helvetica-Bold", fontSize: 9.5, marginTop: 5, marginBottom: 2 },
+  // Toujours plus petits que le titre de la fiche (13 pt) : la hiérarchie reste lisible.
+  h1: { fontSize: 12, fontWeight: 700, marginTop: 9, marginBottom: 3 },
+  h2: { fontSize: 11, fontWeight: 700, marginTop: 8, marginBottom: 3 },
+  h3: { fontWeight: 700, marginTop: 6, marginBottom: 2 },
+  h4: { fontWeight: 600, fontSize: 9.5, marginTop: 5, marginBottom: 2 },
   p: { marginBottom: 5 },
   li: { flexDirection: "row", marginBottom: 2, marginLeft: 6 },
   bullet: { width: 14 },
+  box: {
+    width: 8,
+    height: 8,
+    marginTop: 2,
+    marginRight: 6,
+    borderWidth: 0.8,
+    borderColor: "#444",
+    fontSize: 7,
+    lineHeight: 1,
+    textAlign: "center",
+  },
+  muted: { color: "#555" },
   code: {
-    fontFamily: "Courier",
+    fontFamily: PDF_MONO,
     fontSize: 9,
     backgroundColor: "#f1f1f1",
     padding: 6,
@@ -53,7 +68,7 @@ const styles = StyleSheet.create({
   th: {
     flex: 1,
     padding: 4,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     backgroundColor: "#eee",
     borderRightWidth: 1,
     borderBottomWidth: 1,
@@ -71,6 +86,7 @@ const HEADING_STYLE = {
   6: styles.h4,
 } as const;
 
+/** Morceaux d'une ligne : le gras et l'italique s'ajoutent au style du parent (titre, en-tête). */
 function Runs({ runs }: { runs: InlineRun[] }) {
   return (
     <>
@@ -81,16 +97,12 @@ function Runs({ runs }: { runs: InlineRun[] }) {
           <Text
             key={i}
             style={{
-              fontFamily: r.code
-                ? "Courier"
-                : r.bold
-                  ? "Helvetica-Bold"
-                  : r.italic
-                    ? "Helvetica-Oblique"
-                    : "Helvetica",
+              ...(r.code ? { fontFamily: PDF_MONO, fontSize: 9 } : {}),
+              ...(r.bold ? { fontWeight: 700 } : {}),
+              ...(r.italic ? { fontStyle: "italic" } : {}),
             }}
           >
-            {r.href ? `${r.text} (${r.href})` : r.text}
+            {pdfText(r.href ? `${r.text} (${r.href})` : r.text)}
           </Text>
         ),
       )}
@@ -104,15 +116,14 @@ function ListItemsView({ block, depth }: { block: ListBlock; depth: number }) {
       {block.items.map((item, i) => (
         <View key={i}>
           <View style={[styles.li, { marginLeft: 6 + depth * 12 }]} wrap={false}>
-            <Text style={styles.bullet}>
-              {item.checked !== null
-                ? item.checked
-                  ? "☑"
-                  : "☐"
-                : block.ordered
-                  ? `${(block.start ?? 1) + i}.`
-                  : "•"}
-            </Text>
+            {item.checked !== null ? (
+              // Case dessinée : aucune police ne garantit les glyphes ☐ / ☑.
+              <Text style={styles.box}>{item.checked ? "✓" : " "}</Text>
+            ) : (
+              <Text style={styles.bullet}>
+                {block.ordered ? `${(block.start ?? 1) + i}.` : "•"}
+              </Text>
+            )}
             <Text style={{ flex: 1 }}>
               <Runs runs={item.runs} />
             </Text>
@@ -130,7 +141,7 @@ function BlockView({ block, images }: { block: Block; images?: ImageMap }) {
   switch (block.type) {
     case "heading":
       return (
-        <Text style={HEADING_STYLE[block.level]}>
+        <Text style={HEADING_STYLE[block.level]} minPresenceAhead={40}>
           <Runs runs={block.runs} />
         </Text>
       );
@@ -143,15 +154,21 @@ function BlockView({ block, images }: { block: Block; images?: ImageMap }) {
     case "list":
       return <ListItemsView block={block} depth={0} />;
     case "code":
-      return <Text style={styles.code}>{block.text}</Text>;
+      return <Text style={styles.code}>{pdfText(block.text)}</Text>;
     case "image": {
       const image = images?.[imageName(block.src)];
-      if (!image) return <Text style={styles.p}>[Image{block.alt ? ` : ${block.alt}` : ""}]</Text>;
+      if (!image) {
+        return (
+          <Text style={[styles.p, styles.muted]}>
+            [Image{block.alt ? ` : ${pdfText(block.alt)}` : ""}]
+          </Text>
+        );
+      }
       return (
         <View style={styles.figure} wrap={false}>
           {/* eslint-disable-next-line jsx-a11y/alt-text -- composant PDF : la légende ci-dessous porte le texte alternatif */}
           <Image src={image.src} style={{ width: image.width, height: image.height }} />
-          {block.alt ? <Text style={styles.caption}>{block.alt}</Text> : null}
+          {block.alt ? <Text style={styles.caption}>{pdfText(block.alt)}</Text> : null}
         </View>
       );
     }
@@ -163,23 +180,26 @@ function BlockView({ block, images }: { block: Block; images?: ImageMap }) {
       );
     case "hr":
       return <View style={styles.hr} />;
-    case "table":
+    case "table": {
+      // Le tableau peut se couper entre deux pages (un tableau plus long qu'une page faisait se
+      // chevaucher tout le texte) ; une ligne, elle, reste entière.
+      const align = (j: number) => ({ textAlign: block.align[j] ?? "left" }) as const;
       return (
-        <View style={styles.table} wrap={false}>
-          <View style={styles.tr}>
+        <View style={styles.table}>
+          <View style={styles.tr} wrap={false} minPresenceAhead={30}>
             {block.header.map((cell, i) => (
               <View key={i} style={styles.th}>
-                <Text>
+                <Text style={align(i)}>
                   <Runs runs={cell} />
                 </Text>
               </View>
             ))}
           </View>
           {block.rows.map((row, i) => (
-            <View key={i} style={styles.tr}>
+            <View key={i} style={styles.tr} wrap={false}>
               {row.map((cell, j) => (
                 <View key={j} style={styles.td}>
-                  <Text>
+                  <Text style={align(j)}>
                     <Runs runs={cell} />
                   </Text>
                 </View>
@@ -188,6 +208,7 @@ function BlockView({ block, images }: { block: Block; images?: ImageMap }) {
           ))}
         </View>
       );
+    }
     case "callout":
       return (
         <View style={styles.callout}>

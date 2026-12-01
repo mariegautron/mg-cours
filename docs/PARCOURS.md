@@ -52,6 +52,33 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
   l'oral n'a que le nouvel en-tête ; « Archiver » n'est pas ajouté sur un module terminé (terminer
   archive déjà) ; Grilles et Phrases gardent leurs listes ; les formulaires gardent leur en-tête.
 
+## 1er décembre 2026 : exports PDF, lot 1 (contenu)
+
+Écrit le 1er décembre, rendu vérifié hors appli sur des fiches d'exemple (pas encore sur la prod).
+À retester sur le module TEST : Documents → « Un seul PDF », « Un PDF par séance », « Corrigés
+(pour toi) », « Toutes les évaluations », puis la progression.
+
+- **Polices intégrées** (`lib/pdf/document-fonts.ts`) : Inter et JetBrains Mono dans tous les PDF
+  sauf la facture. Flèches, ≥, ≠, ✓ s'impriment ; les emoji courants deviennent un symbole (✅ → ✓),
+  les autres sont retirés (`lib/pdf/pdf-text.ts`). Les titres du texte et les en-têtes de tableaux
+  sont en gras ; un titre « # » reste plus petit que le nom de la fiche ; cases à cocher dessinées.
+- **Tableaux longs** : un tableau se coupe entre deux pages (avant : toute la page se superposait).
+  L'alignement des colonnes est suivi. L'en-tête n'est pas encore répété (lot 2).
+- **PDF des cours** : fiches dans l'ordre du déroulé ; plus de corrigés, banques de questions, notes
+  ni fiches gardées « Pour moi » (mêmes règles que la projection, « pour aller plus loin » compris).
+  Horaires, lien des diapositives et noms des fichiers joints affichés. Nouveau bouton « Corrigés
+  des séances (PDF) » : un seul PDF avec les corrigés de chaque séance, pour l'école.
+- **Une évaluation** : « ⋯ Plus » → « Sujet et corrigé (zip, Hyperplanning) » : sujet, critères,
+  correction type (QCM) et fichiers joints de cette seule évaluation, à joindre à la note.
+- **Évaluations (zip)** : fichiers joints au sujet dans `fichiers-joints/` de chaque évaluation
+  (40 Mo au plus en tout, sinon `fichiers-non-inclus.txt`) ; images citées dans la consigne
+  intégrées ; durées en heures (« 1 h 30 ») ; un mail du client long se coupe au lieu d'être tronqué ;
+  tous les mails restent (les étudiant·es ne voient ces PDF qu'après le module). Grille : « ramenée
+  sur 20, arrondie au demi-point supérieur » quand le barème n'est pas 20, pied de page avec le
+  module et le numéro de page.
+- **Progression** : mêmes polices (flèches gardées), « SÉANCE », objectifs à puces. La version
+  envoyée reste le PDF gardé tel quel. Mise en page compacte : lot 2, après accord de Marie.
+
 ## Nuit du 30 novembre au 1er décembre 2026 : fin de module
 
 À retester en prod (modules TEST seulement ; SCRUM en lecture seule).

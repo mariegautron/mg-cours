@@ -1,15 +1,17 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import { PDF_FONT } from "@/lib/pdf/document-fonts";
+
 import { MarkdownPdf, type ImageMap } from "@/lib/pdf/markdown-view";
 
 const styles = StyleSheet.create({
-  page: { padding: 40, fontSize: 10, fontFamily: "Helvetica", color: "#111", lineHeight: 1.4 },
+  page: { padding: 40, fontSize: 10, fontFamily: PDF_FONT, color: "#111", lineHeight: 1.4 },
   kicker: { fontSize: 9, color: "#555", marginBottom: 4 },
-  title: { fontSize: 20, fontFamily: "Helvetica-Bold", marginBottom: 4 },
+  title: { fontSize: 20, fontWeight: 700, lineHeight: 1.2, marginBottom: 6 },
   meta: { color: "#555", marginBottom: 10 },
-  h2: { fontSize: 13, fontFamily: "Helvetica-Bold", marginTop: 14, marginBottom: 4 },
+  h2: { fontSize: 13, fontWeight: 700, marginTop: 14, marginBottom: 4 },
   resource: { marginTop: 12, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#bbb" },
-  resourceTitle: { fontSize: 12, fontFamily: "Helvetica-Bold", marginBottom: 2 },
+  resourceTitle: { fontSize: 13, fontWeight: 700, marginBottom: 3 },
   p: { marginBottom: 5 },
   li: { flexDirection: "row", marginBottom: 2, marginLeft: 6 },
   bullet: { width: 14 },
@@ -27,12 +29,17 @@ export interface ExportResource {
   url: string | null;
   /** Images de la fiche (nom de fichier → URI de données), chargées par la route. */
   images?: ImageMap;
+  /** Fichiers joints qui ne sont pas des images du texte (PDF, diapos…) : leur nom seulement. */
+  attachments?: string[];
 }
 
 export interface ExportCourse {
   number: number;
   title: string;
   sessionDate: string | null;
+  startTime?: string | null;
+  endTime?: string | null;
+  slidesUrl?: string | null;
   objectives: string[];
   material: string | null;
   /** Dernière modification des fiches de la séance (ISO). */
@@ -52,12 +59,12 @@ export interface ExportModule {
 }
 
 const cover = StyleSheet.create({
-  page: { padding: 60, fontFamily: "Helvetica", color: "#111", justifyContent: "center" },
+  page: { padding: 60, fontFamily: PDF_FONT, color: "#111", justifyContent: "center" },
   kicker: { fontSize: 11, color: "#555", letterSpacing: 2, textTransform: "uppercase" },
-  title: { fontSize: 28, fontFamily: "Helvetica-Bold", marginTop: 10, marginBottom: 6 },
+  title: { fontSize: 28, fontWeight: 700, marginTop: 10, marginBottom: 6 },
   sub: { fontSize: 15, color: "#333", marginBottom: 36 },
   row: { flexDirection: "row", marginBottom: 8, fontSize: 12 },
-  label: { width: 190, fontFamily: "Helvetica-Bold" },
+  label: { width: 190, fontWeight: 700 },
   value: { flex: 1 },
 });
 
@@ -66,10 +73,12 @@ function CoverPage({
   mod,
   subtitle,
   updatedAt,
+  kicker = "Support de cours",
 }: {
   mod: ExportModule;
   subtitle: string | null;
   updatedAt: string | null | undefined;
+  kicker?: string;
 }) {
   const rows: [string, string | null][] = [
     ["Intitulé de la matière", mod.name],
@@ -80,7 +89,7 @@ function CoverPage({
   ];
   return (
     <Page size="A4" style={cover.page}>
-      <Text style={cover.kicker}>Support de cours</Text>
+      <Text style={cover.kicker}>{kicker}</Text>
       <Text style={cover.title}>{mod.name}</Text>
       <Text style={cover.sub}>{subtitle ?? " "}</Text>
       {rows.map(([label, value]) =>
@@ -98,7 +107,7 @@ function CoverPage({
 /**
  * Une séance = une section par fiche. Le moteur PDF plante (« unsupported number ») quand une seule
  * page logique s'étale sur trop de pages : chaque fiche a donc sa propre page de départ.
- * Destiné aux étudiants (sans notes d'animation ni d'évaluation).
+ * Sans notes d'animation ni d'évaluation : les fiches arrivent déjà filtrées (`toExportCourses`).
  */
 function CoursePages({ mod, course }: { mod: ExportModule; course: ExportCourse }) {
   const date = fmt(course.sessionDate);
@@ -117,6 +126,9 @@ function CoursePages({ mod, course }: { mod: ExportModule; course: ExportCourse 
       {r.description ? <Text style={[styles.p, styles.muted]}>{r.description}</Text> : null}
       {r.url ? <Text style={[styles.p, styles.muted]}>{r.url}</Text> : null}
       {r.content ? <MarkdownPdf source={r.content} images={r.images} /> : null}
+      {r.attachments?.length ? (
+        <Text style={[styles.p, styles.muted]}>Fichiers joints : {r.attachments.join(", ")}</Text>
+      ) : null}
     </View>
   );
   return (
@@ -131,8 +143,20 @@ function CoursePages({ mod, course }: { mod: ExportModule; course: ExportCourse 
           Séance {course.number} — {course.title}
         </Text>
         <Text style={styles.meta}>
-          {[date, mod.level, String(mod.year), mod.teacherName || null].filter(Boolean).join(" · ")}
+          {[
+            date,
+            course.startTime
+              ? `${course.startTime}${course.endTime ? `–${course.endTime}` : ""}`
+              : null,
+            mod.level,
+            mod.teacherName || null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </Text>
+        {course.slidesUrl ? (
+          <Text style={[styles.p, styles.muted]}>Diapositives : {course.slidesUrl}</Text>
+        ) : null}
 
         {course.objectives.length ? (
           <View>
@@ -184,14 +208,18 @@ export function CourseDocument({ mod, course }: { mod: ExportModule; course: Exp
 export function ModuleCoursesDocument({
   mod,
   courses,
+  answers = false,
 }: {
   mod: ExportModule;
   courses: ExportCourse[];
+  /** PDF « Corrigés » : mêmes pages, seulement les corrigés de chaque séance. */
+  answers?: boolean;
 }) {
   return (
-    <Document title={`${mod.name} — Cours`} author={mod.teacherName}>
+    <Document title={`${mod.name} — ${answers ? "Corrigés" : "Cours"}`} author={mod.teacherName}>
       <CoverPage
         mod={mod}
+        kicker={answers ? "Corrigés" : undefined}
         subtitle={`${courses.length} séance${courses.length > 1 ? "s" : ""}`}
         updatedAt={courses
           .map((c) => c.updatedAt ?? "")

@@ -49,6 +49,12 @@ export default async function ModuleDocumentsPage({
           >
             Un PDF par séance (zip)
           </DownloadButton>
+          <DownloadButton
+            href={`/api/modules/${mod.id}/courses?format=corriges`}
+            doneLabel="Corrigés des séances téléchargés (un seul PDF)."
+          >
+            Corrigés des séances (PDF)
+          </DownloadButton>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-muted-foreground text-sm">

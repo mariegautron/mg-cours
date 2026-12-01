@@ -10,6 +10,7 @@ coverage
 playwright-report
 test-results
 src/lib/pdf/fonts.ts
+src/lib/pdf/document-fonts-data.ts
 tsconfig.json
 docs
 tmp-*

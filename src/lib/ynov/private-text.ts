@@ -8,6 +8,8 @@
  *   retirées d'office (avec leurs sous-lignes de liste) : ce sont des éléments de correction.
  */
 
+import { pdfTextCount } from "@/lib/pdf/pdf-text";
+
 const BLOCK = /\[priv[ée]\][\s\S]*?\[\/priv[ée]\]/gi;
 const LINE_MARKER = /^\s*(?:[-*+]\s+|\d+[.)]\s+)?\[priv[ée]\]/i;
 /** Lignes retirées d'office. */
@@ -60,23 +62,14 @@ export function suspectLines(published: string | null | undefined): string[] {
 }
 
 /**
- * Caractères que la police du PDF sait imprimer : Latin-1 et la typographie française courante.
- * Le reste (emoji, symboles) est retiré et compté, pour le signaler à Marie.
+ * Texte imprimable par les polices du PDF (`src/lib/pdf/pdf-text.ts`) : accents, typographie,
+ * flèches, symboles mathématiques. Les emoji courants deviennent un symbole, les autres sont
+ * retirés et comptés, pour le signaler à Marie.
  */
-const PRINTABLE =
-  /[\u0009\u000A\u000D\u0020-\u007E\u00A0-\u00FF\u0152\u0153\u2013\u2014\u2018\u2019\u201C\u201D\u2026\u20AC\u202F]/u;
-
 export function pdfSafe(raw: string): { text: string; dropped: number } {
-  let dropped = 0;
-  let text = "";
-  for (const ch of raw) {
-    if (PRINTABLE.test(ch)) text += ch;
-    else if (!/[\uFE0F\u200D]/u.test(ch)) dropped++;
-  }
+  const { text, dropped } = pdfTextCount(raw);
   // Pas de fusion des espaces : l'indentation des listes markdown compte.
-  // Un emoji retiré ne laisse pas d'espace devant une virgule, un point ou une parenthèse.
-  const cleaned = dropped ? text.replace(/[ \t]+([,.)])/g, "$1") : text;
-  return { text: cleaned.replace(/[ \t]+$/gm, "").trim(), dropped };
+  return { text: text.replace(/[ \t]+$/gm, "").trim(), dropped };
 }
 
 /** Une ligne en texte simple : sans puce de liste, ni titre, gras, italique ou séparateur markdown. */

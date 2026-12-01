@@ -1,13 +1,15 @@
 import { formatNumber } from "@/lib/format";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import { PDF_FONT } from "@/lib/pdf/document-fonts";
+
 import type { GridHandout, HandoutCriterion } from "@/lib/assessments/grid-handout";
 
-import { APP_NAME } from "@/lib/brand";
+import { formatMinutes } from "@/lib/modules/activity";
 
 const styles = StyleSheet.create({
-  page: { padding: 40, fontSize: 11, fontFamily: "Helvetica", color: "#111" },
-  title: { fontSize: 18, fontFamily: "Helvetica-Bold", marginBottom: 4 },
+  page: { padding: 40, fontSize: 11, fontFamily: PDF_FONT, color: "#111" },
+  title: { fontSize: 18, fontWeight: 700, marginBottom: 4 },
   sub: { color: "#555", marginBottom: 6 },
   intro: { marginBottom: 10 },
   axis: {
@@ -15,17 +17,17 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 12,
     paddingVertical: 3,
-    fontFamily: "Helvetica-Bold",
+    fontWeight: 700,
     backgroundColor: "#f3f3f3",
   },
   criterion: { paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: "#ddd" },
   head: { flexDirection: "row", justifyContent: "space-between" },
-  label: { flex: 1, paddingRight: 8, fontFamily: "Helvetica-Bold" },
+  label: { flex: 1, paddingRight: 8, fontWeight: 700 },
   desc: { marginTop: 2 },
   ref: { color: "#555", fontSize: 9, marginTop: 2 },
   level: { flexDirection: "row", marginTop: 2, paddingLeft: 8, fontSize: 10 },
-  levelPoints: { width: 44, fontFamily: "Helvetica-Bold" },
-  total: { marginTop: 12, fontSize: 13, fontFamily: "Helvetica-Bold" },
+  levelPoints: { width: 44, fontWeight: 700 },
+  total: { marginTop: 12, fontSize: 13, fontWeight: 700 },
   note: { marginTop: 4, color: "#555", fontSize: 9 },
   footer: { position: "absolute", bottom: 20, left: 40, right: 40, fontSize: 8, color: "#777" },
 });
@@ -72,7 +74,7 @@ export function GridHandoutDocument({ handout }: { handout: GridHandout }) {
             "Grille d’évaluation",
             context?.moduleName,
             fmtDate(context?.date ?? null),
-            context?.durationMinutes ? `${context.durationMinutes} min` : null,
+            context?.durationMinutes ? formatMinutes(context.durationMinutes) : null,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -97,14 +99,23 @@ export function GridHandoutDocument({ handout }: { handout: GridHandout }) {
         ))}
 
         <Text style={styles.total}>Barème : {formatNumber(handout.maxScore)} points</Text>
+        {handout.maxScore !== 20 ? (
+          <Text style={styles.note}>
+            La note est ramenée sur 20 et arrondie au demi-point supérieur.
+          </Text>
+        ) : null}
         {handout.bonusMax > 0 ? (
           <Text style={styles.note}>
             Les bonus s’ajoutent au total, dans la limite de 20 sur 20.
           </Text>
         ) : null}
-        <Text style={styles.footer} fixed>
-          Généré avec {APP_NAME}
-        </Text>
+        <Text
+          style={styles.footer}
+          fixed
+          render={({ pageNumber, totalPages }) =>
+            `${context?.moduleName ?? handout.gridName} — page ${pageNumber}/${totalPages}`
+          }
+        />
       </Page>
     </Document>
   );

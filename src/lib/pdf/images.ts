@@ -38,6 +38,8 @@ export async function compress(original: Buffer, mime: string): Promise<Buffer> 
  */
 export async function loadResourceImages(
   resources: { id: string | null; content: string | null; files: Json | null }[],
+  /** Bucket des fichiers : ceux des fiches par défaut, ceux des évaluations pour un sujet. */
+  bucket: string = RESOURCE_FILES_BUCKET,
 ): Promise<Map<string, Record<string, PdfImage>>> {
   const supabase = await createClient();
   const out = new Map<string, Record<string, PdfImage>>();
@@ -55,9 +57,7 @@ export async function loadResourceImages(
       await Promise.all(
         wanted.map(async (f) => {
           try {
-            const { data, error } = await supabase.storage
-              .from(RESOURCE_FILES_BUCKET)
-              .download(f.path);
+            const { data, error } = await supabase.storage.from(bucket).download(f.path);
             if (error || !data) return;
             const original = Buffer.from(await data.arrayBuffer());
             const bytes = await compress(original, f.mime);

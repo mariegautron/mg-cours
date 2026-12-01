@@ -1,5 +1,7 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import { PDF_FONT } from "@/lib/pdf/document-fonts";
+
 import { calculateDuration, formatDuration } from "@/lib/modules/course-duration";
 import { MarkdownPdf } from "@/lib/pdf/markdown-view";
 import type { OutlineContent } from "@/lib/ynov/outline";
@@ -10,17 +12,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
     paddingBottom: 56,
     fontSize: 10,
-    fontFamily: "Helvetica",
+    fontFamily: PDF_FONT,
     color: "#111",
   },
-  title: { fontSize: 18, fontFamily: "Helvetica-Bold", marginBottom: 14, textAlign: "center" },
+  title: { fontSize: 18, fontWeight: 700, marginBottom: 14, textAlign: "center" },
   headerRow: { flexDirection: "row", marginBottom: 3 },
-  label: { width: 170, fontFamily: "Helvetica-Bold" },
+  label: { width: 170, fontWeight: 700 },
   value: { flex: 1 },
   session: { marginTop: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#999" },
-  sessionTitle: { fontSize: 12, fontFamily: "Helvetica-Bold" },
+  sessionTitle: { fontSize: 12, fontWeight: 700 },
   phase: { color: "#555", marginBottom: 4 },
-  h: { fontFamily: "Helvetica-Bold", marginTop: 6, marginBottom: 2 },
+  h: { fontWeight: 700, marginTop: 6, marginBottom: 2 },
   bullet: { marginLeft: 8, marginBottom: 1 },
   muted: { color: "#555" },
   footer: {
@@ -97,7 +99,7 @@ export function OutlineDocument({ content }: { content: OutlineContent }) {
               </>
             ) : null}
             <View style={styles.session}>
-              <Text style={styles.sessionTitle}>SEANCE n°{s.number}</Text>
+              <Text style={styles.sessionTitle}>SÉANCE n°{s.number}</Text>
               <Text style={styles.phase}>Phase de face à face intervenant</Text>
               <Section title="Titre de la séance">
                 <Text>{s.title}</Text>
@@ -112,7 +114,7 @@ export function OutlineDocument({ content }: { content: OutlineContent }) {
                 <Section title="Objectifs et compétences à acquérir">
                   {s.objectives.map((o, i) => (
                     <Text key={i} style={styles.bullet}>
-                      {"- "}
+                      {"• "}
                       {o}
                     </Text>
                   ))}
