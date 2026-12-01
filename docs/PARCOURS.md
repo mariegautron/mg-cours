@@ -210,6 +210,9 @@ appliquer avant le déploiement.
   **nouveau** mot de passe fait au moins 10 caractères (l'actuel reste valable). L'adresse de contact
   des étudiant·es est celle de la personne à qui appartient le lien. **À faire par Arnaud**, dans
   Supabase : fermer les inscriptions et demander 10 caractères au minimum.
+- **Lot 14, espace étudiant·es** : les vues sont rangées dans sept fichiers, sans changement prévu à
+  l'écran. À ouvrir une fois : accueil, évaluations, cours, documents, projet, notes, et l'aperçu côté
+  Marie. L'assistant de groupes et l'écran d'oral n'ont pas été repris.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

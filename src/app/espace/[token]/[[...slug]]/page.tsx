@@ -2,20 +2,17 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
+import { CoursListView, CoursFicheView } from "@/components/modules/espace/course-views";
+import { DocumentsView } from "@/components/modules/espace/documents-view";
 import {
-  AccueilView,
-  CoursListView,
-  CoursFicheView,
-  DocumentsView,
-  EspaceLayout,
   EvaluationView,
   EvaluationsListView,
-  NotesView,
   ProjetView,
-  Empty,
-  type EspaceData,
-  type EspaceSection,
-} from "@/components/modules/espace-views";
+} from "@/components/modules/espace/evaluation-views";
+import { AccueilView } from "@/components/modules/espace/home-view";
+import { EspaceLayout } from "@/components/modules/espace/layout";
+import { NotesView } from "@/components/modules/espace/notes-view";
+import { Empty, type EspaceData, type EspaceSection } from "@/components/modules/espace/shared";
 import { DepositBox } from "@/components/modules/deposit-box";
 import { dueLabel } from "@/lib/modules/espace";
 import { getDeposit } from "@/app/espace/[token]/deposit-actions";

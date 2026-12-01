@@ -2,19 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CoursFicheView, CoursListView } from "@/components/modules/espace/course-views";
+import { DocumentsView } from "@/components/modules/espace/documents-view";
 import {
-  AccueilView,
-  CoursFicheView,
-  DocumentsView,
-  CoursListView,
-  EspaceLayout,
   EvaluationView,
   EvaluationsListView,
-  NotesView,
   ProjetView,
-  type EspaceData,
-  type EspaceSection,
-} from "@/components/modules/espace-views";
+} from "@/components/modules/espace/evaluation-views";
+import { AccueilView } from "@/components/modules/espace/home-view";
+import { EspaceLayout } from "@/components/modules/espace/layout";
+import { NotesView } from "@/components/modules/espace/notes-view";
+import { type EspaceData, type EspaceSection } from "@/components/modules/espace/shared";
 import { FollowUpItems } from "@/components/modules/follow-up-items";
 import { ReviewFeedback } from "@/components/modules/review-feedback";
 import { loadFollowUp } from "@/lib/deposits/follow-up";
