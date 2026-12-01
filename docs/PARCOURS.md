@@ -26,6 +26,27 @@ Statut QA : ⬜ à faire · 📝 prompt de test prêt · 🚧 en cours · 🔧 c
 
 Les numéros restent stables (les prompts de test y font référence). P6 n'a plus de section propre.
 
+## 1er décembre 2026 : organisation des pages
+
+Écrit le 1er décembre, **pas encore vu à l'écran** (typecheck et lint seulement). À vérifier à
+2560 × 1440 et à 1366 × 768 : titre, boutons et bord gauche ne bougent pas d'un onglet à l'autre.
+
+- **Cadre commun** (b01f906) : même largeur (105 rem) et mêmes marges partout. Sur grand écran,
+  l'appli s'agrandit (16 px jusqu'à 1440 px de large, 24 px dès 2160 px) ; le réglage « Taille du
+  texte » s'y ajoute. La projection et les pages des étudiant·es ne changent pas.
+- **Urgences** (b441145) : `lib/modules/urgency.ts`. Ordre : échéance dépassée, copies rendues à
+  corriger ou retours à finir, séances passées à clôturer, séance dans les 7 jours, action de la
+  page. Les appréciations et les notes n'ont pas de date limite dans la base : pas d'alerte de retard.
+- **Cette semaine** (b441145) : alertes, chiffres et frise des séances ; sujets école repliés.
+- **Séances** (a22b071) : Plan (heures et tableau), Planning, Attendus, Progression. L'onglet
+  Programme disparaît ; les adresses ne changent pas.
+- **Corriger** (f1ab490) : copies, document, retour. PDF, images, Word (.docx, converti dans le
+  navigateur) et texte s'affichent dans la page ; le reste s'ouvre à part.
+- **Blocs page par page** (2f2e283, 5517e81, 0094667, puis les pages globales).
+- **Écarts avec le cahier** : Attendus garde deux blocs (tableau de couverture, édition repliée) ;
+  l'oral n'a que le nouvel en-tête ; « Archiver » n'est pas ajouté sur un module terminé (terminer
+  archive déjà) ; Grilles et Phrases gardent leurs listes ; les formulaires gardent leur en-tête.
+
 ## Nuit du 30 novembre au 1er décembre 2026 : fin de module
 
 À retester en prod (modules TEST seulement ; SCRUM en lecture seule).
