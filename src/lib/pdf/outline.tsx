@@ -99,7 +99,7 @@ export function OutlineDocument({ content }: { content: OutlineContent }) {
               </>
             ) : null}
             <View style={styles.session}>
-              <Text style={styles.sessionTitle}>SÉANCE n°{s.number}</Text>
+              <Text style={styles.sessionTitle}>SEANCE n°{s.number}</Text>
               <Text style={styles.phase}>Phase de face à face intervenant</Text>
               <Section title="Titre de la séance">
                 <Text>{s.title}</Text>

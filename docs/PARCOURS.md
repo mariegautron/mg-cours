@@ -68,15 +68,17 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
   ni fiches gardées « Pour moi » (mêmes règles que la projection, « pour aller plus loin » compris).
   Horaires, lien des diapositives et noms des fichiers joints affichés. Nouveau bouton « Corrigés
   des séances (PDF) » : un seul PDF avec les corrigés de chaque séance, pour l'école.
-- **Une évaluation** : « ⋯ Plus » → « Sujet et corrigé (zip, Hyperplanning) » : sujet, critères,
-  correction type (QCM) et fichiers joints de cette seule évaluation, à joindre à la note.
+- **Une évaluation** : « ⋯ Plus » → « Sujet pour Hyperplanning (PDF) » (sujet, critères et PDF
+  joints réunis en un seul PDF : Hyperplanning n'en prend qu'un) et, pour un QCM, « Corrigé pour
+  Hyperplanning (PDF) » (correction type). Le zip complet reste pour Moodle (Documents).
 - **Évaluations (zip)** : fichiers joints au sujet dans `fichiers-joints/` de chaque évaluation
   (40 Mo au plus en tout, sinon `fichiers-non-inclus.txt`) ; images citées dans la consigne
   intégrées ; durées en heures (« 1 h 30 ») ; un mail du client long se coupe au lieu d'être tronqué ;
   tous les mails restent (les étudiant·es ne voient ces PDF qu'après le module). Grille : « ramenée
   sur 20, arrondie au demi-point supérieur » quand le barème n'est pas 20, pied de page avec le
   module et le numéro de page.
-- **Progression** : mêmes polices (flèches gardées), « SÉANCE », objectifs à puces. La version
+- **Progression** : mêmes polices (flèches gardées), objectifs à puces. « SEANCE n° » sans accent
+  gardé : c'est l'intitulé de la trame YNOV. La version
   envoyée reste le PDF gardé tel quel. Mise en page compacte : lot 2, après accord de Marie.
 
 ## Nuit du 30 novembre au 1er décembre 2026 : fin de module

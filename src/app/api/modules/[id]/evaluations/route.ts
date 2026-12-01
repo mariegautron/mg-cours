@@ -1,5 +1,6 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { zipSync } from "fflate";
+import { PDFDocument } from "pdf-lib";
 
 import { ASSESSMENT_FILES_BUCKET } from "@/lib/assessments/files";
 import { buildGridHandout } from "@/lib/assessments/grid-handout";
@@ -50,7 +51,8 @@ function slug(input: string): string {
 
 /**
  * Export « Évaluations formatives » pour Moodle. `?assessment=ID&part=subject|criteria|correction` :
- * un PDF ; `?assessment=ID` ou sans paramètre : les PDF en zip (un dossier par évaluation, avec les
+ * un PDF ; `?assessment=ID&part=sujet-hyperplanning` : sujet, critères et PDF joints en un seul PDF
+ * (Hyperplanning) ; `?assessment=ID` ou sans paramètre : les PDF en zip (un dossier par évaluation, avec les
  * fichiers joints au sujet dans `fichiers-joints/`). Jamais de note, de commentaire ni de contenu
  * « enseignante » : seule la correction type (grille, QCM) sort.
  */
@@ -171,6 +173,42 @@ export async function GET(req: Request, ctx: RouteContext<"/api/modules/[id]/eva
     }
 
     const part = params.get("part");
+    // Hyperplanning n'accepte qu'un PDF de sujet par note : sujet, critères et PDF joints en un seul.
+    if (wanted && part === "sujet-hyperplanning") {
+      const a = selected[0];
+      const rendered = await parts(a.id);
+      const pieces: Uint8Array[] = [rendered.subject, rendered.criteria].filter(
+        (b): b is Uint8Array => b !== undefined,
+      );
+      const supabase = await createClient();
+      for (const f of parseResourceFiles(a.files)) {
+        if (f.mime !== "application/pdf") continue;
+        const { data } = await supabase.storage.from(ASSESSMENT_FILES_BUCKET).download(f.path);
+        if (data) pieces.push(new Uint8Array(await data.arrayBuffer()));
+      }
+      if (pieces.length === 0) {
+        return new Response("Ce sujet est vide : rien à exporter", { status: 404 });
+      }
+      const merged = await PDFDocument.create();
+      for (const bytes of pieces) {
+        try {
+          const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+          const pages = await merged.copyPages(doc, doc.getPageIndices());
+          for (const page of pages) merged.addPage(page);
+        } catch (error) {
+          console.error("[export évaluations] PDF joint illisible", {
+            message: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+      return new Response(new Uint8Array(await merged.save()), {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${slug(a.title)}-sujet.pdf"`,
+          "Cache-Control": "private, no-store",
+        },
+      });
+    }
     if (wanted && isAssessmentPart(part)) {
       const file = (await parts(selected[0].id))[part];
       if (!file) {
