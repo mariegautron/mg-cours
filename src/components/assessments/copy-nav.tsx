@@ -14,11 +14,49 @@ export interface NavCopy {
   done: boolean;
   /** Précision lue avec le nom : « corrigée », « 2/4 », « à corriger ». */
   detail: string;
+  /** Pastille colorée : publié, prêt, en cours, pas commencé (toujours dit aussi par `detail`). */
+  tone?: "published" | "ready" | "todo" | "idle";
+}
+
+const DOT = {
+  published: "bg-status-published",
+  ready: "bg-status-ready",
+  todo: "bg-status-todo",
+  idle: "bg-status-idle",
+} as const;
+
+/** Choix de la copie en liste déroulante, quand la liste de gauche n'a pas la place. */
+export function CopySelect({
+  copies,
+  currentId,
+  onSelect,
+}: {
+  copies: readonly NavCopy[];
+  currentId: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <label className="relative inline-block">
+      <span className="sr-only">Copie affichée</span>
+      <select
+        value={currentId}
+        onChange={(e) => onSelect(e.target.value)}
+        className="border-btn-border bg-secondary h-9 max-w-56 appearance-none rounded-lg border pr-9 pl-3 text-sm font-medium"
+      >
+        {copies.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name} · {c.detail}
+          </option>
+        ))}
+      </select>
+      <ChevronDown aria-hidden className="pointer-events-none absolute top-2.5 right-3 size-4" />
+    </label>
+  );
 }
 
 /**
  * En-tête d'un écran de correction : la copie ouverte, les vues, et « Précédente » / « Copie
- * suivante », toujours en haut à droite. Sous 1 200 px, la liste des copies est un menu.
+ * suivante », toujours en haut à droite. Sous 1 280 px, la liste des copies est un menu.
  */
 export function CopyHeader({
   title,
@@ -47,24 +85,9 @@ export function CopyHeader({
       </h1>
       {children}
       <div className="ml-auto flex flex-wrap items-center gap-2">
-        <label className="relative min-[1200px]:hidden">
-          <span className="sr-only">Copie affichée</span>
-          <select
-            value={currentId}
-            onChange={(e) => onSelect(e.target.value)}
-            className="border-btn-border bg-secondary h-9 max-w-56 appearance-none rounded-lg border pr-9 pl-3 text-sm font-medium"
-          >
-            {copies.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} · {c.detail}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            aria-hidden
-            className="pointer-events-none absolute top-2.5 right-3 size-4"
-          />
-        </label>
+        <span className="xl:hidden">
+          <CopySelect copies={copies} currentId={currentId} onSelect={onSelect} />
+        </span>
         <Button
           type="button"
           variant="secondary"
@@ -91,7 +114,7 @@ export function CopyHeader({
   );
 }
 
-/** Liste des copies (200 px), défilante à part. Remplacée par le menu sous 1 200 px. */
+/** Liste des copies (15 rem), défilante à part. Remplacée par le menu sous 1 280 px. */
 export function CopyRail({
   copies,
   currentId,
@@ -116,7 +139,7 @@ export function CopyRail({
   return (
     <nav
       aria-label="Copies"
-      className="bg-card min-h-0 overflow-y-auto rounded-xl border py-2 max-[1199px]:hidden"
+      className="bg-card min-h-0 overflow-y-auto rounded-xl border py-2 max-xl:hidden"
     >
       <ul>
         {copies.map((c) => {
@@ -136,7 +159,11 @@ export function CopyRail({
                     : "text-muted-foreground hover:bg-row-hover hover:text-foreground border-transparent",
                 )}
               >
-                <AvatarInitials name={c.name} />
+                {c.tone ? (
+                  <span aria-hidden className={cn("size-2.5 shrink-0 rounded-full", DOT[c.tone])} />
+                ) : (
+                  <AvatarInitials name={c.name} />
+                )}
                 <span className="min-w-0 flex-1 truncate">{c.name}</span>
                 <span className="sr-only"> : {c.detail}</span>
                 {c.done ? (

@@ -49,8 +49,8 @@ export function WorkLayout({
   return (
     <div className={cn("min-w-0 space-y-3", className)}>
       <div className="xl:hidden">{compact}</div>
-      <div className="grid gap-4 xl:h-[calc(100dvh-15.5rem)] xl:min-h-120 xl:grid-cols-[15rem_minmax(0,1fr)_27.5rem]">
-        <div className="min-h-0 min-w-0 overflow-y-auto max-xl:hidden">{list}</div>
+      <div className="grid gap-4 xl:h-[calc(100dvh-15.5rem)] xl:min-h-120 xl:grid-cols-[15rem_minmax(0,1fr)_27.5rem] xl:grid-rows-[minmax(0,1fr)]">
+        <div className="min-h-0 min-w-0 max-xl:hidden [&>nav]:max-h-full">{list}</div>
         <div className="min-h-0 min-w-0 xl:overflow-y-auto">{children}</div>
         <div className="min-h-0 min-w-0 xl:overflow-y-auto">{side}</div>
       </div>

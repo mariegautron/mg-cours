@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 import {
   ProgressReviewScreen,
   type ReviewCopy,
@@ -112,24 +110,18 @@ export async function ProgressReviewPage({
   const states = copies.map((c) => c.state);
   const doneCount = states.filter((s) => s === "done" || s === "published").length;
   const publishable = states.filter((s) => s === "done").length;
-  const back = `/modules/${moduleId}/assessments/${assessment.id}`;
 
   return (
-    <div className="space-y-3">
-      <Link href={back} className="text-sm underline underline-offset-2">
-        ← {assessment.title}
-      </Link>
-      <ProgressReviewScreen
-        moduleId={moduleId}
-        assessmentId={assessment.id}
-        title={assessment.title}
-        copies={copies}
-        criteria={criteria}
-        deadline={deadlineOf(assessment.date, null)?.toISOString() ?? null}
-        initialId={initialId}
-        doneCount={doneCount}
-        publishable={publishable}
-      />
-    </div>
+    <ProgressReviewScreen
+      moduleId={moduleId}
+      assessmentId={assessment.id}
+      title={assessment.title}
+      copies={copies}
+      criteria={criteria}
+      deadline={deadlineOf(assessment.date, null)?.toISOString() ?? null}
+      initialId={initialId}
+      doneCount={doneCount}
+      publishable={publishable}
+    />
   );
 }

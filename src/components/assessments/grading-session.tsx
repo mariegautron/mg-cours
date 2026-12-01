@@ -351,14 +351,10 @@ export function GradingSession({
       ) : null}
 
       <div
-        className={cn(
-          withNav &&
-            !focused &&
-            "gap-3 min-[1200px]:grid min-[1200px]:grid-cols-[12.5rem_minmax(0,1fr)]",
-        )}
+        className={cn(withNav && !focused && "gap-4 xl:grid xl:grid-cols-[15rem_minmax(0,1fr)]")}
       >
         {withNav && !focused ? (
-          <div className="sticky top-3 h-fit max-h-[calc(100dvh-1.5rem)] max-[1199px]:hidden [&>nav]:max-h-[calc(100dvh-1.5rem)]">
+          <div className="sticky top-3 h-fit max-h-[calc(100dvh-1.5rem)] max-xl:hidden [&>nav]:max-h-[calc(100dvh-1.5rem)]">
             <CopyRail copies={nav} currentId={here} onSelect={select} />
           </div>
         ) : null}

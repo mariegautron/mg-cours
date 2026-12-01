@@ -133,7 +133,7 @@ export function RenduReview({
   };
 
   return (
-    <div className="flex flex-col gap-3 lg:h-[calc(100dvh-10.5rem)] lg:min-h-120">
+    <div className="flex flex-col gap-3 xl:h-[calc(100dvh-10.5rem)] xl:min-h-120">
       <CopyHeader title={copy.name} copies={nav} currentId={copy.id} onSelect={select}>
         <ViewSwitch
           views={[
@@ -286,21 +286,22 @@ export function RenduReview({
       <div
         hidden={view !== "copy"}
         className={cn(
-          "min-h-0 flex-1 gap-3 lg:grid",
-          view !== "copy" && "lg:hidden",
+          "min-h-0 flex-1 gap-4 max-xl:space-y-3 xl:grid-rows-[minmax(0,1fr)]",
+          view === "copy" && "xl:grid",
           withRendu
-            ? "lg:grid-cols-[minmax(0,1fr)_22.5rem] min-[112.5rem]:grid-cols-[12.5rem_minmax(0,1fr)_22.5rem]"
-            : "min-[112.5rem]:grid-cols-[12.5rem_minmax(0,1fr)]",
-          "max-lg:space-y-3",
+            ? "xl:grid-cols-[15rem_minmax(0,1fr)_27.5rem]"
+            : "xl:grid-cols-[15rem_minmax(0,1fr)]",
         )}
       >
         <CopyRail copies={nav} currentId={copy.id} onSelect={select} />
         {withRendu ? (
           <RenduDocument
+            key={copy.id}
             moduleId={moduleId}
             assessmentId={assessmentId}
             copy={copy}
             deadline={deadline}
+            startedAt={copy.init.hasNote ? null : (copy.init.startedAt ?? null)}
           />
         ) : null}
         <OralSpace

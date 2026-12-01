@@ -9,9 +9,12 @@ import {
   publishReviews,
   saveReviewField,
 } from "@/app/(app)/modules/[id]/assessments/[assessmentId]/etape/actions";
-import { SubmissionItems } from "@/components/assessments/submission-items";
+import { CopyRail, CopySelect, type NavCopy } from "@/components/assessments/copy-nav";
+import { RenduDocument } from "@/components/assessments/rendu-document";
 import { useVersionedFields, type FieldSaver } from "@/components/assessments/use-oral-fields";
 import { Button } from "@/components/ui/button";
+import { WorkLayout } from "@/components/ui/layouts";
+import { PageHeader } from "@/components/ui/page-header";
 import { Textarea } from "@/components/ui/textarea";
 import {
   isReviewMark,
@@ -25,8 +28,7 @@ import {
   type ReviewMark,
   type ReviewState,
 } from "@/lib/assessments/progress-review";
-import { lateLabel, lateMinutes, parisDayTime } from "@/lib/deposits/rules";
-import { itemTitle, type SubmissionItemLike } from "@/lib/projects/submission-items";
+import type { SubmissionItemLike } from "@/lib/projects/submission-items";
 import { cn } from "@/lib/utils";
 
 export interface ReviewCriterion {
@@ -56,11 +58,29 @@ const MARK_TONE: Record<ReviewMark, string> = {
   review: "border-sun bg-muted",
 };
 
-const isPdf = (i: SubmissionItemLike) => /\.pdf$/i.test(i.file_name ?? "");
-const isImage = (i: SubmissionItemLike) => /\.(png|jpe?g|gif|webp)$/i.test(i.file_name ?? "");
+const STATE_TONE: Record<ReviewState, NonNullable<NavCopy["tone"]>> = {
+  to_comment: "idle",
+  in_progress: "todo",
+  done: "ready",
+  published: "published",
+};
+
+const FOLD = "bg-card rounded-xl border px-4";
+const FOLD_TITLE = "min-h-11 cursor-pointer py-3 text-sm font-semibold";
+
+/** Début du texte (ou « vide »), sur la ligne d'un bloc replié. */
+function FoldHint({ text }: { text: string }) {
+  const t = text.trim().replace(/\s+/g, " ");
+  return (
+    <span className="text-muted-foreground font-normal">
+      {" "}
+      · {t === "" ? "vide" : t.length > 40 ? `${t.slice(0, 40)}…` : t}
+    </span>
+  );
+}
 
 /**
- * Commenter un point d'étape : le rendu à gauche, un repère et un commentaire par critère à droite
+ * Commenter un point d'étape : les copies à gauche, le rendu au centre, le retour à droite
  * (« En avance », « Sur la bonne voie », « À revoir »). Aucune note, aucun point, aucune présence.
  */
 export function ProgressReviewScreen({
@@ -109,6 +129,21 @@ export function ProgressReviewScreen({
   if (!copy) return <p>Aucune copie : coche des groupes dans le point d’étape.</p>;
   const go = (d: number) => setIndex((i) => Math.min(copies.length - 1, Math.max(0, i + d)));
 
+  const nav: NavCopy[] = copies.map((c) => ({
+    id: c.id,
+    name: c.name,
+    done: c.state === "done" || c.state === "published",
+    detail: REVIEW_STATE_LABELS[c.state],
+    tone: STATE_TONE[c.state],
+  }));
+  const select = (id: string) =>
+    setIndex(
+      Math.max(
+        0,
+        copies.findIndex((c) => c.id === id),
+      ),
+    );
+
   const publish = () =>
     startPublish(async () => {
       const res = await publishReviews(moduleId, assessmentId);
@@ -121,82 +156,71 @@ export function ProgressReviewScreen({
 
   return (
     <div className="space-y-3">
-      <div className="bg-background/95 sticky top-0 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-3 py-2 backdrop-blur">
-        <p className="font-semibold">
-          {title} · copie {index + 1} sur {copies.length} : {copy.name}
-        </p>
-        <p className="text-muted-foreground text-sm">
-          {doneCount} retour{doneCount > 1 ? "s" : ""} terminé{doneCount > 1 ? "s" : ""} sur{" "}
-          {copies.length}
-        </p>
-        <div
-          role="group"
-          aria-label="Vue"
-          className={cn("flex gap-1.5", criteria.length === 0 && "hidden")}
-        >
-          {(
-            [
-              ["copy", "Par copie"],
-              ["criterion", "Par critère"],
-            ] as const
-          ).map(([v, label]) => (
-            <Button
-              key={v}
-              type="button"
-              size="sm"
-              variant={view === v ? "default" : "outline"}
-              aria-pressed={view === v}
-              onClick={() => {
-                setView(v);
-                if (v === "criterion") router.refresh();
-              }}
-            >
-              {label}
-            </Button>
-          ))}
-        </div>
-        <div className="ml-auto flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={publishing || publishable === 0}
-            onClick={publish}
-            title={
-              publishable === 0
-                ? "Rien de nouveau à publier : termine d’abord un retour."
-                : undefined
-            }
-          >
-            {publishing
-              ? "Publication…"
-              : `Mettre à jour l’espace étudiant${publishable ? ` (${publishable})` : ""}`}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={index === 0}
-            onClick={() => go(-1)}
-          >
-            <ChevronLeft aria-hidden />
-            Précédente
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={index === copies.length - 1}
-            onClick={() => go(1)}
-          >
-            Suivante
-            <ChevronRight aria-hidden />
-          </Button>
-        </div>
-        <p role="status" className="basis-full text-sm empty:hidden">
-          {publishMessage}
-        </p>
-      </div>
+      <PageHeader
+        title={title}
+        meta={`Point d’étape sans note · copie ${index + 1} sur ${copies.length} : ${copy.name} · ${doneCount} retour${doneCount > 1 ? "s" : ""} terminé${doneCount > 1 ? "s" : ""}`}
+        primary={
+          publishable > 0
+            ? {
+                id: "co-publish",
+                label: publishing
+                  ? "Publication…"
+                  : `Mettre à jour l’espace étudiant (${publishable})`,
+                onClick: publish,
+                disabled: publishing,
+              }
+            : {
+                id: "co-next",
+                label: "Copie suivante",
+                onClick: () => go(1),
+                disabled: index === copies.length - 1,
+              }
+        }
+        secondary={[
+          {
+            id: "co-prev",
+            label: "Précédente",
+            icon: <ChevronLeft aria-hidden />,
+            onClick: () => go(-1),
+            disabled: index === 0,
+          },
+          publishable > 0
+            ? {
+                id: "co-next",
+                label: "Suivante",
+                icon: <ChevronRight aria-hidden />,
+                onClick: () => go(1),
+                disabled: index === copies.length - 1,
+              }
+            : null,
+        ]}
+        more={[
+          criteria.length > 0
+            ? {
+                id: "co-view",
+                label: view === "copy" ? "Comparer un critère" : "Revenir à la copie",
+                onClick: () => {
+                  if (view === "copy") router.refresh();
+                  setView(view === "copy" ? "criterion" : "copy");
+                },
+              }
+            : null,
+          {
+            id: "co-zip",
+            element: (
+              <a
+                href={`/api/assessments/${assessmentId}/submissions/zip`}
+                className="hover:bg-muted flex min-h-11 items-center rounded-lg px-3 text-sm"
+              >
+                Tout télécharger (ZIP)
+              </a>
+            ),
+          },
+        ]}
+      />
+      <p role="status" className="text-sm empty:hidden">
+        {publishMessage}
+      </p>
 
       {view === "criterion" ? (
         <section aria-labelledby="by-crit" className="bg-card space-y-3 rounded-xl border p-4">
@@ -294,112 +318,31 @@ export function ProgressReviewScreen({
           </table>
         </section>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <RenduColumn
-            moduleId={moduleId}
-            assessmentId={assessmentId}
-            copy={copy}
-            deadline={deadline}
-          />
-          <ReviewPanel
+        <WorkLayout
+          list={<CopyRail copies={nav} currentId={copy.id} onSelect={select} />}
+          compact={<CopySelect copies={nav} currentId={copy.id} onSelect={select} />}
+          side={
+            <ReviewPanel
+              key={copy.id}
+              moduleId={moduleId}
+              assessmentId={assessmentId}
+              copy={copy}
+              criteria={criteria}
+              onNext={index < copies.length - 1 ? () => go(1) : undefined}
+            />
+          }
+        >
+          <RenduDocument
             key={copy.id}
             moduleId={moduleId}
             assessmentId={assessmentId}
             copy={copy}
-            criteria={criteria}
-            onNext={index < copies.length - 1 ? () => go(1) : undefined}
+            deadline={deadline}
+            startedAt={copy.state === "done" || copy.state === "published" ? null : copy.startedAt}
           />
-        </div>
+        </WorkLayout>
       )}
     </div>
-  );
-}
-
-function RenduColumn({
-  moduleId,
-  assessmentId,
-  copy,
-  deadline,
-}: {
-  moduleId: string;
-  assessmentId: string;
-  copy: ReviewCopy;
-  deadline: string | null;
-}) {
-  const deposit = copy.items
-    .filter((i) => i.added_by === "student" && i.submitted_at)
-    .sort((a, b) => (b.submitted_at ?? "").localeCompare(a.submitted_at ?? ""))[0];
-  const late =
-    deposit?.submitted_at && deadline
-      ? lateMinutes(new Date(deadline), new Date(deposit.submitted_at))
-      : 0;
-  const preview = copy.items.find((i) => i.kind !== "link" && (isPdf(i) || isImage(i)));
-  const fileHref = (i: SubmissionItemLike) =>
-    `/api/assessments/${assessmentId}/submissions/${i.id}`;
-  return (
-    <section
-      aria-labelledby="rendu-title"
-      className="bg-card space-y-3 rounded-xl border p-4 lg:sticky lg:top-16 lg:max-h-[calc(100dvh-5rem)] lg:overflow-y-auto"
-    >
-      <h2 id="rendu-title" className="text-sm font-semibold">
-        Dépôt
-      </h2>
-      {copy.items.length === 0 ? (
-        <p className="text-muted-foreground bg-muted/40 rounded-lg border p-2 text-sm">
-          Pas de dépôt. Tu peux quand même écrire un retour : ni absence, ni 0.
-        </p>
-      ) : null}
-      {deposit?.submitted_at &&
-      copy.startedAt &&
-      copy.state !== "done" &&
-      copy.state !== "published" &&
-      deposit.submitted_at > copy.startedAt ? (
-        <p role="status" className="border-status-todo bg-muted rounded-lg border p-2 text-sm">
-          <strong>
-            Nouveau dépôt le {parisDayTime(deposit.submitted_at)}, pendant ton retour.
-          </strong>{" "}
-          Ce qui est déjà écrit reste en place.
-        </p>
-      ) : null}
-      {deposit?.submitted_at ? (
-        <p className="text-muted-foreground text-sm">
-          Déposé le {parisDayTime(deposit.submitted_at)}
-          {deposit.submitted_by_name ? ` par ${deposit.submitted_by_name}` : ""}
-          {late > 0 ? ` · en retard de ${lateLabel(late)} (sans effet)` : ""}
-        </p>
-      ) : null}
-      <SubmissionItems
-        moduleId={moduleId}
-        assessmentId={assessmentId}
-        deadline={deadline}
-        rows={[
-          {
-            owner: { kind: copy.isGroup ? "group" : "student", id: copy.id },
-            name: copy.name,
-            items: copy.items,
-            history: copy.history,
-          },
-        ]}
-      />
-      {preview ? (
-        isPdf(preview) ? (
-          <iframe
-            title={`Aperçu : ${itemTitle(preview)}`}
-            src={fileHref(preview)}
-            className="h-[70dvh] w-full rounded-lg border"
-          />
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element -- fichier privé ou image de taille inconnue
-          <img
-            src={fileHref(preview)}
-            alt={`Dépôt : ${itemTitle(preview)}`}
-            loading="lazy"
-            decoding="async"
-            className="w-full rounded-lg border"
-          />
-        )
-      ) : null}
-    </section>
   );
 }
 
@@ -621,7 +564,8 @@ function ReviewPanel({
         </div>
         <Textarea
           id={`g-${copy.id}`}
-          rows={criteria.length ? 4 : 18}
+          rows={12}
+          className="resize-y"
           maxLength={10000}
           value={global}
           onChange={(e) => setPublic("global", e.target.value)}
@@ -630,45 +574,51 @@ function ReviewPanel({
       </section>
 
       {copy.isGroup && copy.members.length ? (
-        <section
-          aria-labelledby="members-title"
-          className="bg-card space-y-2 rounded-xl border p-4"
-        >
-          <h3 id="members-title" className="text-sm font-semibold">
-            Membres : mot perso (facultatif)
-          </h3>
-          <p className="text-muted-foreground text-sm">
+        <details className={FOLD}>
+          <summary className={FOLD_TITLE}>
+            Mot perso aux membres
+            <FoldHint text={copy.members.map((m) => f.values[`person:${m.id}`] ?? "").join(" ")} />
+          </summary>
+          <p className="text-muted-foreground pb-2 text-sm">
             Vu par la personne seule, dans son espace. Pas de présence ni d’absence ici.
           </p>
-          {copy.members.map((m) => (
-            <div key={m.id} className="space-y-1">
-              <label htmlFor={`p-${copy.id}-${m.id}`} className="text-sm font-medium">
-                {m.name}
-              </label>
-              <Textarea
-                id={`p-${copy.id}-${m.id}`}
-                rows={2}
-                maxLength={5000}
-                value={f.values[`person:${m.id}`] ?? ""}
-                onChange={(e) => setPublic(`person:${m.id}`, e.target.value)}
-              />
-            </div>
-          ))}
-        </section>
+          <div className="space-y-2 pb-4">
+            {copy.members.map((m) => (
+              <div key={m.id} className="space-y-1">
+                <label htmlFor={`p-${copy.id}-${m.id}`} className="text-sm font-medium">
+                  {m.name}
+                </label>
+                <Textarea
+                  id={`p-${copy.id}-${m.id}`}
+                  rows={2}
+                  maxLength={5000}
+                  value={f.values[`person:${m.id}`] ?? ""}
+                  onChange={(e) => setPublic(`person:${m.id}`, e.target.value)}
+                />
+              </div>
+            ))}
+          </div>
+        </details>
       ) : null}
 
-      <section aria-labelledby="private-title" className="space-y-1 rounded-xl border p-4">
-        <h3 id="private-title" className="text-sm font-semibold">
-          <label htmlFor={`n-${copy.id}`}>Mes notes (pour toi seule, jamais envoyées)</label>
-        </h3>
-        <Textarea
-          id={`n-${copy.id}`}
-          rows={3}
-          maxLength={20000}
-          value={f.values.private ?? ""}
-          onChange={(e) => f.set("private", e.target.value)}
-        />
-      </section>
+      <details className={FOLD}>
+        <summary className={FOLD_TITLE}>
+          Mes notes
+          <FoldHint text={f.values.private ?? ""} />
+        </summary>
+        <div className="space-y-1 pb-4">
+          <label htmlFor={`n-${copy.id}`} className="text-muted-foreground text-sm">
+            Pour toi seule, jamais envoyées
+          </label>
+          <Textarea
+            id={`n-${copy.id}`}
+            rows={3}
+            maxLength={20000}
+            value={f.values.private ?? ""}
+            onChange={(e) => f.set("private", e.target.value)}
+          />
+        </div>
+      </details>
 
       <div className="bg-background/95 sticky bottom-0 z-10 flex flex-wrap items-center gap-2 rounded-xl border p-3">
         {state === "done" || state === "published" ? (
