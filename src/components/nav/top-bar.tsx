@@ -47,7 +47,7 @@ const CHIP = cn(ITEM, "hover:text-foreground min-w-0 shrink border px-3");
 
 /**
  * Barre du haut (ordinateur et tablette). Rangée 1 : Aujourd'hui, modules en cours, pages globales.
- * Rangée 2, dans un module : ses sept entrées. Ce qui ne tient pas passe dans un menu ; jamais de
+ * Rangée 2, dans un module : ses six entrées. Ce qui ne tient pas passe dans un menu ; jamais de
  * défilement horizontal. Au téléphone, la barre du bas prend le relais.
  */
 export function TopBar({ modules, email }: { modules: ModuleChip[]; email: string }) {

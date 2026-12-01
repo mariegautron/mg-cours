@@ -1,5 +1,5 @@
 /**
- * Menu d'un module : les 7 entrées de la table de navigation unique (`lib/nav/places.ts`).
+ * Menu d'un module : les 6 entrées de la table de navigation unique (`lib/nav/places.ts`).
  * Gardé pour les composants existants ; toute la logique est dans la table.
  */
 import { moduleEntries, placeOf, type ModuleEntryKey } from "@/lib/nav/places";

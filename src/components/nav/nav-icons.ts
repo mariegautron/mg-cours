@@ -2,7 +2,6 @@ import {
   BookMarked,
   CalendarDays,
   Check,
-  FileText,
   GraduationCap,
   Library,
   Monitor,
@@ -27,13 +26,12 @@ export const NAV_ICONS: Record<GlobalKey, LucideIcon> = {
   settings: Settings,
 };
 
-/** Icônes des sept entrées d'un module. */
+/** Icônes des six entrées d'un module. */
 export const MODULE_ICONS: Record<ModuleEntryKey, LucideIcon> = {
   week: CalendarDays,
   sessions: Rows3,
   assessments: SquareCheckBig,
   class: Users,
   space: Monitor,
-  program: FileText,
   closing: Check,
 };

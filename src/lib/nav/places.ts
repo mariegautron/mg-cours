@@ -8,8 +8,7 @@
 
 export type GlobalKey = "dashboard" | "modules" | "students" | "library" | "billing" | "settings";
 
-export type ModuleEntryKey =
-  "week" | "sessions" | "assessments" | "class" | "space" | "program" | "closing";
+export type ModuleEntryKey = "week" | "sessions" | "assessments" | "class" | "space" | "closing";
 
 export interface NavLink {
   key: string;
@@ -53,7 +52,7 @@ export interface ModuleEntry extends NavLink {
   tabs: NavLink[];
 }
 
-/** Les 7 entrées d'un module et leurs onglets. */
+/** Les 6 entrées d'un module et leurs onglets. */
 export function moduleEntries(moduleId: string): ModuleEntry[] {
   const b = `/modules/${moduleId}`;
   return [
@@ -63,9 +62,10 @@ export function moduleEntries(moduleId: string): ModuleEntry[] {
       label: "Séances",
       href: `${b}/courses`,
       tabs: [
-        { key: "list", label: "Liste", href: `${b}/courses` },
+        { key: "list", label: "Plan", href: `${b}/courses` },
         { key: "planning", label: "Planning", href: `${b}/planning` },
-        { key: "schedule", label: "Importer des dates", href: `${b}/schedule` },
+        { key: "expectations", label: "Attendus", href: `${b}/expectations` },
+        { key: "outline", label: "Progression", href: `${b}/outline` },
       ],
     },
     {
@@ -90,15 +90,6 @@ export function moduleEntries(moduleId: string): ModuleEntry[] {
     },
     { key: "space", label: "Espace étudiant·es", href: `${b}/frise`, tabs: [] },
     {
-      key: "program",
-      label: "Programme",
-      href: `${b}/expectations`,
-      tabs: [
-        { key: "expectations", label: "Attendus et couverture", href: `${b}/expectations` },
-        { key: "outline", label: "Progression", href: `${b}/outline` },
-      ],
-    },
-    {
       key: "closing",
       label: "Clôture",
       href: `${b}/feedback`,
@@ -119,7 +110,7 @@ export function moduleEntries(moduleId: string): ModuleEntry[] {
 const MODULE_SEGMENTS: Record<string, { entry: ModuleEntryKey; tab?: string; crumb: string }> = {
   courses: { entry: "sessions", tab: "list", crumb: "Séances" },
   planning: { entry: "sessions", tab: "planning", crumb: "Planning" },
-  schedule: { entry: "sessions", tab: "schedule", crumb: "Importer des dates" },
+  schedule: { entry: "sessions", crumb: "Importer des dates" },
   "import-courses": { entry: "sessions", tab: "list", crumb: "Séances" },
   build: { entry: "sessions", tab: "list", crumb: "Séances" },
   assessments: { entry: "assessments", tab: "all", crumb: "Évaluations" },
@@ -131,10 +122,10 @@ const MODULE_SEGMENTS: Record<string, { entry: ModuleEntryKey; tab?: string; cru
   appreciations: { entry: "class", tab: "appreciations", crumb: "Appréciations" },
   frise: { entry: "space", crumb: "Espace étudiant·es" },
   apercu: { entry: "space", crumb: "Aperçu de l’espace" },
-  expectations: { entry: "program", tab: "expectations", crumb: "Attendus et couverture" },
-  couverture: { entry: "program", tab: "expectations", crumb: "Attendus et couverture" },
-  matching: { entry: "program", tab: "expectations", crumb: "Attendus et couverture" },
-  outline: { entry: "program", tab: "outline", crumb: "Progression" },
+  expectations: { entry: "sessions", tab: "expectations", crumb: "Attendus" },
+  couverture: { entry: "sessions", tab: "expectations", crumb: "Attendus" },
+  matching: { entry: "sessions", tab: "expectations", crumb: "Attendus" },
+  outline: { entry: "sessions", tab: "outline", crumb: "Progression" },
   feedback: { entry: "closing", tab: "feedback", crumb: "Avis" },
   documents: { entry: "closing", tab: "documents", crumb: "Documents" },
   billing: { entry: "closing", tab: "billing", crumb: "Facture" },

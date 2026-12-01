@@ -38,10 +38,9 @@ export function PruneEmptySessions({
   }
 
   return (
-    <details className="bg-card rounded-xl border p-4">
+    <details className="px-3 py-2">
       <summary className="min-h-11 cursor-pointer text-sm font-semibold">
-        {sessions.length} séance{sessions.length > 1 ? "s" : ""} vide
-        {sessions.length > 1 ? "s" : ""} sans date : les supprimer ?
+        Supprimer les séances vides ({sessions.length})
       </summary>
       <form action={action} className="mt-3 space-y-3">
         <p className="text-muted-foreground text-sm">
