@@ -15,8 +15,8 @@ type Filter = ReviewStatus | "all";
 type EditorProps = Omit<React.ComponentProps<typeof AppreciationEditor>, "ref" | "nextHref">;
 
 /**
- * Fiche d'appréciation sur un écran : en haut la personne, le filtre et l'avancement ; à gauche ce
- * que Marie sait, à droite le texte. Changer de personne enregistre d'abord.
+ * Fiche d'appréciation sur un écran : en haut la personne, le filtre et l'avancement ; à gauche les
+ * personnes, au centre ce que Marie sait, à droite le texte. Changer de personne enregistre d'abord.
  */
 export function AppreciationWorkspace({
   position,
@@ -27,6 +27,7 @@ export function AppreciationWorkspace({
   prev,
   next,
   basis,
+  people,
   editor,
 }: {
   position: number;
@@ -37,6 +38,8 @@ export function AppreciationWorkspace({
   prev: { href: string; name: string } | null;
   next: { href: string; name: string } | null;
   basis: React.ReactNode;
+  /** Toutes les personnes du module, avec leur état. */
+  people: readonly { id: string; name: string; status: ReviewStatus; href: string }[];
   editor: EditorProps;
 }) {
   const router = useRouter();
@@ -64,7 +67,7 @@ export function AppreciationWorkspace({
   );
 
   return (
-    <div className="flex flex-col gap-3 lg:h-[calc(100dvh-11rem)] lg:min-h-112">
+    <div className="flex flex-col gap-3 xl:h-[calc(100dvh-11rem)] xl:min-h-112">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1">
           <h1>
@@ -95,11 +98,36 @@ export function AppreciationWorkspace({
           {step(next, "Suivante")}
         </div>
       </header>
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]">
+      <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[15rem_minmax(0,1fr)_27.5rem] xl:grid-rows-[minmax(0,1fr)]">
+        <nav
+          aria-label="Personnes"
+          className="bg-card min-h-0 overflow-y-auto rounded-xl border py-2 max-xl:hidden"
+        >
+          <ul>
+            {people.map((p) => (
+              <li key={p.id}>
+                <Link
+                  href={p.href}
+                  aria-current={p.id === editor.studentId ? "page" : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    void go(p.href);
+                  }}
+                  className="text-muted-foreground hover:bg-row-hover aria-[current]:border-primary aria-[current]:bg-sidebar-accent aria-[current]:text-foreground block border-l-2 border-transparent px-3 py-1.5 text-[0.8125rem] -outline-offset-3"
+                >
+                  <span className="block truncate">{p.name}</span>
+                  <span className="text-muted-foreground-2 block text-xs">
+                    {REVIEW_FILTER_LABELS[p.status]}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
         <section
           aria-labelledby="basis-title"
           tabIndex={0}
-          className="bg-card focus-visible:ring-ring min-h-0 space-y-3 rounded-xl border px-4 py-3 focus-visible:ring-2 focus-visible:outline-none max-lg:order-last lg:overflow-y-auto"
+          className="bg-card focus-visible:ring-ring min-h-0 space-y-3 rounded-xl border px-4 py-3 focus-visible:ring-2 focus-visible:outline-none max-xl:order-last xl:overflow-y-auto"
         >
           <h2 id="basis-title" className="text-sm font-semibold">
             Ce que tu sais

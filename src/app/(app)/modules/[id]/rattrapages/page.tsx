@@ -1,4 +1,5 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { Fold } from "@/components/ui/fold";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -54,6 +55,16 @@ export default async function MakeupsPage({
 
   return (
     <div className="space-y-5">
+      <PageHeader
+        title="Rattrapages"
+        meta={<>{makeupSummary(groups)} Sa note remplace l’absence excusée dans les moyennes.</>}
+        primary={
+          toOrganise.some((x) => x.row.step !== "to_grade")
+            ? { id: "mk-new", label: "Organiser un rattrapage", href: "#organiser" }
+            : null
+        }
+      />
+
       {created ? (
         <div role="status" className="border-status-ready bg-muted space-y-1 rounded-xl border p-4">
           <p className="font-semibold">
@@ -79,147 +90,115 @@ export default async function MakeupsPage({
           </p>
         </div>
       ) : null}
-      <PageHeader
-        title="Rattrapages"
-        meta={<>{makeupSummary(groups)} Sa note remplace l’absence excusée dans les moyennes.</>}
-        primary={
-          toOrganise.some((x) => x.row.step !== "to_grade")
-            ? { id: "mk-new", label: "Organiser un rattrapage", href: "#organiser" }
-            : null
-        }
-      />
-
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        <div id="organiser" className="min-w-0 flex-[3_1_0] scroll-mt-4 space-y-4">
-          {groups.length === 0 ? (
-            <EmptyState
-              title="Personne à rattraper"
-              description="Quand une personne est absente excusée à une évaluation individuelle, elle apparaît ici."
-              actions={[{ label: "Voir les évaluations", href: `/modules/${id}/assessments` }]}
-            />
-          ) : (
-            groups.map((g) => (
-              <section
-                key={g.assessment.id}
-                aria-labelledby={`mk-${g.assessment.id}`}
-                className="bg-card space-y-3 rounded-xl border p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 id={`mk-${g.assessment.id}`} className="text-sm font-semibold">
-                    {g.rows.every((r) => r.step === "done") ? "Rattrapages faits" : "À rattraper"} :{" "}
-                    {g.assessment.title}
-                  </h2>
-                  <Button asChild variant="row" data-action="mk-open">
-                    <Link href={`/modules/${id}/assessments/${g.assessment.id}`}>
-                      Ouvrir l’évaluation
-                    </Link>
-                  </Button>
-                </div>
-                <ul className="divide-y text-sm">
-                  {g.rows.map((r) => (
-                    <li key={r.student.id} className="flex flex-wrap items-center gap-3 py-2.5">
-                      <span
-                        aria-hidden
-                        className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                      >
-                        {r.student.name
-                          .split(/\s+/)
-                          .slice(0, 2)
-                          .map((w) => w.charAt(0).toUpperCase())
-                          .join("")}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <strong>{r.student.name}</strong>
-                        <span className="text-muted-foreground block">
-                          {g.assessment.title} · absence excusée
-                        </span>
-                      </span>
-                      {/* Statut clair : pas encore passé / rendu, à corriger / noté. */}
-                      <Status state={makeupRowStatus(r).state}>
-                        {makeupRowStatus(r).label}
-                        {r.step === "done" &&
-                        g.makeup &&
-                        makeupValue(g.makeup.id, r.student.id) !== null
-                          ? ` : ${makeupValue(g.makeup.id, r.student.id)!.toLocaleString("fr-FR")}/${maxOf.get(g.makeup.id) ?? 20}`
-                          : ""}
-                      </Status>
-                      {g.makeup && r.step === "to_grade" ? (
-                        <Link
-                          href={`/modules/${id}/assessments/${g.makeup.id}/correct`}
-                          className="text-primary text-sm underline underline-offset-2"
-                        >
-                          {r.taken ? "Corriger" : "Saisir la note"}
-                          <span className="sr-only"> de {r.student.name}</span>
-                        </Link>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-                {g.makeup ? (
-                  <MakeupDateForm
-                    moduleId={id}
-                    makeupId={g.makeup.id}
-                    initial={dateOf.get(g.makeup.id) ?? null}
-                    who={g.rows.map((r) => r.student.name.split(" ")[0]).join(", ")}
-                  />
-                ) : null}
-                <MakeupPanel
-                  moduleId={id}
-                  assessmentId={g.assessment.id}
-                  excused={g.rows.map((r) => r.student.name)}
-                  makeup={
-                    g.makeup
-                      ? {
-                          ...g.makeup,
-                          enrolled: g.rows.filter((r) => r.step === "to_grade" || r.step === "done")
-                            .length,
-                        }
-                      : null
-                  }
-                />
-              </section>
-            ))
-          )}
-        </div>
-
-        <div className="min-w-0 flex-[2_1_0] space-y-4">
-          <section aria-labelledby="rg" className="bg-card space-y-2 rounded-xl border p-5">
-            <h2 id="rg" className="text-sm font-semibold">
-              Règles appliquées
-            </h2>
-            <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
-              <li>
-                Rattrapage <strong className="text-foreground">individuel seulement</strong>.
-              </li>
-              <li>Absent·e non prévenu·e : 0, sans rattrapage.</li>
-              <li>
-                Sur un travail de groupe : la personne excusée garde la note du groupe, sans
-                rattrapage.
-              </li>
-            </ul>
-          </section>
-          {toOrganise.length > 0 ? (
+      <div id="organiser" className="scroll-mt-4 space-y-4">
+        {groups.length === 0 ? (
+          <EmptyState
+            title="Personne à rattraper"
+            description="Quand une personne est absente excusée à une évaluation individuelle, elle apparaît ici."
+            actions={[{ label: "Voir les évaluations", href: `/modules/${id}/assessments` }]}
+          />
+        ) : (
+          groups.map((g) => (
             <section
-              aria-labelledby="pr"
-              className="bg-primary/10 border-primary/50 space-y-2 rounded-xl border p-5"
+              key={g.assessment.id}
+              aria-labelledby={`mk-${g.assessment.id}`}
+              className="bg-card space-y-3 rounded-xl border p-5"
             >
-              <h2 id="pr" className="text-sm font-semibold">
-                Prévenir {toOrganise.length > 1 ? "les personnes" : toOrganise[0].row.student.name}
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Un message prêt à copier, rédigé au vouvoiement. Rien n’est envoyé par l’appli.
-              </p>
-              {toOrganise.map(({ title, row }) => (
-                <CopyMessage
-                  key={`${title}-${row.student.id}`}
-                  label={`Copier le message pour ${row.student.name}`}
-                  text={`Bonjour ${row.student.name.split(" ")[0]},\n\nVotre absence à « ${title} » est excusée : un travail de rattrapage est prévu, avec le même barème. Je vous communique très bientôt la date et les modalités.\n\nCordialement,\nMarie Gautron`}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id={`mk-${g.assessment.id}`} className="text-sm font-semibold">
+                  {g.rows.every((r) => r.step === "done") ? "Rattrapages faits" : "À rattraper"} :{" "}
+                  {g.assessment.title}
+                </h2>
+                <Button asChild variant="row" data-action="mk-open">
+                  <Link href={`/modules/${id}/assessments/${g.assessment.id}`}>
+                    Ouvrir l’évaluation
+                  </Link>
+                </Button>
+              </div>
+              <ul className="divide-y text-sm">
+                {g.rows.map((r) => (
+                  <li key={r.student.id} className="flex flex-wrap items-center gap-3 py-2.5">
+                    <span
+                      aria-hidden
+                      className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+                    >
+                      {r.student.name
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((w) => w.charAt(0).toUpperCase())
+                        .join("")}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <strong>{r.student.name}</strong>
+                      <span className="text-muted-foreground block">
+                        {g.assessment.title} · absence excusée
+                      </span>
+                    </span>
+                    {/* Statut clair : pas encore passé / rendu, à corriger / noté. */}
+                    <Status state={makeupRowStatus(r).state}>
+                      {makeupRowStatus(r).label}
+                      {r.step === "done" &&
+                      g.makeup &&
+                      makeupValue(g.makeup.id, r.student.id) !== null
+                        ? ` : ${makeupValue(g.makeup.id, r.student.id)!.toLocaleString("fr-FR")}/${maxOf.get(g.makeup.id) ?? 20}`
+                        : ""}
+                    </Status>
+                    {r.step !== "done" ? (
+                      <CopyMessage
+                        label={`Copier le message pour ${r.student.name}`}
+                        text={`Bonjour ${r.student.name.split(" ")[0]},\n\nVotre absence à « ${g.assessment.title} » est excusée : un travail de rattrapage est prévu, avec le même barème. Je vous communique très bientôt la date et les modalités.\n\nCordialement,\nMarie Gautron`}
+                      />
+                    ) : null}
+                    {g.makeup && r.step === "to_grade" ? (
+                      <Link
+                        href={`/modules/${id}/assessments/${g.makeup.id}/correct`}
+                        className="text-primary text-sm underline underline-offset-2"
+                      >
+                        {r.taken ? "Corriger" : "Saisir la note"}
+                        <span className="sr-only"> de {r.student.name}</span>
+                      </Link>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              {g.makeup ? (
+                <MakeupDateForm
+                  moduleId={id}
+                  makeupId={g.makeup.id}
+                  initial={dateOf.get(g.makeup.id) ?? null}
+                  who={g.rows.map((r) => r.student.name.split(" ")[0]).join(", ")}
                 />
-              ))}
+              ) : null}
+              <MakeupPanel
+                moduleId={id}
+                assessmentId={g.assessment.id}
+                excused={g.rows.map((r) => r.student.name)}
+                makeup={
+                  g.makeup
+                    ? {
+                        ...g.makeup,
+                        enrolled: g.rows.filter((r) => r.step === "to_grade" || r.step === "done")
+                          .length,
+                      }
+                    : null
+                }
+              />
             </section>
-          ) : null}
-        </div>
+          ))
+        )}
       </div>
+
+      <Fold title="Règles appliquées" hint="rattrapage individuel seulement">
+        <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
+          <li>
+            Rattrapage <strong className="text-foreground">individuel seulement</strong>.
+          </li>
+          <li>Absent·e non prévenu·e : 0, sans rattrapage.</li>
+          <li>
+            Sur un travail de groupe : la personne excusée garde la note du groupe, sans rattrapage.
+          </li>
+        </ul>
+      </Fold>
     </div>
   );
 }

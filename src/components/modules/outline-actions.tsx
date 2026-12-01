@@ -32,27 +32,6 @@ const initial: OutlineActionState = {};
 
 const card = "bg-card rounded-xl border p-5 shadow-sm";
 
-/** Aperçu schématique du PDF : une page, jamais le vrai contenu. */
-function PagePreview() {
-  const widths = [70, 55, 90, 85, 75, 90, 80, 60, 88, 70];
-  return (
-    <div
-      role="img"
-      aria-label="Aperçu schématique du PDF de la progression pédagogique"
-      className="flex h-[17rem] w-44 flex-none flex-col gap-2 overflow-hidden rounded-lg border bg-white p-5 text-neutral-800 shadow-sm"
-    >
-      <div className="text-[0.65rem] font-bold">PROGRESSION PÉDAGOGIQUE</div>
-      {widths.map((w, i) => (
-        <div
-          key={i}
-          className={`h-1.5 rounded bg-neutral-200 ${i === 2 || i === 5 || i === 8 ? "mt-2" : ""}`}
-          style={{ width: `${w}%` }}
-        />
-      ))}
-    </div>
-  );
-}
-
 /**
  * Deux cartes de la maquette « Progression pédagogique » : « Le document » (1 · générer,
  * 2 · télécharger) et « Une fois envoyée à l'école » (3 · confirmer l'envoi, puis la validation).
@@ -103,8 +82,7 @@ export function OutlineActions({
           {!deposited && status === "validated" ? <Pill tone="ok">Validée</Pill> : null}
           {!deposited && status === "sent" ? <Pill tone="published">Envoyée</Pill> : null}
         </div>
-        <div className="flex flex-wrap gap-5">
-          <PagePreview />
+        <div className="flex">
           <div className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
             <p className="text-muted-foreground text-sm">
               {deposited

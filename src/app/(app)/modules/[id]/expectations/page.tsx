@@ -1,6 +1,6 @@
 import { PageHeader } from "@/components/ui/page-header";
+import { Fold } from "@/components/ui/fold";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CustomExpectations } from "@/components/modules/custom-expectations";
@@ -8,7 +8,6 @@ import { ExpectationCoverage } from "@/components/modules/expectation-coverage";
 import { SplitLongExpectations } from "@/components/modules/split-long-expectations";
 import { planExpectationSplits } from "@/lib/modules/expectations";
 import { ExpectationsEditor } from "@/components/modules/expectations-editor";
-import { Button } from "@/components/ui/button";
 import { splitExpectations } from "@/lib/modules/custom-expectations";
 import { createClient } from "@/lib/supabase/server";
 import { getModule, getModuleDocuments, getModuleExpectations } from "@/lib/modules/queries";
@@ -39,67 +38,68 @@ export default async function ExpectationsPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Attendus et couverture"
-        meta="Objectifs du module et de chaque unité, lus dans la fiche de l’école."
+        title="Attendus"
+        meta="Objectifs du module et de chaque unité, et ce qui traite chacun."
+        primary={{ id: "x-add", label: "Ajouter un attendu", href: "#modifier-attendus" }}
+        more={[
+          {
+            id: "x-import",
+            label: "Ajouter des séances depuis un planning",
+            href: `/modules/${mod.id}/schedule`,
+          },
+        ]}
       />
 
       {saved ? (
         <p role="status" className="rounded-md border p-3 text-sm">
-          Attendus enregistrés. Relie chacun à une séance ou une évaluation dans « Couverture »,
-          plus bas.
+          Attendus enregistrés. Relie chacun à une séance ou une évaluation dans le tableau
+          ci-dessous.
         </p>
       ) : null}
 
       <SplitLongExpectations moduleId={mod.id} plans={planExpectationSplits(school)} />
 
-      <ExpectationsEditor
-        // Remonté quand le découpage change les attendus enregistrés (l'éditeur garde son propre état).
-        key={school.map((e) => `${e.id}:${e.label.length}`).join("|")}
-        moduleId={mod.id}
-        moduleHours={mod.total_hours}
-        document={
-          doc
-            ? {
-                id: doc.id,
-                name: doc.name,
-                readable: doc.mime === "application/pdf" || /\.pdf$/i.test(doc.name),
-              }
-            : null
-        }
-        initial={school.map((e) => ({
-          id: e.id,
-          kind: e.kind,
-          label: e.label,
-          hours: e.hours,
-          modality: (e.modality as "FFP" | "TDP" | null) ?? null,
-        }))}
-      />
-
-      <CustomExpectations
-        moduleId={mod.id}
-        available={!originError}
-        items={custom.map((e) => ({ id: e.id, label: e.label }))}
-      />
-
-      <section aria-labelledby="couverture" className="space-y-2 rounded-lg border p-4">
+      <section aria-labelledby="couverture" className="bg-card space-y-2 rounded-xl border p-4">
         <h2 id="couverture" className="text-sm font-semibold">
           Couverture : quelles séances et évaluations traitent chaque attendu
         </h2>
         <ExpectationCoverage moduleId={mod.id} />
       </section>
 
-      <section aria-labelledby="planning" className="space-y-2 rounded-lg border p-4">
-        <h2 id="planning" className="text-sm font-semibold">
-          Séances
-        </h2>
-        <p className="text-muted-foreground text-sm">
-          Les attendus ne créent jamais de séance. Les séances viennent du planning (créneaux datés)
-          : colle l’export du planning pour les ajouter, avec un aperçu avant de valider.
-        </p>
-        <Button asChild variant="secondary">
-          <Link href={`/modules/${mod.id}/schedule`}>Ajouter des séances depuis un planning</Link>
-        </Button>
-      </section>
+      <Fold
+        id="modifier-attendus"
+        title="Ajouter ou modifier les attendus"
+        hint={`${expectations.length} attendu${expectations.length > 1 ? "s" : ""}`}
+      >
+        <ExpectationsEditor
+          // Remonté quand le découpage change les attendus enregistrés (l'éditeur garde son propre état).
+          key={school.map((e) => `${e.id}:${e.label.length}`).join("|")}
+          moduleId={mod.id}
+          moduleHours={mod.total_hours}
+          document={
+            doc
+              ? {
+                  id: doc.id,
+                  name: doc.name,
+                  readable: doc.mime === "application/pdf" || /\.pdf$/i.test(doc.name),
+                }
+              : null
+          }
+          initial={school.map((e) => ({
+            id: e.id,
+            kind: e.kind,
+            label: e.label,
+            hours: e.hours,
+            modality: (e.modality as "FFP" | "TDP" | null) ?? null,
+          }))}
+        />
+
+        <CustomExpectations
+          moduleId={mod.id}
+          available={!originError}
+          items={custom.map((e) => ({ id: e.id, label: e.label }))}
+        />
+      </Fold>
     </div>
   );
 }

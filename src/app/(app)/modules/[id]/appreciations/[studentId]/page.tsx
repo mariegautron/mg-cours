@@ -75,6 +75,12 @@ export default async function AppreciationPage({
       }}
       prev={link(ordered.slice(0, Math.max(0, at)).filter(matches(filter)).at(-1))}
       next={link(ordered.slice(at + 1).find(matches(filter)))}
+      people={ordered.map((s) => ({
+        id: s.id,
+        name: `${s.firstName} ${s.lastName}`,
+        status: s.status,
+        href: hrefFor(s.id),
+      }))}
       basis={
         <AppreciationBasisPanel
           excluded={found?.excluded ?? []}
