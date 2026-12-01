@@ -1,60 +1,52 @@
-# Architecture — MG COURS V1 (brouillon, à valider PO)
+# Architecture de Marelle
 
-> Rôle **Architecte**. Statut : brouillon S1.
+Mise à jour : 1er décembre 2026. Ce document décrit le code ; il ne fixe pas de règles.
 
-## Stack
+## En bref
 
-- **Next.js 16** App Router (Turbopack), **React 19**, **TypeScript strict**.
-- **Tailwind v4** + **shadcn/ui** (base radix), thème sombre par défaut (`next-themes`).
-- **Supabase** : Postgres + Auth (1 compte) + Storage. Accès via `@supabase/ssr`.
-- Données : **RSC + Server Actions** (aucun state manager). `@tanstack/react-query` seulement
-  si un besoin réel de cache client apparaît.
-- **PDF** : `@react-pdf/renderer` (route handlers). **E-mail** : Resend.
-- **Factur-X** : lib CII dédiée, profil BASIC (spike E7).
-- Extraction PDF (post-MVP) : `unpdf`.
+Next.js 16 (App Router) sur Vercel, Supabase pour la base, la connexion et les fichiers. Un push sur
+`main` met en production. Les pages sont rendues par le serveur et les écritures passent par des
+Server Actions : il n'y a pas d'état global côté navigateur.
 
-## Découpage
+## Les zones de l'application
 
-```
-src/
-  app/
-    (app)/            # zone authentifiée : dashboard, modules, resources, students,
-                      # assessments, billing, settings
-    login/
-    api/              # email, invoices, (ocr, imports/* — plus tard)
-  components/         # app-sidebar, theme-provider, ui/ (shadcn)
-  lib/
-    supabase/         # server, client
-    env.ts            # validation zod, tolérante au build
-    ynov/             # notation, iceberg, invoice  ← logique pure, testée
-    pdf/              # outline, results, invoice
-    imports/          # notion, hyperplanning (E8)
-  types/database.ts   # généré (pnpm db:types)
-supabase/migrations/  # SQL versionné
-scripts/notion-migrate.ts
-```
+| Zone                                                   | Qui                       | Accès                                                  |
+| ------------------------------------------------------ | ------------------------- | ------------------------------------------------------ |
+| `app/(app)`                                            | Marie                     | Connexion, puis RLS                                    |
+| `app/(present)`                                        | Marie, en classe          | Connexion ; une fenêtre projetée et une vue privée     |
+| `app/q`, `espace`, `resultats`, `module`, `retour`     | Étudiant·es, sans compte  | Jeton dans l'adresse, seul son haché sert à le vérifier |
+| `app/api`                                              | Selon la route            | Vérifié dans chaque route                              |
 
-## Sécurité
+`proxy.ts` rafraîchit la session et renvoie vers la connexion. Les pages par jeton sont rendues à
+chaque visite (`force-dynamic`).
 
-- `proxy.ts` (Next 16, runtime nodejs) rafraîchit la session et redirige les routes privées.
-- **RLS** sur toutes les tables : `owner_id = auth.uid()`.
-- Secrets serveur (`SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`) jamais exposés au client
-  (`serverEnv()` uniquement côté serveur).
-- **Facturation** = zone critique : logique dans `lib/ynov/invoice.ts` + `iceberg.ts`,
-  couverture Vitest exhaustive (paliers, blocages, montants, TVA, numérotation séquentielle).
-  Numéro de facture via séquence Postgres par `owner_id`.
+## Les trois couches
 
-## Modèle de données
+1. **Lire** : `lib/**/queries.ts`, ou `page-data.ts` quand une page a besoin de beaucoup de données.
+2. **Calculer** : des fonctions pures et testées (`lib/ynov`, `lib/assessments`, `lib/quiz`,
+   `lib/deposits`, `lib/dashboard/assemble.ts`…).
+3. **Afficher** : des composants qui reçoivent des données prêtes.
 
-Voir `DATA-MODEL.md`. Migrations écrites en E1, types régénérés à chaque changement.
+La navigation vient d'une seule table, `lib/nav/places.ts` : barre du haut, onglets, fil d'Ariane et
+clé de page du suivi des clics.
 
-## Décisions
+## Points sensibles
 
-Voir `DECISIONS.md` (ADR-001 → ADR-008).
+- **Notes** : `grade-actions.ts` fusionne les saisies de deux onglets (`lib/assessments/merge.ts`) et
+  n'écrit que les champs changés. Le formulaire s'enregistre seul (`useGradeDraft()`).
+- **QCM** : tirage figé par copie et chronomètre sur le serveur. Voir `docs/SECURITY-QCM.md`.
+- **Publication** : les étudiant·es voient une copie publiée, pas les données en cours.
+- **Fichiers** : stockage privé, rangé par propriétaire.
+- **Facture** : Marie dépose la sienne ; la facture électronique reste une option. Voir
+  `docs/YNOV-RULES.md`.
 
-## À trancher en E1
+## Base de données
 
-- Représenter `iceberg_state` en `enum` Postgres ou table de transitions ?
-- `admin_docs` : `jsonb` de booléens vs table dédiée.
-- Storage : un bucket par domaine (`resources`, `fiches`, `outlines`, `invoices`, `photos`)
-  avec policies, ou un bucket + préfixes.
+Migrations dans `supabase/migrations`, types dans `src/types/database.ts`, modèle dans
+`docs/DATA-MODEL.md`. `mg_apply_conventions` ajoute le propriétaire, la RLS et la date de
+modification. `ui_event` (suivi des clics) a ses propres règles d'accès.
+
+## Vérifications
+
+La CI lance le lint, le format, le typecheck, les tests et le build, puis quelques parcours dans un
+navigateur avec une base locale.

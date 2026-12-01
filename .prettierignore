@@ -12,5 +12,4 @@ test-results
 src/lib/pdf/fonts.ts
 tsconfig.json
 docs
-DECISIONS-NUIT.md
 tmp-*

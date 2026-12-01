@@ -1,6 +1,6 @@
 # Parcours « Faire cours » : suites du test d'ergonomie du 5 novembre 2026
 
-Corrections livrées sous US-172 (voir `docs/BACKLOG.md`). Ce document garde ce qui reste à faire,
+Corrections livrées sous US-172 (voir `docs/archive/BACKLOG.md`). Ce document garde ce qui reste à faire,
 à vérifier et à décider.
 
 ## Reste à corriger

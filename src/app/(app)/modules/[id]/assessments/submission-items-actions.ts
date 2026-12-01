@@ -20,8 +20,6 @@ const ownerColumns = (o: SubmissionOwner) =>
     ? { student_id: o.id, group_id: null }
     : { student_id: null, group_id: o.id };
 
-const refresh = (moduleId: string, assessmentId: string) => revalidateModule(moduleId);
-
 async function assessmentExists(moduleId: string, assessmentId: string) {
   const supabase = await createClient();
   const { data } = await supabase
@@ -54,7 +52,7 @@ export async function addSubmissionLink(
     added_by: "teacher",
   });
   if (error) return { error: failure("ajouter le lien", { kept: true, cause: error }) };
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { ok: true };
 }
 
@@ -105,7 +103,7 @@ export async function registerSubmissionFile(
     );
     return { error: failure("enregistrer le fichier") };
   }
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { ok: true };
 }
 
@@ -129,7 +127,7 @@ export async function deleteSubmissionItem(
       "Fichier d'un rendu",
       await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([item.storage_path]),
     );
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { ok: true };
 }
 
@@ -163,7 +161,7 @@ export async function updateSubmitSettings(
     .eq("id", assessmentId)
     .eq("module_id", moduleId);
   if (error) return { error: failure("enregistrer le mode de rendu", { cause: error }) };
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { ok: true };
 }
 

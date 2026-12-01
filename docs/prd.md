@@ -31,7 +31,7 @@ propositions IA, slides, collaboration, statistiques. (cf. `ROADMAP.md`)
 
 ## Epics & user stories
 
-Voir `BACKLOG.md` (E0 → E9, US-00 → US-39). Détail des critères d'acceptation par story :
+Voir `archive/BACKLOG.md` (E0 → E9, US-00 → US-39). Détail des critères d'acceptation par story :
 `docs/stories/` (créé au fil de l'eau).
 
 ## Contraintes produit

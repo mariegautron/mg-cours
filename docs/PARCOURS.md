@@ -202,6 +202,10 @@ appliquer avant le déploiement.
 - **Lot 11, pages à jour** : la plupart des écritures dans un module rafraîchissent maintenant d'un
   coup toutes ses pages, Aujourd'hui, la liste des modules et la facturation (`revalidateModule()`).
   Les images hors projection se chargent quand elles deviennent visibles.
+- **Lot 12, documentation** : `docs/architecture.md` réécrit. Dans `AGENTS.md`, seuls les liens vers
+  les fichiers déplacés changent : ses règles attendent le vote d'Arnaud. L'ancien suivi des US
+  est dans `docs/archive/`, et deux journaux de décisions sont dans `docs/decisions/`. Rien ne
+  change dans l'appli.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

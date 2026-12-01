@@ -66,9 +66,9 @@ Node : voir `.nvmrc` (22). CI : `.github/workflows/ci.yml`.
   invoice). Jamais dans les composants.
 - Toute écriture DB via **Server Action** ou **Route Handler**, jamais depuis le client.
   Chaque table : `owner_id` + RLS `owner_id = auth.uid()`.
-- **Chaque PR** met à jour `docs/BACKLOG.md` (statut US) et `docs/ROADMAP.md` si besoin.
+- **Chaque PR** met à jour `docs/archive/BACKLOG.md` (statut US) et `docs/ROADMAP.md` si besoin.
 
 ## Références
 
 `docs/SPEC.md` (écrans livrés) · `docs/YNOV-RULES.md` · `docs/DATA-MODEL.md` ·
-`docs/DECISIONS.md` · `docs/ACCESSIBILITY.md` · `docs/IMPORTS.md` · `docs/BACKLOG.md`.
+`docs/DECISIONS.md` · `docs/ACCESSIBILITY.md` · `docs/IMPORTS.md` · `docs/archive/BACKLOG.md`.
