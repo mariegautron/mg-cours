@@ -38,7 +38,11 @@ export function nextSessionId(courses: readonly PlanSession[], today: string): s
   );
 }
 
-/** Blocs de la barre des heures (une séance sans horaire n'a pas de bloc) et heures manquantes. */
+/**
+ * Blocs de la barre des heures (une séance sans horaire n'a pas de bloc). Le reste du volume n'est
+ * pas un manque : une partie d'un module peut se faire en autonomie, sans séance dans l'appli.
+ * Seul un dépassement (`extra`) est signalé.
+ */
 export function hoursPlan(courses: readonly PlanSession[], totalHours: number) {
   const blocks = courses.flatMap((c, i) => {
     const hours = calculateDuration(c.start_time, c.end_time);
@@ -49,7 +53,7 @@ export function hoursPlan(courses: readonly PlanSession[], totalHours: number) {
   return {
     blocks,
     planned,
-    missing: !check.consistent && check.gap < 0 ? -check.gap : 0,
+    rest: Math.max(0, totalHours - planned),
     extra: !check.consistent && check.gap > 0 ? check.gap : 0,
   };
 }

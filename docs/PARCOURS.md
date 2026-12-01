@@ -38,6 +38,9 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
   corriger ou retours à finir, séances passées à clôturer, séance dans les 7 jours, action de la
   page. Les appréciations et les notes n'ont pas de date limite dans la base : pas d'alerte de retard.
 - **Cette semaine** (b441145) : alertes, chiffres et frise des séances ; sujets école repliés.
+- **Heures en autonomie** : « il manque 9 h » est masqué sur Séances, Cette semaine et la page d'une
+  séance (une partie du module peut se faire sans séance). Un dépassement reste signalé. Une vraie
+  notion de séance « En autonomie » viendra plus tard (lot R3).
 - **Séances** (a22b071) : Plan (heures et tableau), Planning, Attendus, Progression. L'onglet
   Programme disparaît ; les adresses ne changent pas.
 - **Corriger** (f1ab490) : copies, document, retour. PDF, images, Word (.docx, converti dans le

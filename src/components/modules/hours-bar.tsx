@@ -2,7 +2,7 @@ import { formatDuration } from "@/lib/modules/course-duration";
 import type { hoursPlan } from "@/lib/modules/session-plan";
 import { cn } from "@/lib/utils";
 
-/** Heures du module : un bloc par séance, large comme sa durée, et le manque en hachures. */
+/** Heures du module : un bloc par séance, large comme sa durée, et le reste du volume laissé vide. */
 export function HoursBar({
   plan,
   totalHours,
@@ -38,13 +38,9 @@ export function HoursBar({
             </span>
           </li>
         ))}
-        {plan.missing > 0 ? (
-          <li
-            style={{ flexGrow: plan.missing }}
-            className="text-status-todo-fg flex min-w-0 basis-0 items-center justify-center bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--status-todo)_18%,transparent)_0_0.5rem,transparent_0.5rem_1rem)] px-1 font-medium"
-          >
-            <span className="truncate">il manque {formatDuration(plan.missing)}</span>
-          </li>
+        {/* Heures sans séance dans l'appli (autonomie comprise) : un espace vide, sans alerte. */}
+        {plan.rest > 0 ? (
+          <li aria-hidden style={{ flexGrow: plan.rest }} className="min-w-0 basis-0" />
         ) : null}
       </ol>
     </section>

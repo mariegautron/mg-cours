@@ -58,7 +58,7 @@ export default async function ModuleCoursesPage({ params }: PageProps<"/modules/
     href: `/modules/${id}/courses/new`,
   };
   const primary: HeaderAction =
-    nextIndex === -1 || courses.length === 0 || hours.missing > 0
+    nextIndex === -1
       ? add
       : {
           id: "s-prep",

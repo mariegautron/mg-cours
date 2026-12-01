@@ -539,24 +539,16 @@ export default async function ModulePage({
         {courses.length > 0 ? (
           <Card id="frise-seances" title="Les séances du module">
             <SessionStrip moduleId={id} courses={courses} assessments={assessments} today={today} />
-            {hours.missing > 0 || hours.extra > 0 ? (
+            {hours.extra > 0 ? (
               <div className="border-status-todo/40 mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-sm">
                 <p>
                   <strong className="text-status-todo-fg">
-                    {hours.missing > 0
-                      ? `Il manque ${formatDuration(hours.missing)}`
-                      : `${formatDuration(hours.extra)} de trop`}
+                    {formatDuration(hours.extra)} de trop
                   </strong>{" "}
                   sur les {mod.total_hours} h du module
                 </p>
                 <Button asChild variant="secondary" data-action="w-hours">
-                  <Link
-                    href={
-                      hours.missing > 0 ? `/modules/${id}/courses/new` : `/modules/${id}/courses`
-                    }
-                  >
-                    {hours.missing > 0 ? "Ajouter une séance" : "Voir les séances"}
-                  </Link>
+                  <Link href={`/modules/${id}/courses`}>Voir les séances</Link>
                 </Button>
               </div>
             ) : null}

@@ -152,6 +152,8 @@ export default async function CoursePage({
     links.pairs.filter((p) => resourceIds.has(p.resourceId)).map((p) => p.questionId),
   ).size;
   const hours = checkPlannedHours(totalPlannedHours(courses), mod.total_hours);
+  // Moins d'heures que le module : normal quand une partie se fait en autonomie.
+  const hoursMessage = !hours.consistent && hours.gap > 0 ? hours.message : null;
   const minutes = minutesBetween(course.start_time, course.end_time);
   const when = course.session_date
     ? `${formatSessionDay(course.session_date)}${course.start_time ? `, ${course.start_time.slice(0, 5)}–${course.end_time?.slice(0, 5) ?? ""}` : ""}${minutes ? ` (${hoursLabel(minutes)})` : ""}`
@@ -300,9 +302,7 @@ export default async function CoursePage({
             currentId={courseId}
             totalHours={mod.total_hours}
             missing={missing.map((e) => e.label)}
-            hoursMessage={
-              hours.consistent || totalPlannedHours(courses) === 0 ? null : hours.message
-            }
+            hoursMessage={hoursMessage}
           />
         }
         compact={
@@ -313,9 +313,7 @@ export default async function CoursePage({
             currentId={courseId}
             totalHours={mod.total_hours}
             missing={missing.map((e) => e.label)}
-            hoursMessage={
-              hours.consistent || totalPlannedHours(courses) === 0 ? null : hours.message
-            }
+            hoursMessage={hoursMessage}
           />
         }
         side={
