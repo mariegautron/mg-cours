@@ -9,7 +9,13 @@ import { useOnline } from "@/lib/use-online";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 
 import { ActionError } from "@/components/action-error";
-import { PrivateMark } from "@/components/notebook/private-checkbox";
+import {
+  ObservationsCard,
+  SubmissionsCard,
+  TotalCard,
+} from "@/components/assessments/grade-form/cards";
+import { SaveStatus } from "@/components/assessments/grade-form/save-status";
+import { SimilarCopies } from "@/components/assessments/grade-form/similar-copies";
 import { CommentField } from "@/components/assessments/comment-field";
 import type { GradeFormState } from "@/app/(app)/modules/[id]/assessments/actions";
 import { Button } from "@/components/ui/button";
@@ -36,7 +42,6 @@ import {
   adoptComment,
   parsePoints,
   similarAtSameLevel,
-  similarLabel,
   type OtherCopy,
 } from "@/lib/assessments/similar";
 import {
@@ -63,9 +68,9 @@ import {
   type ObservationLine,
 } from "@/lib/assessments/session";
 import { DEFAULT_MAX_SCORE, toTwenty } from "@/lib/ynov/notation";
-import { submissionSummary, type SubmissionLine } from "@/lib/projects/submission-items";
+import type { SubmissionLine } from "@/lib/projects/submission-items";
 import type { Tables } from "@/types/db";
-import { frTime, frDate } from "@/lib/fr-time";
+import { frTime } from "@/lib/fr-time";
 
 type Action = (state: GradeFormState, formData: FormData) => Promise<GradeFormState>;
 
@@ -418,12 +423,6 @@ export function GradeForm({
     // qu'enregistrer la note ne les efface jamais.
     const orphan = numeric !== null && Number.isFinite(numeric) && !selected ? numeric : null;
     const base = levelCommentBase(c.label, selected);
-    const similar = similarAtSameLevel({
-      criterionId: c.id,
-      points: parsePoints(current),
-      others,
-      currentId: id,
-    });
     const name = `score_${c.id}`;
     const option = (
       value: string,
@@ -501,45 +500,7 @@ export function GradeForm({
           </div>
           <div className="min-w-0">{criterionComment(c)}</div>
         </div>
-        {similar.length > 0 ? (
-          <div className="space-y-1 rounded-md border border-dashed p-2 text-sm">
-            <p className="font-medium">Déjà noté chez les autres</p>
-            <ul className="space-y-1">
-              {similar.map((entry) => (
-                <li
-                  key={entry.copyId}
-                  className="flex flex-wrap items-center justify-between gap-2"
-                >
-                  <span className="text-muted-foreground">{similarLabel(entry)}</span>
-                  {entry.comment ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        const next = adoptComment(criterionComments[c.id] ?? "", entry);
-                        if (!next.changed) {
-                          setAnnouncement(`Ce commentaire est déjà dans « ${c.label} ».`);
-                          return;
-                        }
-                        setCriterionComments((prev) => ({ ...prev, [c.id]: next.comment }));
-                        setAnnouncement(
-                          `Commentaire de ${entry.title} repris pour « ${c.label} ».`,
-                        );
-                      }}
-                    >
-                      Même palier et commentaire
-                      <span className="sr-only">
-                        {" "}
-                        de {entry.title} pour {c.label}
-                      </span>
-                    </Button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
+        {similarBlock(c)}
       </fieldset>
     );
   }
@@ -913,6 +874,22 @@ export function GradeForm({
       </p>
     );
 
+  // Rien à détailler (ni « 0 / 20 ») tant qu'aucun critère n'est noté.
+  const totalDetail =
+    totalEmpty || !grid
+      ? null
+      : [
+          showAxes
+            ? groups
+                .map((g) => `${g.axis?.label ?? "Autres"} ${subtotal(g.axis?.id ?? null)}`)
+                .join(" · ")
+            : `${formatNumber(totals.base)} / ${formatNumber(totals.max)}${totals.bonus > 0 ? ` + ${formatNumber(totals.bonus)} de bonus` : ""}`,
+          overflow,
+          totals.capped ? `plafonné à ${formatNumber(totals.maxScore)}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+
   // Saisie des critères non affichés (vue par critère, ou copie absente) : conservée et renvoyée.
   const hiddenCriteria = (exceptId: string | null) =>
     criteria
@@ -1044,46 +1021,25 @@ export function GradeForm({
   const focused = grid && focusCriterionId ? criteria.find((c) => c.id === focusCriterionId) : null;
   /** Autres copies notées au même palier pour ce critère (reprise du commentaire en un clic). */
   function similarBlock(c: CriterionWithLevels) {
-    const similar = similarAtSameLevel({
-      criterionId: c.id,
-      points: parsePoints(inputs[c.id] ?? ""),
-      others,
-      currentId: id,
-    });
-    if (similar.length === 0) return null;
     return (
-      <div className="space-y-2 rounded-xl border border-dashed p-3 text-sm">
-        <p className="font-semibold">Déjà noté chez les autres</p>
-        <ul className="space-y-1.5">
-          {similar.map((entry) => (
-            <li key={entry.copyId} className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-muted-foreground">{similarLabel(entry)}</span>
-              {entry.comment ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    const next = adoptComment(criterionComments[c.id] ?? "", entry);
-                    if (!next.changed) {
-                      setAnnouncement(`Ce commentaire est déjà dans « ${c.label} ».`);
-                      return;
-                    }
-                    setCriterionComments((prev) => ({ ...prev, [c.id]: next.comment }));
-                    setAnnouncement(`Commentaire de ${entry.title} repris pour « ${c.label} ».`);
-                  }}
-                >
-                  Même palier et commentaire
-                  <span className="sr-only">
-                    {" "}
-                    de {entry.title} pour {c.label}
-                  </span>
-                </Button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </div>
+      <SimilarCopies
+        label={c.label}
+        similar={similarAtSameLevel({
+          criterionId: c.id,
+          points: parsePoints(inputs[c.id] ?? ""),
+          others,
+          currentId: id,
+        })}
+        onAdopt={(entry) => {
+          const next = adoptComment(criterionComments[c.id] ?? "", entry);
+          if (!next.changed) {
+            setAnnouncement(`Ce commentaire est déjà dans « ${c.label} ».`);
+            return;
+          }
+          setCriterionComments((prev) => ({ ...prev, [c.id]: next.comment }));
+          setAnnouncement(`Commentaire de ${entry.title} repris pour « ${c.label} ».`);
+        }}
+      />
     );
   }
 
@@ -1115,134 +1071,6 @@ export function GradeForm({
       ) : null}
     </fieldset>
   );
-
-  const totalCard = (
-    <section aria-labelledby={`${uid}-total`} className="bg-card rounded-xl border p-4 shadow-sm">
-      <h2 id={`${uid}-total`} className="mb-1 text-sm font-semibold">
-        Total en direct
-      </h2>
-      <p className="font-heading text-4xl font-bold" aria-live="polite">
-        {totalEmpty ? (
-          <>
-            <span aria-hidden>—</span>
-            <span className="sr-only">Pas de note</span>{" "}
-            <span className="text-muted-foreground text-base font-normal">{totalEmpty}</span>
-          </>
-        ) : (
-          <>
-            {formatNumber(shownValue)}{" "}
-            <span className="text-muted-foreground text-lg font-normal">
-              / {formatNumber(totals.maxScore)}
-            </span>
-          </>
-        )}
-      </p>
-      {inProgressNote ? (
-        <p className="text-sun text-[0.8125rem] font-semibold">{inProgressNote}</p>
-      ) : null}
-      {/* Rien à détailler (ni « 0 / 20 ») tant qu'aucun critère n'est noté. */}
-      <p className="text-muted-foreground text-[0.8125rem]" hidden={!!totalEmpty || !grid}>
-        {showAxes
-          ? groups
-              .map((g) => `${g.axis?.label ?? "Autres"} ${subtotal(g.axis?.id ?? null)}`)
-              .join(" · ")
-          : `${formatNumber(totals.base)} / ${formatNumber(totals.max)}${totals.bonus > 0 ? ` + ${formatNumber(totals.bonus)} de bonus` : ""}`}
-        {overflow ? ` · ${overflow}` : ""}
-        {totals.capped ? ` · plafonné à ${formatNumber(totals.maxScore)}` : ""}
-      </p>
-    </section>
-  );
-
-  // Bande « Rendu » (maquette IndCopie) : sur toute la largeur, avant les critères.
-  const submissionsCard =
-    submissions !== undefined ? (
-      <details
-        aria-label={`Rendu de ${title}`}
-        className="bg-card rounded-xl border p-3 text-sm shadow-sm"
-      >
-        <summary className="min-h-8 cursor-pointer font-bold">
-          Rendu ·{" "}
-          <span className="font-normal">
-            {submissions.length === 0
-              ? "aucun rendu"
-              : `${submissions.length} élément${submissions.length > 1 ? "s" : ""}`}
-          </span>
-        </summary>
-        <div className="space-y-2 pt-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-semibold">Rendu</h2>
-            {submissions.length === 0 ? <span>{submissionSummary(0)}</span> : null}
-            {submissions.map((l) => (
-              <a
-                key={l.id}
-                href={l.href}
-                className="bg-muted/40 focus-visible:ring-ring inline-flex min-h-11 items-center gap-2 rounded-full border px-3 font-medium focus-visible:ring-2 focus-visible:outline-none"
-                {...(l.kind === "link"
-                  ? { target: "_blank", rel: "noopener noreferrer" }
-                  : { download: true })}
-              >
-                <span className="sr-only">
-                  Ouvrir {l.title} de {title}
-                </span>
-                <span>
-                  {l.kind === "link" ? "Lien" : "Fichier"} · {l.title}
-                </span>
-                <span className="text-muted-foreground font-normal">{l.detail}</span>
-              </a>
-            ))}
-            {submissionsHref ? (
-              <a
-                href={submissionsHref}
-                className="text-primary inline-flex min-h-11 items-center font-semibold underline-offset-2 hover:underline"
-              >
-                Ajouter un fichier ou un lien (GitHub, Figma…)
-              </a>
-            ) : null}
-          </div>
-          <p className="text-muted-foreground text-xs">
-            Le rendu arrive de la personne (lien personnel) ou de toi : fichiers, ou liens GitHub,
-            Figma ou autre. Rien reçu ? Tu ajoutes ce que tu as.
-          </p>
-        </div>
-      </details>
-    ) : null;
-
-  const observationsCard =
-    observations.length > 0 ? (
-      <section aria-labelledby={`${uid}-obs`} className="bg-card rounded-xl border p-4 shadow-sm">
-        <div className="mb-1 flex items-center gap-2">
-          <h2 id={`${uid}-obs`} className="text-sm font-semibold">
-            Ton carnet
-          </h2>
-          <span className="border-status-todo bg-muted text-sun rounded-full border px-2.5 text-xs font-bold">
-            Pour toi seule
-          </span>
-        </div>
-        <details>
-          <summary className="cursor-pointer text-sm font-medium">
-            Observations ({observations.length})
-          </summary>
-          <ul className="mt-2 space-y-1 text-sm">
-            {observations.map((o) => (
-              <li key={o.id}>
-                <span className="text-muted-foreground">
-                  {frDate(o.createdAt)}
-                  {observations.some((x) => x.studentId !== o.studentId)
-                    ? ` · ${o.studentName}`
-                    : ""}
-                  {" · "}
-                  {o.tag}
-                </span>
-                {o.note ? (
-                  <span className={o.isPrivate ? "italic" : undefined}> — {o.note}</span>
-                ) : null}{" "}
-                {o.isPrivate ? <PrivateMark /> : null}
-              </li>
-            ))}
-          </ul>
-        </details>
-      </section>
-    ) : null;
 
   const bilanCard = (
     <section
@@ -1296,48 +1124,6 @@ export function GradeForm({
           value={criterionComments[checksKey(c.id)] ?? ""}
         />
       ));
-
-  const statusPill = (
-    <span role="status" className="text-sm">
-      {!online && dirty ? (
-        <span className="border-status-blocking bg-muted text-coral rounded-full border px-3 py-1 text-xs font-bold">
-          Hors connexion · 1 copie en attente
-        </span>
-      ) : pending ? (
-        <span className="border-status-published bg-muted text-sky inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold">
-          <span
-            aria-hidden
-            className="size-3 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin"
-          />
-          Enregistrement…
-        </span>
-      ) : dirty && state.error ? (
-        <span className="border-status-todo bg-muted text-sun inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold">
-          ! Pas enregistré
-          <button
-            type="button"
-            className="focus-visible:ring-ring/50 min-h-6 rounded underline underline-offset-2 focus-visible:ring-3"
-            onClick={() => formRef.current?.requestSubmit()}
-          >
-            Réessayer
-          </button>
-        </span>
-      ) : dirty && !ready ? (
-        // Sans grille, rien ne part tant qu'il n'y a pas de note : on le dit (plus de bouton Enregistrer).
-        <span className="border-status-todo bg-muted text-sun rounded-full border px-3 py-1 text-xs font-bold">
-          Note manquante : rien n’est enregistré
-        </span>
-      ) : dirty ? (
-        <span className="border-status-todo bg-muted text-sun rounded-full border px-3 py-1 text-xs font-bold">
-          Modifications non enregistrées
-        </span>
-      ) : savedAt ? (
-        <span className="border-status-ready bg-muted text-mint rounded-full border px-3 py-1 text-xs font-bold">
-          Enregistré à {savedAt}
-        </span>
-      ) : null}
-    </span>
-  );
 
   return (
     <form
@@ -1452,7 +1238,13 @@ export function GradeForm({
         </div>
       ) : (
         <>
-          {submissionsCard}
+          {submissions !== undefined ? (
+            <SubmissionsCard
+              title={title}
+              submissions={submissions}
+              submissionsHref={submissionsHref}
+            />
+          ) : null}
           <div className="flex flex-wrap items-start gap-4 lg:flex-nowrap">
             <div className="min-w-0 flex-1 basis-full space-y-3 lg:basis-0">
               {absent ? (
@@ -1529,9 +1321,16 @@ export function GradeForm({
               className="w-full min-w-0 space-y-3 lg:sticky lg:top-2 lg:w-80 lg:flex-none"
               aria-label="Contexte de la copie"
             >
-              {totalCard}
+              <TotalCard
+                uid={uid}
+                empty={totalEmpty}
+                value={shownValue}
+                maxScore={totals.maxScore}
+                inProgress={inProgressNote}
+                detail={totalDetail}
+              />
               {attendanceFieldset}
-              {observationsCard}
+              <ObservationsCard uid={uid} observations={observations} />
             </aside>
           </div>
           {/* Bilan sous la grille, en pleine largeur : de la place pour écrire. */}
@@ -1616,7 +1415,15 @@ export function GradeForm({
             </span>
           ) : null}
           {/* Une seule façon d'enregistrer : automatique, état visible ci-contre. */}
-          {statusPill}
+          <SaveStatus
+            online={online}
+            dirty={dirty}
+            pending={pending}
+            failed={!!state.error}
+            ready={ready}
+            savedAt={savedAt}
+            onRetry={() => formRef.current?.requestSubmit()}
+          />
         </div>
       </div>
     </form>
