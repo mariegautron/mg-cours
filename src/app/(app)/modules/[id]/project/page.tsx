@@ -130,6 +130,7 @@ export default async function ModuleProjectPage({ params }: PageProps<"/modules/
 
       {project ? (
         <MainSideLayout
+          split
           side={
             <>
               <Fold title="Fiche du projet" hint={project.title}>

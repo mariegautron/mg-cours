@@ -406,6 +406,7 @@ export default async function ModulePage({
       <UrgentBand items={alerts} />
 
       <MainSideLayout
+        split={finishedView || shownPhase !== "teach"}
         side={
           <>
             {finishedView ? (
@@ -473,33 +474,35 @@ export default async function ModulePage({
             </Card>
           </>
         ) : (
-          <KpiBand
-            label="Chiffres du module"
-            items={[
-              {
-                label: "heures placées",
-                value: `${formatNumber(hours.planned)} / ${mod.total_hours} h`,
-              },
-              {
-                label: doneCourses > 1 ? "séances faites" : "séance faite",
-                value: `${doneCourses} / ${courses.length}`,
-              },
-              current
-                ? {
-                    label: `${current.ungraded ? "retours faits" : "copies corrigées"} · ${current.name}`,
-                    value: `${current.total - current.remaining} / ${current.total}`,
-                  }
-                : { label: "copie à corriger", value: "0" },
-              {
-                label: upcoming?.isToday ? "prochaine séance" : "avant la prochaine séance",
-                value: !upcoming
-                  ? "–"
-                  : upcoming.isToday
-                    ? "Aujourd’hui"
-                    : `${daysBetween(today, upcoming.course.session_date!)} j`,
-              },
-            ]}
-          />
+          <div className="ultra:col-span-full">
+            <KpiBand
+              label="Chiffres du module"
+              items={[
+                {
+                  label: "heures placées",
+                  value: `${formatNumber(hours.planned)} / ${mod.total_hours} h`,
+                },
+                {
+                  label: doneCourses > 1 ? "séances faites" : "séance faite",
+                  value: `${doneCourses} / ${courses.length}`,
+                },
+                current
+                  ? {
+                      label: `${current.ungraded ? "retours faits" : "copies corrigées"} · ${current.name}`,
+                      value: `${current.total - current.remaining} / ${current.total}`,
+                    }
+                  : { label: "copie à corriger", value: "0" },
+                {
+                  label: upcoming?.isToday ? "prochaine séance" : "avant la prochaine séance",
+                  value: !upcoming
+                    ? "–"
+                    : upcoming.isToday
+                      ? "Aujourd’hui"
+                      : `${daysBetween(today, upcoming.course.session_date!)} j`,
+                },
+              ]}
+            />
+          </div>
         )}
         {/* Trois phases (lot N4) à la place de la liste de 13 étapes « Où j'en suis ». */}
         {shownPhase === "prepare" ? (

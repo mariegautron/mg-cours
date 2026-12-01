@@ -44,7 +44,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         ) : null}
       </PageHeader>
       <UrgentBand items={focus.late} />
-      <MainSideLayout side={<WeekTile days={data.days} nextWeek={data.nextWeek} />}>
+      <MainSideLayout split side={<WeekTile days={data.days} nextWeek={data.nextWeek} />}>
         {data.hero ? (
           <NextSessionCard hero={data.hero} today={data.today} now={data.now} />
         ) : (

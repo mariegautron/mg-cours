@@ -69,7 +69,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             key: "profil",
             label: "Profil",
             content: (
-              <section aria-labelledby="profile">
+              <section aria-labelledby="profile" className="max-w-6xl">
                 <div className="mb-6">
                   <h2 id="profile" className="text-sm font-semibold">
                     Profil du prestataire
@@ -175,7 +175,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                       Ajoute d’abord une école pour régler ses règles.
                     </p>
                   ) : (
-                    <div className="grid gap-4 2xl:grid-cols-2">
+                    <div className="ultra:grid-cols-3 grid gap-4 2xl:grid-cols-2">
                       {schools.map((s) => (
                         <SchoolRulesForm
                           key={s.id}

@@ -9,6 +9,7 @@ import { CopyHeader, CopyRail, ViewSwitch, type NavCopy } from "@/components/ass
 import { RenduDocument } from "@/components/assessments/rendu-document";
 import { LetterChoice } from "@/components/assessments/letter-choice";
 import { Button } from "@/components/ui/button";
+import { WORK_COLUMNS } from "@/components/ui/layouts";
 import type { OralCriterion } from "@/lib/assessments/oral-space";
 import { cn } from "@/lib/utils";
 import type { SubmissionItemLike } from "@/lib/projects/submission-items";
@@ -288,9 +289,7 @@ export function RenduReview({
         className={cn(
           "min-h-0 flex-1 gap-4 max-xl:space-y-3 xl:grid-rows-[minmax(0,1fr)]",
           view === "copy" && "xl:grid",
-          withRendu
-            ? "xl:grid-cols-[15rem_minmax(0,1fr)_27.5rem]"
-            : "xl:grid-cols-[15rem_minmax(0,1fr)]",
+          withRendu ? WORK_COLUMNS : "xl:grid-cols-[15rem_minmax(0,1fr)]",
         )}
       >
         <CopyRail copies={nav} currentId={copy.id} onSelect={select} />

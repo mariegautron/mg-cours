@@ -59,47 +59,49 @@ export default async function ExpectationsPage({
 
       <SplitLongExpectations moduleId={mod.id} plans={planExpectationSplits(school)} />
 
-      <section aria-labelledby="couverture" className="bg-card space-y-2 rounded-xl border p-4">
-        <h2 id="couverture" className="text-sm font-semibold">
-          Couverture : quelles séances et évaluations traitent chaque attendu
-        </h2>
-        <ExpectationCoverage moduleId={mod.id} />
-      </section>
+      <div className="ultra:grid-cols-2 grid grid-cols-[minmax(0,1fr)] items-start gap-5">
+        <section aria-labelledby="couverture" className="bg-card space-y-2 rounded-xl border p-4">
+          <h2 id="couverture" className="text-sm font-semibold">
+            Couverture : quelles séances et évaluations traitent chaque attendu
+          </h2>
+          <ExpectationCoverage moduleId={mod.id} />
+        </section>
 
-      <Fold
-        id="modifier-attendus"
-        title="Ajouter ou modifier les attendus"
-        hint={`${expectations.length} attendu${expectations.length > 1 ? "s" : ""}`}
-      >
-        <ExpectationsEditor
-          // Remonté quand le découpage change les attendus enregistrés (l'éditeur garde son propre état).
-          key={school.map((e) => `${e.id}:${e.label.length}`).join("|")}
-          moduleId={mod.id}
-          moduleHours={mod.total_hours}
-          document={
-            doc
-              ? {
-                  id: doc.id,
-                  name: doc.name,
-                  readable: doc.mime === "application/pdf" || /\.pdf$/i.test(doc.name),
-                }
-              : null
-          }
-          initial={school.map((e) => ({
-            id: e.id,
-            kind: e.kind,
-            label: e.label,
-            hours: e.hours,
-            modality: (e.modality as "FFP" | "TDP" | null) ?? null,
-          }))}
-        />
+        <Fold
+          id="modifier-attendus"
+          title="Ajouter ou modifier les attendus"
+          hint={`${expectations.length} attendu${expectations.length > 1 ? "s" : ""}`}
+        >
+          <ExpectationsEditor
+            // Remonté quand le découpage change les attendus enregistrés (l'éditeur garde son propre état).
+            key={school.map((e) => `${e.id}:${e.label.length}`).join("|")}
+            moduleId={mod.id}
+            moduleHours={mod.total_hours}
+            document={
+              doc
+                ? {
+                    id: doc.id,
+                    name: doc.name,
+                    readable: doc.mime === "application/pdf" || /\.pdf$/i.test(doc.name),
+                  }
+                : null
+            }
+            initial={school.map((e) => ({
+              id: e.id,
+              kind: e.kind,
+              label: e.label,
+              hours: e.hours,
+              modality: (e.modality as "FFP" | "TDP" | null) ?? null,
+            }))}
+          />
 
-        <CustomExpectations
-          moduleId={mod.id}
-          available={!originError}
-          items={custom.map((e) => ({ id: e.id, label: e.label }))}
-        />
-      </Fold>
+          <CustomExpectations
+            moduleId={mod.id}
+            available={!originError}
+            items={custom.map((e) => ({ id: e.id, label: e.label }))}
+          />
+        </Fold>
+      </div>
     </div>
   );
 }

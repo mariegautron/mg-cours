@@ -317,7 +317,11 @@ export default async function CoursePage({
           />
         }
         side={
-          <div role="group" aria-label="Autour de la séance" className="space-y-3">
+          <div
+            role="group"
+            aria-label="Autour de la séance"
+            className="ultra:grid-cols-2 grid grid-cols-[minmax(0,1fr)] items-start gap-3"
+          >
             <section aria-labelledby="at" className="bg-card rounded-xl border p-4">
               <h2 id="at" className="mb-1.5 text-sm font-semibold">
                 Attendus traités

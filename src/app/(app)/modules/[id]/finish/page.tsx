@@ -95,6 +95,7 @@ export default async function FinishModulePage({ params }: PageProps<"/modules/[
         }
       />
       <MainSideLayout
+        split
         side={
           <>
             <section

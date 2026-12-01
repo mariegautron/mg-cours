@@ -88,6 +88,10 @@
 
 /* Pas d'ombre portée sur les cartes : contour de 1 px seulement (les menus flottants gardent la leur). */
 @theme {
+  /* Grands écrans : la taille du texte ne change pas, c'est la disposition qui s'adapte.
+     wide = écran 1920 (dès 1800 px), ultra = écran 2560 (dès 2400 px). */
+  --breakpoint-wide: 112.5rem;
+  --breakpoint-ultra: 150rem;
   --shadow-2xs: 0 0 #0000;
   --shadow-xs: 0 0 #0000;
   --shadow-sm: 0 0 #0000;
@@ -349,27 +353,18 @@
 /* Taille du texte (réglage de Marie, cookie `text-size`) : tout est en rem, donc tout suit.
    Elle se combine avec la densité (corps 14 ou 15 px, plus bas). */
 html[data-text-size="large"] {
-  --text-scale: 1.125;
   font-size: 112.5%;
 }
 html[data-text-size="xlarge"] {
-  --text-scale: 1.25;
   font-size: 125%;
-}
-/* Grand écran : l'appli s'agrandit à peine (16 px jusqu'à 1440 px de large, 18 px à 2560 px), le
-   cadre prend le reste. Toute dimension de mise en page est donc en rem. Dans l'appli seulement
-   (`data-app-frame`) : la projection et les pages des étudiant·es gardent leur taille. En rem et
-   non en px : la taille choisie dans le navigateur et le réglage ci-dessus comptent toujours. */
-html:has([data-app-frame]) {
-  font-size: calc(clamp(1rem, 1rem + (100vw - 90rem) / 560, 1.125rem) * var(--text-scale, 1));
 }
 /* Page de lecture ou de formulaire : l'en-tête garde la largeur du cadre, seuls les blocs sont
    limités à une largeur lisible. */
 .page-reading > :not([data-page-header]) {
   max-width: 56rem;
 }
-/* Densité (DA « Atelier ») : elle ne change que le corps, pas la racine : 14 px en « Compacte »
-   (défaut), 15 px en « Confortable », pour une racine à 16 px. */
+/* Densité (DA « Atelier ») : la racine reste à 16 px, à toutes les largeurs d'écran ; seul le
+   corps change : 14 px en « Compacte » (défaut), 15 px en « Confortable ». */
 html[data-density="compact"] body {
   font-size: 0.875rem;
 }

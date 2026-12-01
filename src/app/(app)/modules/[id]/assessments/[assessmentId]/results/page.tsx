@@ -194,6 +194,7 @@ export default async function ResultsPage({
       />
 
       <MainSideLayout
+        split
         side={
           <>
             <section

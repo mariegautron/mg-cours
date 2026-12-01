@@ -77,6 +77,7 @@ export default async function ModuleBillingPage({ params }: PageProps<"/modules/
       ) : null}
 
       <MainSideLayout
+        split
         side={
           <>
             <section aria-labelledby="conditions" className="bg-card rounded-xl border p-4">

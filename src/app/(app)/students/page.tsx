@@ -237,7 +237,7 @@ export default async function StudentsPage({ searchParams }: PageProps<"/student
           </table>
         </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="wide:grid-cols-5 ultra:grid-cols-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {students.map((s) => (
             <li key={s.id}>
               <Link

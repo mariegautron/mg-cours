@@ -99,7 +99,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </a>
       <ModuleNavProvider>
         <PlaceNavProvider>
-          <div data-app-frame className="flex min-h-dvh flex-col">
+          <div className="flex min-h-dvh flex-col">
             <TopBar modules={chips} email={user.email ?? ""} />
             <header className="flex h-14 items-center justify-end gap-2 border-b px-4 md:hidden">
               <GlobalSearch variant="icon" />

@@ -93,6 +93,7 @@ export default async function FrisePage({ params }: PageProps<"/modules/[id]/fri
       />
 
       <MainSideLayout
+        split
         side={
           <>
             <ShareLinkPanel

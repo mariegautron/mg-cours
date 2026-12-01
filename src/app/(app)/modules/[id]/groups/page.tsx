@@ -143,7 +143,7 @@ export default async function ModuleGroupsPage({ params }: PageProps<"/modules/[
               ]}
             />
           ) : (
-            <ul className="grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-3">
+            <ul className="wide:grid-cols-4 ultra:grid-cols-5 grid gap-2.5 sm:grid-cols-2 2xl:grid-cols-3">
               {groups.map((g) => (
                 <li key={g.id}>
                   <Link

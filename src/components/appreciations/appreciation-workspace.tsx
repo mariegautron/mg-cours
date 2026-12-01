@@ -9,6 +9,8 @@ import {
   type AppreciationEditorHandle,
 } from "@/components/appreciations/appreciation-editor";
 import { Button } from "@/components/ui/button";
+import { WORK_COLUMNS } from "@/components/ui/layouts";
+import { cn } from "@/lib/utils";
 import { REVIEW_FILTER_LABELS, type ReviewStatus } from "@/lib/appreciations/review";
 
 type Filter = ReviewStatus | "all";
@@ -98,7 +100,7 @@ export function AppreciationWorkspace({
           {step(next, "Suivante")}
         </div>
       </header>
-      <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[15rem_minmax(0,1fr)_27.5rem] xl:grid-rows-[minmax(0,1fr)]">
+      <div className={cn("grid min-h-0 flex-1 gap-4 xl:grid-rows-[minmax(0,1fr)]", WORK_COLUMNS)}>
         <nav
           aria-label="Personnes"
           className="bg-card min-h-0 overflow-y-auto rounded-xl border py-2 max-xl:hidden"

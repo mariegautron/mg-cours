@@ -19,7 +19,10 @@ export interface UrgentItem {
 export function UrgentBand({ items }: { items: readonly UrgentItem[] }) {
   if (items.length === 0) return null;
   return (
-    <ul aria-label="À traiter en premier" className="space-y-2">
+    <ul
+      aria-label="À traiter en premier"
+      className={cn("grid gap-2", items.length > 1 && "ultra:grid-cols-2")}
+    >
       {items.map((item) => {
         const bad = item.level === "bad";
         const Icon = bad ? OctagonAlert : TriangleAlert;

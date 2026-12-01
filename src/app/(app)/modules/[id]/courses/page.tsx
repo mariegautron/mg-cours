@@ -127,10 +127,12 @@ export default async function ModuleCoursesPage({ params }: PageProps<"/modules/
           description="Ajoute les dates du planning pour préparer chaque séance."
         />
       ) : (
-        <>
-          <HoursBar plan={hours} totalHours={mod.total_hours} />
+        <div className="ultra:grid-cols-[minmax(0,1fr)_30rem] grid grid-cols-[minmax(0,1fr)] items-start gap-4">
+          <div className="ultra:order-last min-w-0">
+            <HoursBar plan={hours} totalHours={mod.total_hours} />
+          </div>
           <SessionTable moduleId={id} rows={rows} assessments={assessments} today={today} />
-        </>
+        </div>
       )}
     </FullLayout>
   );

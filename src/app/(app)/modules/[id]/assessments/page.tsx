@@ -126,76 +126,88 @@ export default async function ModuleAssessmentsPage({
         ]}
       />
 
-      <KpiBand
-        label="Chiffres des évaluations"
-        items={[
-          {
-            label: "notes prévues",
-            value: `${planned.planned} / ${planned.required}`,
-            visual: <ProgressRing value={planned.planned} max={planned.required} tone="ready" />,
-          },
-          {
-            label: list.published > 1 ? "évaluations publiées" : "évaluation publiée",
-            value: `${list.published} / ${required}`,
-            visual: <ProgressRing value={list.published} max={required} tone="published" />,
-          },
-          {
-            label: list.toCorrect.remaining > 1 ? "copies à corriger" : "copie à corriger",
-            value: (
-              <span className={list.toCorrect.remaining > 0 ? "text-status-todo-fg" : undefined}>
-                {list.toCorrect.remaining}
-              </span>
-            ),
-            visual: (
-              <ProgressRing
-                value={
-                  list.toCorrect.total === 0 ? 1 : list.toCorrect.total - list.toCorrect.remaining
-                }
-                max={list.toCorrect.total || 1}
-                tone={list.toCorrect.remaining > 0 ? "todo" : "ready"}
-              />
-            ),
-          },
-          {
-            label: progress.satisfied ? "moyenne de la classe" : "moyenne provisoire",
-            value: classAverage === null ? "–" : fmt(classAverage),
-            visual: <LogoMark className="size-8.5 shrink-0" />,
-          },
-        ]}
-      />
+      <div className="ultra:grid-cols-[minmax(0,1fr)_30rem] grid grid-cols-[minmax(0,1fr)] items-start gap-3">
+        <div className="ultra:order-last min-w-0 space-y-3">
+          <KpiBand
+            compact
+            label="Chiffres des évaluations"
+            items={[
+              {
+                label: "notes prévues",
+                value: `${planned.planned} / ${planned.required}`,
+                visual: (
+                  <ProgressRing value={planned.planned} max={planned.required} tone="ready" />
+                ),
+              },
+              {
+                label: list.published > 1 ? "évaluations publiées" : "évaluation publiée",
+                value: `${list.published} / ${required}`,
+                visual: <ProgressRing value={list.published} max={required} tone="published" />,
+              },
+              {
+                label: list.toCorrect.remaining > 1 ? "copies à corriger" : "copie à corriger",
+                value: (
+                  <span
+                    className={list.toCorrect.remaining > 0 ? "text-status-todo-fg" : undefined}
+                  >
+                    {list.toCorrect.remaining}
+                  </span>
+                ),
+                visual: (
+                  <ProgressRing
+                    value={
+                      list.toCorrect.total === 0
+                        ? 1
+                        : list.toCorrect.total - list.toCorrect.remaining
+                    }
+                    max={list.toCorrect.total || 1}
+                    tone={list.toCorrect.remaining > 0 ? "todo" : "ready"}
+                  />
+                ),
+              },
+              {
+                label: progress.satisfied ? "moyenne de la classe" : "moyenne provisoire",
+                value: classAverage === null ? "–" : fmt(classAverage),
+                visual: <LogoMark className="size-8.5 shrink-0" />,
+              },
+            ]}
+          />
 
-      <section
-        aria-labelledby="proj"
-        className="bg-card flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-4 py-2.5"
-      >
-        <span className="text-muted-foreground-2 text-xs">Projet fil rouge</span>
-        <h2 id="proj" className="text-sm font-medium">
-          {project ? project.title : "Pas encore de projet"}
-        </h2>
-        {project ? (
-          <Status state={project.brief_md.trim() ? "ready" : "todo"}>
-            {project.brief_md.trim() ? "Brief prêt" : "Brief à rédiger"}
-          </Status>
-        ) : null}
-        <Button asChild variant="secondary" className="ml-auto" data-action="p-brief">
-          <Link href={`/modules/${id}/project`}>
-            {project ? "Modifier le brief" : "Créer le projet"}
-          </Link>
-        </Button>
-      </section>
-
-      {list.rows.length === 0 ? (
-        <EmptyState
-          title="Pas encore d’évaluation"
-          description={
-            project
-              ? "Le projet fil rouge existe : ajoute ses évaluations et ses points d’étape."
-              : "Commence par le projet fil rouge, ou ajoute directement une évaluation."
-          }
-        />
-      ) : (
-        <AssessmentTable moduleId={id} rows={list.rows} />
-      )}
+          <section
+            aria-labelledby="proj"
+            className="bg-card flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border px-4 py-2.5"
+          >
+            <span className="text-muted-foreground-2 text-xs">Projet fil rouge</span>
+            <h2 id="proj" className="text-sm font-medium">
+              {project ? project.title : "Pas encore de projet"}
+            </h2>
+            {project ? (
+              <Status state={project.brief_md.trim() ? "ready" : "todo"}>
+                {project.brief_md.trim() ? "Brief prêt" : "Brief à rédiger"}
+              </Status>
+            ) : null}
+            <Button asChild variant="secondary" className="ml-auto" data-action="p-brief">
+              <Link href={`/modules/${id}/project`}>
+                {project ? "Modifier le brief" : "Créer le projet"}
+              </Link>
+            </Button>
+          </section>
+        </div>
+        <div className="min-w-0">
+          {list.rows.length === 0 ? (
+            <EmptyState
+              title="Pas encore d’évaluation"
+              description={
+                project
+                  ? "Le projet fil rouge existe : ajoute ses évaluations et ses points d’étape."
+                  : "Commence par le projet fil rouge, ou ajoute directement une évaluation."
+              }
+            />
+          ) : (
+            <AssessmentTable moduleId={id} rows={list.rows} />
+          )}
+        </div>
+      </div>
     </div>
   );
 }

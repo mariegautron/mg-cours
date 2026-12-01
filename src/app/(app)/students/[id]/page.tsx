@@ -286,8 +286,7 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
               key: "notes",
               label: "Notes",
               content: (
-                <>
-                  {" "}
+                <div className="ultra:grid-cols-2 grid grid-cols-[minmax(0,1fr)] items-start gap-3">
                   <section aria-labelledby="grades" className={card}>
                     <h2 id="grades" className="mb-2 text-sm font-semibold">
                       Notes par module
@@ -412,7 +411,7 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
                       </ul>
                     )}
                   </section>
-                </>
+                </div>
               ),
             },
             {

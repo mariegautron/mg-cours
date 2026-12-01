@@ -56,8 +56,8 @@ export function SessionStrip({
       className={cn(
         "grid gap-2.5",
         courses.length > 6
-          ? "auto-cols-[14rem] grid-flow-col overflow-x-auto p-0.5"
-          : "sm:grid-cols-2 xl:grid-cols-4",
+          ? "ultra:auto-cols-auto ultra:grid-flow-row ultra:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] ultra:overflow-visible auto-cols-[14rem] grid-flow-col overflow-x-auto p-0.5"
+          : "wide:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] sm:grid-cols-2 xl:grid-cols-4",
       )}
     >
       {courses.map((c, i) => {

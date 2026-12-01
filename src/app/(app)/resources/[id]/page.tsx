@@ -125,6 +125,7 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
         ]}
       />
       <MainSideLayout
+        split
         side={
           <>
             <div id="ajouter-seance" className="scroll-mt-4">
@@ -319,69 +320,68 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
               ? ` Les diapos sont découpées automatiquement : ${slideCount} diapositive${slideCount > 1 ? "s" : ""}.`
               : ""}
           </p>
-
-          <section aria-labelledby="linked-questions" className="space-y-3 border-t pt-4">
-            <h2 id="linked-questions" className="text-sm font-semibold">
-              {linkedQuestionsTitle(linkedQuestions.length)}
-            </h2>
-            {!links.available ? (
-              <p className="text-muted-foreground text-sm">
-                Les questions liées seront disponibles après la mise à jour de la base de données.
-              </p>
-            ) : (
-              <>
-                {linkedQuestions.length === 0 ? (
-                  <EmptyState
-                    compact
-                    title="Cette ressource n’a pas de question"
-                    description="Ajoutes-en pour lancer un quiz ou générer un QCM."
-                    actions={[
-                      { label: "Ajouter une question", href: `/questions/new?resource=${id}` },
-                    ]}
-                  />
-                ) : (
-                  <ul className="space-y-1 text-sm">
-                    {linkedQuestions.map((q) => (
-                      <li key={q.id}>
-                        <Link href={`/questions/${q.id}`} className="underline underline-offset-2">
-                          {q.name}
-                        </Link>
-                        <span className="text-muted-foreground"> — {q.statement.slice(0, 90)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {questionAdded ? (
-                  <p role="status" className="text-mint text-sm font-semibold">
-                    Question ajoutée.
-                  </p>
-                ) : null}
-                {linkedQuestions.length > 0 ? (
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/questions/new?resource=${id}`}>Ajouter une question</Link>
-                  </Button>
-                ) : null}
-                {bank.length ? (
-                  <details className="rounded-md border p-3">
-                    <summary className="cursor-pointer text-sm font-medium">
-                      Lier des questions
-                    </summary>
-                    <div className="mt-3">
-                      <LinkPicker
-                        action={setResourceQuestions.bind(null, id)}
-                        items={bank
-                          .filter((q) => !q.archived_at)
-                          .map((q) => ({ id: q.id, label: q.name, hint: q.category || undefined }))}
-                        selected={linkedIds}
-                        legend="Questions de la banque"
-                        filterLabel="Chercher une question"
-                      />
-                    </div>
-                  </details>
-                ) : null}
-              </>
-            )}
-          </section>
+        </section>
+        <section aria-labelledby="linked-questions" className={`${card} space-y-3`}>
+          <h2 id="linked-questions" className="text-sm font-semibold">
+            {linkedQuestionsTitle(linkedQuestions.length)}
+          </h2>
+          {!links.available ? (
+            <p className="text-muted-foreground text-sm">
+              Les questions liées seront disponibles après la mise à jour de la base de données.
+            </p>
+          ) : (
+            <>
+              {linkedQuestions.length === 0 ? (
+                <EmptyState
+                  compact
+                  title="Cette ressource n’a pas de question"
+                  description="Ajoutes-en pour lancer un quiz ou générer un QCM."
+                  actions={[
+                    { label: "Ajouter une question", href: `/questions/new?resource=${id}` },
+                  ]}
+                />
+              ) : (
+                <ul className="space-y-1 text-sm">
+                  {linkedQuestions.map((q) => (
+                    <li key={q.id}>
+                      <Link href={`/questions/${q.id}`} className="underline underline-offset-2">
+                        {q.name}
+                      </Link>
+                      <span className="text-muted-foreground"> — {q.statement.slice(0, 90)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {questionAdded ? (
+                <p role="status" className="text-mint text-sm font-semibold">
+                  Question ajoutée.
+                </p>
+              ) : null}
+              {linkedQuestions.length > 0 ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/questions/new?resource=${id}`}>Ajouter une question</Link>
+                </Button>
+              ) : null}
+              {bank.length ? (
+                <details className="rounded-md border p-3">
+                  <summary className="cursor-pointer text-sm font-medium">
+                    Lier des questions
+                  </summary>
+                  <div className="mt-3">
+                    <LinkPicker
+                      action={setResourceQuestions.bind(null, id)}
+                      items={bank
+                        .filter((q) => !q.archived_at)
+                        .map((q) => ({ id: q.id, label: q.name, hint: q.category || undefined }))}
+                      selected={linkedIds}
+                      legend="Questions de la banque"
+                      filterLabel="Chercher une question"
+                    />
+                  </div>
+                </details>
+              ) : null}
+            </>
+          )}
         </section>
       </MainSideLayout>
     </div>

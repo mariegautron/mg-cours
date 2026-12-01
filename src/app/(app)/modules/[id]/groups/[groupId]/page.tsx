@@ -66,6 +66,7 @@ export default async function GroupPage({ params }: PageProps<"/modules/[id]/gro
         ]}
       />
       <MainSideLayout
+        split
         side={
           <GroupMembers
             moduleId={id}

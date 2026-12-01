@@ -90,7 +90,14 @@ export default async function MakeupsPage({
           </p>
         </div>
       ) : null}
-      <div id="organiser" className="scroll-mt-4 space-y-4">
+      <div
+        id="organiser"
+        className={
+          groups.length > 1
+            ? "ultra:grid-cols-2 grid scroll-mt-4 grid-cols-[minmax(0,1fr)] items-start gap-4"
+            : "scroll-mt-4"
+        }
+      >
         {groups.length === 0 ? (
           <EmptyState
             title="Personne à rattraper"

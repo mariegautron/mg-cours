@@ -96,6 +96,7 @@ export default async function QuestionPage({ params, searchParams }: PageProps<"
       ) : null}
 
       <MainSideLayout
+        split
         side={
           <section aria-labelledby="origin" className="bg-card space-y-3 rounded-xl border p-4">
             <h2 id="origin" className="text-sm font-semibold">
