@@ -4,13 +4,12 @@ import { notFound } from "next/navigation";
 import { Plus } from "lucide-react";
 
 import { AssessmentTable } from "@/components/assessments/assessment-table";
-import { AssessmentTimeline } from "@/components/assessments/assessment-timeline";
 import { Status } from "@/components/dashboard/pill";
 import { EmptyState } from "@/components/empty-state";
 import { LogoMark } from "@/components/mascot";
 import { Button } from "@/components/ui/button";
 import { KpiBand } from "@/components/ui/kpi-band";
-import { Notice } from "@/components/ui/notice";
+import { UrgentBand } from "@/components/ui/urgent-band";
 import { PageHeader } from "@/components/ui/page-header";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { loadAssessmentList } from "@/lib/assessments/list-data";
@@ -86,24 +85,46 @@ export default async function ModuleAssessmentsPage({
         }
       />
 
-      {rules.isDefault ? (
-        <Notice level="warning" title="École non choisie">
-          Les règles par défaut s’appliquent.{" "}
-          <Link
-            href={`/modules/${id}/edit`}
-            data-action="e-school"
-            className="underline underline-offset-2"
-          >
-            Choisir l’école
-          </Link>
-        </Notice>
-      ) : null}
-      {forgotten.map((g) => (
-        <Notice key={g.id} level="warning">
-          {/^groupe\b/i.test(g.name) ? g.name : `Groupe ${g.name}`} n’est évalué nulle part.
-          Coche-le dans une évaluation (« Modifier »).
-        </Notice>
-      ))}
+      <UrgentBand
+        items={[
+          ...list.rows
+            .filter((r) => r.stage === "correct" && r.waiting > 0)
+            .map((r) => ({
+              key: `correct-${r.id}`,
+              level: "warn" as const,
+              text: r.ungraded
+                ? `${r.title} : ${r.waiting} retour${r.waiting > 1 ? "s" : ""} à finir`
+                : `${r.title} : ${r.waiting} copie${r.waiting > 1 ? "s" : ""} à corriger`,
+              action: { id: "e-correct", label: r.action.label, href: r.action.href },
+            })),
+          ...(rules.isDefault
+            ? [
+                {
+                  key: "school",
+                  level: "warn" as const,
+                  text: "École non choisie",
+                  detail: "Les règles par défaut s’appliquent.",
+                  action: {
+                    id: "e-school",
+                    label: "Choisir l’école",
+                    href: `/modules/${id}/edit`,
+                  },
+                },
+              ]
+            : []),
+          ...forgotten.map((g) => ({
+            key: `group-${g.id}`,
+            level: "warn" as const,
+            text: `${/^groupe\b/i.test(g.name) ? g.name : `Groupe ${g.name}`} n’est évalué nulle part`,
+            detail: "Coche-le dans une évaluation (« Modifier »).",
+            action: {
+              id: "e-group",
+              label: "Voir le groupe",
+              href: `/modules/${id}/groups/${g.id}`,
+            },
+          })),
+        ]}
+      />
 
       <KpiBand
         label="Chiffres des évaluations"
@@ -175,17 +196,6 @@ export default async function ModuleAssessmentsPage({
       ) : (
         <AssessmentTable moduleId={id} rows={list.rows} />
       )}
-
-      {list.rows.length > 0 && courses.length > 0 ? (
-        <details className="bg-card rounded-xl border px-4 py-1">
-          <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold">
-            Séances et évaluations : où chacune tombe
-          </summary>
-          <div className="pb-3">
-            <AssessmentTimeline moduleId={id} courses={courses} assessments={list.assessments} />
-          </div>
-        </details>
-      ) : null}
     </div>
   );
 }

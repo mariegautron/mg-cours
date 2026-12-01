@@ -161,10 +161,7 @@ export function SessionList({
   }
 
   return (
-    <aside
-      aria-labelledby="ls"
-      className={cn("bg-card w-full min-w-0 rounded-xl border p-3.5", "lg:w-80 lg:flex-none")}
-    >
+    <aside aria-labelledby="ls" className="bg-card w-full min-w-0 rounded-xl border p-3.5">
       <h2 id="ls" className="mx-1.5 text-sm font-semibold">
         {heading}
       </h2>

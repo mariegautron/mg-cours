@@ -1,4 +1,6 @@
 import { formatNumber } from "@/lib/format";
+import { MainSideLayout } from "@/components/ui/layouts";
+import { Fold } from "@/components/ui/fold";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/empty-state";
 import type { Metadata } from "next";
@@ -149,11 +151,27 @@ export default async function ResultsPage({
     },
   ];
 
+  const noteRows = sheets
+    .flatMap((sheet) =>
+      sheet.recipients.map((r) => ({
+        key: r.id ?? r.name,
+        name: r.name,
+        value: sheet.value,
+        published: !!r.id && resultLinks.byStudent.has(r.id),
+      })),
+    )
+    .sort((x, y) => x.name.localeCompare(y.name, "fr"));
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={allDone ? "Tout est corrigé : envoyer les résultats" : "Envoyer les résultats"}
         meta={`${assessment.title}${people ? ` · ${people} personne${people > 1 ? "s" : ""}` : ""}. Rien ne part avant ta confirmation.`}
+        primary={
+          hasGrades && incomplete.length === 0 && toRewrite.length === 0
+            ? { id: "r-pub", label: "Publier les résultats", href: "#pre" }
+            : null
+        }
         more={[
           hasGrades && previewPeople.length > 0
             ? { id: "r-prev", label: "Voir ce que voit un·e étudiant·e", href: "#apercu" }
@@ -175,8 +193,164 @@ export default async function ResultsPage({
         copies={publishedWarnings}
       />
 
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-        <section aria-labelledby="ver" className={`${card} min-w-0 flex-[1_1_0]`}>
+      <MainSideLayout
+        side={
+          <>
+            <section
+              aria-labelledby="pre"
+              className="bg-primary/10 border-primary/50 space-y-3 rounded-xl border p-5"
+            >
+              <h2 id="pre" className="text-sm font-semibold">
+                Comment envoyer ?
+              </h2>
+              {toRewrite.length > 0 ? (
+                <p role="alert" className="text-sm font-medium">
+                  La publication est bloquée : note à réécrire pour {toRewrite.join(", ")}. Tu as
+                  changé une lettre après avoir écrit la note.{" "}
+                  <Link
+                    href={`/modules/${id}/assessments/${assessmentId}/oral`}
+                    className="font-semibold underline underline-offset-2"
+                  >
+                    Ouvrir l’oral pour la réécrire
+                  </Link>
+                </p>
+              ) : null}
+              {incomplete.length > 0 ? (
+                <p role="alert" className="text-sm font-medium">
+                  L’envoi est bloqué : {incomplete.length} copie
+                  {incomplete.length > 1 ? "s sont" : " est"} incomplète
+                  {incomplete.length > 1 ? "s" : ""} ({incomplete.join(", ")}). Termine la
+                  correction pour pouvoir envoyer.
+                </p>
+              ) : null}
+              {hasGrades && incomplete.length === 0 && toRewrite.length === 0 ? (
+                <PublishResults
+                  moduleId={id}
+                  assessmentId={assessmentId}
+                  available={resultLinks.available}
+                  spaceStudentIds={[...spaceIds]}
+                  students={Array.from(
+                    new Map(
+                      sheets
+                        .flatMap((sheet) => sheet.recipients)
+                        .filter((r) => r.id)
+                        .map((r) => [r.id as string, r.name]),
+                    ),
+                  ).map(([studentId, name]) => ({
+                    id: studentId,
+                    name,
+                    link: resultLinks.byStudent.get(studentId) ?? null,
+                    value:
+                      sheets.find((sheet) => sheet.recipients.some((r) => r.id === studentId))
+                        ?.value ?? null,
+                  }))}
+                />
+              ) : null}
+              <ResultsActions
+                moduleId={id}
+                assessmentId={assessmentId}
+                hasGrades={hasGrades && incomplete.length === 0 && toRewrite.length === 0}
+                recipients={recipients}
+                sentAt={assessment.results_sent_at}
+              />
+              <p className="text-muted-foreground text-xs">
+                Une confirmation te demandera de valider avant la publication. Chaque étudiant·e
+                voit seulement sa note.
+              </p>
+            </section>
+
+            {hasGrades && previewPeople.length > 0 ? (
+              <section aria-labelledby="apercu" className={card}>
+                <h2 id="apercu" className="text-sm font-semibold">
+                  Voir comme l’étudiant·e
+                </h2>
+                <p className="text-muted-foreground text-sm">
+                  Ouvre le résultat tel que la personne le recevra, avant d’envoyer quoi que ce
+                  soit.
+                </p>
+                <form
+                  action={`/modules/${id}/assessments/${assessmentId}/results/preview`}
+                  method="get"
+                  className="flex flex-wrap items-end gap-2"
+                >
+                  <label className="space-y-1 text-sm">
+                    <span className="block font-medium">Personne</span>
+                    <select
+                      name="student"
+                      className="border-input bg-background min-h-11 rounded-md border px-3"
+                    >
+                      {previewPeople.map(([studentId, name]) => (
+                        <option key={studentId} value={studentId}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <Button type="submit" variant="secondary" size="touch">
+                    Voir l’aperçu
+                  </Button>
+                </form>
+              </section>
+            ) : null}
+
+            {sheets.length > 0 ? (
+              <Fold title="Export Hyperplanning" hint={`${noteRows.length} notes`}>
+                <p className="text-muted-foreground text-sm">
+                  Reporter les notes dans Hyperplanning. Les étudiant·es qui ont un espace y voient
+                  leur note : rien à leur renvoyer.
+                </p>
+                <HyperplanningTable
+                  moduleId={id}
+                  assessmentId={assessmentId}
+                  rows={hyperplanningRows(sheets)}
+                />
+              </Fold>
+            ) : null}
+          </>
+        }
+      >
+        {noteRows.length > 0 ? (
+          <section aria-labelledby="notes-table" className={card}>
+            <h2 id="notes-table" className="text-sm font-semibold">
+              Notes
+            </h2>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-muted-foreground-2 text-left text-xs">
+                  <th scope="col" className="py-2 font-normal">
+                    Personne
+                  </th>
+                  <th scope="col" className="py-2 font-normal">
+                    Note
+                  </th>
+                  <th scope="col" className="py-2 font-normal">
+                    Publication
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {noteRows.map((r) => (
+                  <tr key={r.key} className="border-hairline border-t">
+                    <th scope="row" className="py-2.5 text-left font-medium">
+                      {r.name}
+                    </th>
+                    <td className="py-2.5">
+                      {r.value === null
+                        ? "–"
+                        : `${formatNumber(r.value)} / ${formatNumber(assessment.maxScore)}`}
+                    </td>
+                    <td className="py-2.5">
+                      <Pill tone={r.published ? "published" : "idle"}>
+                        {r.published ? "Publiée" : "Pas publiée"}
+                      </Pill>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ) : null}
+        <section aria-labelledby="ver" className={`${card}`}>
           <h2 id="ver" className="text-sm font-semibold">
             Avant d’envoyer
           </h2>
@@ -217,122 +391,7 @@ export default async function ResultsPage({
             </p>
           </div>
         </section>
-
-        <div className="min-w-0 flex-[1_1_0] space-y-4">
-          <section
-            aria-labelledby="pre"
-            className="bg-primary/10 border-primary/50 space-y-3 rounded-xl border p-5"
-          >
-            <h2 id="pre" className="text-sm font-semibold">
-              Comment envoyer ?
-            </h2>
-            {toRewrite.length > 0 ? (
-              <p role="alert" className="text-sm font-medium">
-                La publication est bloquée : note à réécrire pour {toRewrite.join(", ")}. Tu as
-                changé une lettre après avoir écrit la note.{" "}
-                <Link
-                  href={`/modules/${id}/assessments/${assessmentId}/oral`}
-                  className="font-semibold underline underline-offset-2"
-                >
-                  Ouvrir l’oral pour la réécrire
-                </Link>
-              </p>
-            ) : null}
-            {incomplete.length > 0 ? (
-              <p role="alert" className="text-sm font-medium">
-                L’envoi est bloqué : {incomplete.length} copie
-                {incomplete.length > 1 ? "s sont" : " est"} incomplète
-                {incomplete.length > 1 ? "s" : ""} ({incomplete.join(", ")}). Termine la correction
-                pour pouvoir envoyer.
-              </p>
-            ) : null}
-            {hasGrades && incomplete.length === 0 && toRewrite.length === 0 ? (
-              <PublishResults
-                moduleId={id}
-                assessmentId={assessmentId}
-                available={resultLinks.available}
-                spaceStudentIds={[...spaceIds]}
-                students={Array.from(
-                  new Map(
-                    sheets
-                      .flatMap((sheet) => sheet.recipients)
-                      .filter((r) => r.id)
-                      .map((r) => [r.id as string, r.name]),
-                  ),
-                ).map(([studentId, name]) => ({
-                  id: studentId,
-                  name,
-                  link: resultLinks.byStudent.get(studentId) ?? null,
-                  value:
-                    sheets.find((sheet) => sheet.recipients.some((r) => r.id === studentId))
-                      ?.value ?? null,
-                }))}
-              />
-            ) : null}
-            <ResultsActions
-              moduleId={id}
-              assessmentId={assessmentId}
-              hasGrades={hasGrades && incomplete.length === 0 && toRewrite.length === 0}
-              recipients={recipients}
-              sentAt={assessment.results_sent_at}
-            />
-            <p className="text-muted-foreground text-xs">
-              Une confirmation te demandera de valider avant la publication. Chaque étudiant·e voit
-              seulement sa note.
-            </p>
-          </section>
-
-          {hasGrades && previewPeople.length > 0 ? (
-            <section aria-labelledby="apercu" className={card}>
-              <h2 id="apercu" className="text-sm font-semibold">
-                Voir comme l’étudiant·e
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Ouvre le résultat tel que la personne le recevra, avant d’envoyer quoi que ce soit.
-              </p>
-              <form
-                action={`/modules/${id}/assessments/${assessmentId}/results/preview`}
-                method="get"
-                className="flex flex-wrap items-end gap-2"
-              >
-                <label className="space-y-1 text-sm">
-                  <span className="block font-medium">Personne</span>
-                  <select
-                    name="student"
-                    className="border-input bg-background min-h-11 rounded-md border px-3"
-                  >
-                    {previewPeople.map(([studentId, name]) => (
-                      <option key={studentId} value={studentId}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Button type="submit" variant="secondary" size="touch">
-                  Voir l’aperçu
-                </Button>
-              </form>
-            </section>
-          ) : null}
-
-          {sheets.length > 0 ? (
-            <section aria-labelledby="sui" className={card}>
-              <h2 id="sui" className="text-sm font-semibold">
-                Ensuite
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Reporter les notes dans Hyperplanning. Les étudiant·es qui ont un espace y voient
-                leur note : rien à leur renvoyer.
-              </p>
-              <HyperplanningTable
-                moduleId={id}
-                assessmentId={assessmentId}
-                rows={hyperplanningRows(sheets)}
-              />
-            </section>
-          ) : null}
-        </div>
-      </div>
+      </MainSideLayout>
     </div>
   );
 }

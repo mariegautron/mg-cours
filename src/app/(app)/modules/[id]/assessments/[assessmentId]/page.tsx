@@ -18,7 +18,9 @@ import { SubmissionItems } from "@/components/assessments/submission-items";
 import { Status } from "@/components/dashboard/pill";
 import { DownloadButton } from "@/components/download-button";
 import { OpenInWindowButton } from "@/components/present/open-in-window-button";
-import { Notice } from "@/components/ui/notice";
+import { MainSideLayout } from "@/components/ui/layouts";
+import { Fold } from "@/components/ui/fold";
+import { UrgentBand } from "@/components/ui/urgent-band";
 import { PageHeader, type HeaderAction } from "@/components/ui/page-header";
 import { kindOption } from "@/lib/assessments/kind";
 import { getAssessmentPageData } from "@/lib/assessments/page-data";
@@ -96,22 +98,6 @@ export default async function AssessmentPage({
 
   const copies = (
     <>
-      {data.isOral && stage !== "send" && stage !== "done" ? (
-        <details className="bg-card rounded-xl border px-4 py-1" data-action="ev-oral">
-          <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold">
-            Horaires de l’oral
-          </summary>
-          <div className="pb-3">
-            <OralTimingForm
-              moduleId={id}
-              assessmentId={assessmentId}
-              startTime={assessment.oral_start_time?.slice(0, 5) ?? null}
-              durationMinutes={assessment.duration_minutes}
-              courseStart={course?.startTime ?? null}
-            />
-          </div>
-        </details>
-      ) : null}
       <CopiesList
         overview={data.overview}
         review={data.ungraded}
@@ -122,42 +108,24 @@ export default async function AssessmentPage({
             : null
         }
       />
-      {data.submissions ? (
-        <details className="bg-card rounded-xl border px-4 py-1">
-          <summary
-            id="rendus"
-            className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold"
-            data-action="ev-zip"
-          >
-            Rendus déposés (fichiers, liens, tout télécharger)
-          </summary>
-          <div className="space-y-3 pb-3">
-            <p className="text-muted-foreground text-sm">
-              Les dépôts des étudiant·es arrivent ici ; tu peux aussi ajouter des fichiers ou des
-              liens à la main.
-            </p>
-            <SubmissionItems
-              moduleId={id}
-              assessmentId={assessmentId}
-              rows={data.submissions.rows}
-              deadline={data.submissions.deadline}
-            />
-          </div>
-        </details>
-      ) : null}
-      {assessment.makeup_of_id || assessment.is_group_grade ? null : (
-        <MakeupPanel
-          moduleId={id}
-          assessmentId={assessmentId}
-          excused={data.excusedNames}
-          makeup={related.makeup}
-        />
-      )}
     </>
   );
 
+  const copiesTab = {
+    key: "copies",
+    label: data.ungraded ? "Retours" : "Copies",
+    content: copies,
+  };
+  // Les copies d'abord dès qu'il y a quelque chose à voir ; sinon le sujet.
+  const copiesFirst =
+    !blocks.subject ||
+    stage === "correct" ||
+    stage === "send" ||
+    stage === "done" ||
+    data.overview.rows.some((r) => r.received) ||
+    (data.submissions?.rows.some((r) => r.items.length > 0) ?? false);
   const tabs = [
-    { key: "copies", label: data.ungraded ? "Retours" : "Copies", content: copies },
+    ...(copiesFirst ? [copiesTab] : []),
     {
       key: "sujet",
       label: "Sujet",
@@ -173,6 +141,7 @@ export default async function AssessmentPage({
         />
       ),
     },
+    ...(copiesFirst ? [] : [copiesTab]),
     ...(blocks.grid
       ? [
           {
@@ -214,6 +183,28 @@ export default async function AssessmentPage({
           },
         ]
       : []),
+    ...(data.submissions
+      ? [
+          {
+            key: "rendus",
+            label: "Rendus",
+            content: (
+              <section id="rendus" aria-label="Rendus" className="space-y-3" data-action="ev-zip">
+                <p className="text-muted-foreground text-sm">
+                  Les dépôts des étudiant·es arrivent ici ; tu peux aussi ajouter des fichiers ou
+                  des liens à la main.
+                </p>
+                <SubmissionItems
+                  moduleId={id}
+                  assessmentId={assessmentId}
+                  rows={data.submissions.rows}
+                  deadline={data.submissions.deadline}
+                />
+              </section>
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -246,6 +237,9 @@ export default async function AssessmentPage({
         ]}
         more={[
           ready && blocks.subject && stage !== "present" ? presentAction : null,
+          blocks.subject
+            ? { id: "ev-cons", label: "Voir les consignes", href: `${base}/consignes` }
+            : null,
           quizInMenu ? { id: "ev-qcm", label: "QCM en ligne", href: `${base}/quiz` } : null,
           assessment.grading_grid && ready
             ? {
@@ -283,78 +277,120 @@ export default async function AssessmentPage({
         ]}
       />
 
-      {related.copiedFrom ? (
-        assessment.needs_review ? (
-          <Notice level="warning" title="Reprise : à relire">
-            Copiée de « {related.copiedFrom.title} » ({related.copiedFrom.module.name}). Le sujet et
-            « Ce qui est évalué » parlent peut-être encore de l’autre module.{" "}
-            <Link href={`${base}/edit`} className="underline underline-offset-2">
-              Relire et enregistrer
-            </Link>
-          </Notice>
-        ) : (
-          <p className="text-muted-foreground text-[0.8125rem]">
-            Copiée de{" "}
-            <Link
-              href={`/modules/${related.copiedFrom.module_id}/assessments/${related.copiedFrom.id}`}
-              className="underline underline-offset-2"
-            >
-              {related.copiedFrom.title}
-            </Link>{" "}
-            ({related.copiedFrom.module.name}).
-          </p>
-        )
-      ) : null}
-      {related.original ? (
-        <p className="text-muted-foreground text-[0.8125rem]">
-          Rattrapage de{" "}
-          <Link
-            href={`/modules/${id}/assessments/${related.original.id}`}
-            className="underline underline-offset-2"
-          >
-            {related.original.title}
-          </Link>{" "}
-          pour {[...data.people.values()].join(", ") || "personne pour l’instant"}. Sa note remplace
-          l’absence excusée.
-        </p>
-      ) : null}
-
+      <UrgentBand
+        items={[
+          ...(related.copiedFrom && assessment.needs_review
+            ? [
+                {
+                  key: "reread",
+                  level: "warn" as const,
+                  text: "Reprise : à relire",
+                  detail: `Copiée de « ${related.copiedFrom.title} » (${related.copiedFrom.module.name}) : le sujet parle peut-être encore de l’autre module.`,
+                  action: {
+                    id: "ev-reread",
+                    label: "Relire et enregistrer",
+                    href: `${base}/edit`,
+                  },
+                },
+              ]
+            : []),
+          ...(data.unseenCount > 0
+            ? [
+                {
+                  key: "unseen",
+                  level: "warn" as const,
+                  text: `${data.unseenCount} nouveau${data.unseenCount > 1 ? "x rendus" : " rendu"}`,
+                  detail: "Ce message disparaît une fois vu.",
+                  action: { id: "ev-unseen", label: "Voir les rendus", href: "#rendus" },
+                },
+              ]
+            : []),
+          ...(data.withoutSpace.length > 0
+            ? [
+                {
+                  key: "no-space",
+                  level: "warn" as const,
+                  text: `${data.withoutSpace.length} étudiant·e${data.withoutSpace.length > 1 ? "s" : ""} sans espace actif`,
+                  detail: `${data.withoutSpace.slice(0, 4).join(", ")}${data.withoutSpace.length > 4 ? "…" : ""} : leur note n’apparaîtra pas dans un espace.`,
+                  action: {
+                    id: "ev-nospace",
+                    label: "Créer les liens",
+                    href: `/modules/${id}/frise#liens`,
+                  },
+                },
+              ]
+            : []),
+        ]}
+      />
       <RepublishNotice moduleId={id} assessmentId={assessmentId} names={data.changed} />
       <IncompletePublishedWarning
         moduleId={id}
         assessmentId={assessmentId}
         copies={data.incompletePublished}
       />
-      {data.unseenCount > 0 ? (
-        <Notice
-          level="info"
-          title={`${data.unseenCount} nouveau${data.unseenCount > 1 ? "x rendus" : " rendu"}.`}
-        >
-          Ce message disparaît une fois vu.
-        </Notice>
-      ) : null}
       <MarkDepositsSeen assessmentId={assessmentId} active={data.unseenCount > 0} />
-      {data.withoutSpace.length > 0 ? (
-        <Notice
-          level="warning"
-          title={`${data.withoutSpace.length} étudiant·e${data.withoutSpace.length > 1 ? "s" : ""} sans espace actif`}
-        >
-          {data.withoutSpace.slice(0, 4).join(", ")}
-          {data.withoutSpace.length > 4 ? "…" : ""} : leur note n’apparaîtra pas dans un espace. Les
-          liens se créent dans Espace étudiant·es.
-        </Notice>
-      ) : null}
+      <MainSideLayout
+        side={
+          <>
+            <AssessmentSummary
+              data={data.summary}
+              rattrapagesHref={`/modules/${id}/rattrapages`}
+              hyperplanningHref={data.summary.publishedCount > 0 ? `${api}/hyperplanning` : null}
+            />
 
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
-        <div className="min-w-0">
-          <ObjectTabs label="Parties de l’évaluation" actionId="ev-tabs" tabs={tabs} />
-        </div>
-        <AssessmentSummary
-          data={data.summary}
-          rattrapagesHref={`/modules/${id}/rattrapages`}
-          hyperplanningHref={data.summary.publishedCount > 0 ? `${api}/hyperplanning` : null}
-        />
-      </div>
+            {data.isOral && stage !== "send" && stage !== "done" ? (
+              <Fold
+                title="Horaires de l’oral"
+                hint={assessment.oral_start_time?.slice(0, 5) ?? "à fixer"}
+              >
+                <OralTimingForm
+                  moduleId={id}
+                  assessmentId={assessmentId}
+                  startTime={assessment.oral_start_time?.slice(0, 5) ?? null}
+                  durationMinutes={assessment.duration_minutes}
+                  courseStart={course?.startTime ?? null}
+                />
+              </Fold>
+            ) : null}
+            {assessment.makeup_of_id || assessment.is_group_grade ? null : (
+              <MakeupPanel
+                moduleId={id}
+                assessmentId={assessmentId}
+                excused={data.excusedNames}
+                makeup={related.makeup}
+              />
+            )}
+            {related.original ? (
+              <p className="text-muted-foreground text-[0.8125rem]">
+                Rattrapage de{" "}
+                <Link
+                  href={`/modules/${id}/assessments/${related.original.id}`}
+                  className="underline underline-offset-2"
+                >
+                  {related.original.title}
+                </Link>{" "}
+                pour {[...data.people.values()].join(", ") || "personne pour l’instant"}. Sa note
+                remplace l’absence excusée.
+              </p>
+            ) : null}
+
+            {related.copiedFrom && !assessment.needs_review ? (
+              <p className="text-muted-foreground text-[0.8125rem]">
+                Copiée de{" "}
+                <Link
+                  href={`/modules/${related.copiedFrom.module_id}/assessments/${related.copiedFrom.id}`}
+                  className="underline underline-offset-2"
+                >
+                  {related.copiedFrom.title}
+                </Link>{" "}
+                ({related.copiedFrom.module.name}).
+              </p>
+            ) : null}
+          </>
+        }
+      >
+        <ObjectTabs label="Parties de l’évaluation" actionId="ev-tabs" tabs={tabs} />
+      </MainSideLayout>
     </div>
   );
 }

@@ -42,6 +42,8 @@ import {
   uncoveredExpectations,
 } from "@/lib/modules/workspace";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { WorkLayout } from "@/components/ui/layouts";
+import { OpenInWindowButton } from "@/components/present/open-in-window-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { todayInParis } from "@/lib/modules/next-session";
 
@@ -157,21 +159,141 @@ export default async function CoursePage({
 
   return (
     <div className="space-y-4">
-      {/* Colonne de travail d'au moins 560 px : sous ~1 400 px utiles, la liste des séances passe
-          en liste repliée en haut ; attendus, évaluation et quiz passent toujours sous la séance. */}
-      <div className="min-[2520px]:hidden">
-        <SessionList
-          layout="drawer"
-          moduleId={id}
-          courses={courses}
-          currentId={courseId}
-          totalHours={mod.total_hours}
-          missing={missing.map((e) => e.label)}
-          hoursMessage={hours.consistent || totalPlannedHours(courses) === 0 ? null : hours.message}
-        />
-      </div>
-      <div className="flex items-start gap-4">
-        <div className="hidden min-[2520px]:block">
+      <PageHeader
+        title={course.title}
+        status={
+          course.completion ? (
+            <Pill tone={course.completion === "done" ? "ok" : "warn"}>
+              {COMPLETION_LABELS[course.completion]}
+            </Pill>
+          ) : null
+        }
+        meta={
+          <>
+            Séance <strong>{index + 1}</strong> sur {courses.length} · {when}
+          </>
+        }
+        primary={
+          // Séance passée et pas clôturée : on clôture. Le jour J : on fait cours. Sinon : l'aperçu.
+          !course.completion && course.session_date && course.session_date < todayInParis()
+            ? {
+                id: "se-clos",
+                label: "Clôturer",
+                href: `/modules/${id}/courses/${courseId}/close`,
+                icon: <ClipboardCheck aria-hidden />,
+              }
+            : course.session_date === todayInParis()
+              ? {
+                  id: "se-go",
+                  label: "Faire cours",
+                  href: `/modules/${id}/courses/${courseId}/start`,
+                  icon: <Play aria-hidden />,
+                }
+              : {
+                  id: "se-preview",
+                  element: (
+                    <OpenInWindowButton
+                      href={`/present/modules/${id}/courses/${courseId}`}
+                      variant="default"
+                    >
+                      Aperçu projection
+                    </OpenInWindowButton>
+                  ),
+                }
+        }
+        secondary={[
+          {
+            id: "se-nav",
+            element: (
+              <span className="flex gap-1">
+                {prev ? (
+                  <Button asChild size="icon-lg" variant="secondary">
+                    <Link
+                      href={`/modules/${id}/courses/${prev.id}`}
+                      aria-label={`Séance précédente (${index})`}
+                      title={`Séance ${index}`}
+                    >
+                      <ChevronLeft aria-hidden />
+                    </Link>
+                  </Button>
+                ) : null}
+                {next ? (
+                  <Button asChild size="icon-lg" variant="secondary">
+                    <Link
+                      href={`/modules/${id}/courses/${next.id}`}
+                      aria-label={`Séance suivante (${index + 2})`}
+                      title={`Séance ${index + 2}`}
+                    >
+                      <ChevronRight aria-hidden />
+                    </Link>
+                  </Button>
+                ) : null}
+              </span>
+            ),
+          },
+          course.completion
+            ? {
+                id: "se-clos",
+                label: "Modifier la clôture",
+                href: `/modules/${id}/courses/${courseId}/close`,
+              }
+            : null,
+        ]}
+        more={[
+          course.session_date === todayInParis()
+            ? null
+            : {
+                id: "se-go",
+                label: "Faire cours",
+                href: `/modules/${id}/courses/${courseId}/start`,
+                icon: <Play aria-hidden />,
+              },
+          {
+            id: "se-edit",
+            label: "Modifier (date, horaires, objectifs)",
+            href: `/modules/${id}/courses/${courseId}/edit`,
+            icon: <Pencil aria-hidden />,
+          },
+          { id: "se-docs", label: "Documents", href: `/modules/${id}/documents#moodle` },
+          {
+            id: "se-q",
+            label: "Lier des questions aux ressources",
+            href: `/modules/${id}/courses/${courseId}/questions`,
+          },
+          {
+            id: "s-order",
+            element: (
+              <CourseOrderButtons
+                moduleId={id}
+                courseId={courseId}
+                title={course.title}
+                index={index}
+                total={courses.length}
+              />
+            ),
+          },
+          {
+            id: "se-del",
+            danger: true,
+            element: (
+              <ConfirmDeleteButton
+                itemName={`la séance ${index + 1}`}
+                title={`Supprimer la séance ${index + 1} ?`}
+                description="La séance et son déroulé sont supprimés. Les ressources restent dans la bibliothèque."
+                onConfirm={deleteCourseAndBack.bind(null, id, courseId)}
+              />
+            ),
+          },
+        ]}
+      />
+      {saved || added ? (
+        <p role="status" className="text-mint text-sm font-semibold">
+          {added ? "Ressource ajoutée au déroulé." : "Enregistré."}
+        </p>
+      ) : null}
+
+      <WorkLayout
+        list={
           <SessionList
             moduleId={id}
             courses={courses}
@@ -182,145 +304,22 @@ export default async function CoursePage({
               hours.consistent || totalPlannedHours(courses) === 0 ? null : hours.message
             }
           />
-        </div>
-
-        <section aria-labelledby="ws" className="min-w-0 flex-1 space-y-3">
-          <PageHeader
-            title={<span id="ws">{course.title}</span>}
-            status={
-              course.completion ? (
-                <Pill tone={course.completion === "done" ? "ok" : "warn"}>
-                  {COMPLETION_LABELS[course.completion]}
-                </Pill>
-              ) : null
-            }
-            meta={
-              <>
-                Séance <strong>{index + 1}</strong> sur {courses.length} · {when}
-              </>
-            }
-            primary={
-              // Séance passée et pas clôturée : on clôture. Sinon, on fait cours.
-              !course.completion && course.session_date && course.session_date < todayInParis()
-                ? {
-                    id: "se-clos",
-                    label: "Clôturer",
-                    href: `/modules/${id}/courses/${courseId}/close`,
-                    icon: <ClipboardCheck aria-hidden />,
-                  }
-                : {
-                    id: "se-go",
-                    label: "Faire cours",
-                    href: `/modules/${id}/courses/${courseId}/start`,
-                    icon: <Play aria-hidden />,
-                  }
-            }
-            secondary={[
-              {
-                id: "se-nav",
-                element: (
-                  <span className="flex gap-1">
-                    {prev ? (
-                      <Button asChild size="icon-lg" variant="secondary">
-                        <Link
-                          href={`/modules/${id}/courses/${prev.id}`}
-                          aria-label={`Séance précédente (${index})`}
-                          title={`Séance ${index}`}
-                        >
-                          <ChevronLeft aria-hidden />
-                        </Link>
-                      </Button>
-                    ) : null}
-                    {next ? (
-                      <Button asChild size="icon-lg" variant="secondary">
-                        <Link
-                          href={`/modules/${id}/courses/${next.id}`}
-                          aria-label={`Séance suivante (${index + 2})`}
-                          title={`Séance ${index + 2}`}
-                        >
-                          <ChevronRight aria-hidden />
-                        </Link>
-                      </Button>
-                    ) : null}
-                  </span>
-                ),
-              },
-              course.completion
-                ? {
-                    id: "se-clos",
-                    label: "Modifier la clôture",
-                    href: `/modules/${id}/courses/${courseId}/close`,
-                  }
-                : null,
-            ]}
-            more={[
-              {
-                id: "se-edit",
-                label: "Modifier (date, horaires, objectifs)",
-                href: `/modules/${id}/courses/${courseId}/edit`,
-                icon: <Pencil aria-hidden />,
-              },
-              { id: "se-docs", label: "Documents", href: `/modules/${id}/documents#moodle` },
-              {
-                id: "se-q",
-                label: "Lier des questions aux ressources",
-                href: `/modules/${id}/courses/${courseId}/questions`,
-              },
-              {
-                id: "s-order",
-                element: (
-                  <CourseOrderButtons
-                    moduleId={id}
-                    courseId={courseId}
-                    title={course.title}
-                    index={index}
-                    total={courses.length}
-                  />
-                ),
-              },
-              {
-                id: "se-del",
-                danger: true,
-                element: (
-                  <ConfirmDeleteButton
-                    itemName={`la séance ${index + 1}`}
-                    title={`Supprimer la séance ${index + 1} ?`}
-                    description="La séance et son déroulé sont supprimés. Les ressources restent dans la bibliothèque."
-                    onConfirm={deleteCourseAndBack.bind(null, id, courseId)}
-                  />
-                ),
-              },
-            ]}
-          />
-          {saved || added ? (
-            <p role="status" className="text-mint text-sm font-semibold">
-              {added ? "Ressource ajoutée au déroulé." : "Enregistré."}
-            </p>
-          ) : null}
-
-          <SessionWorkspace
-            key={courseId}
+        }
+        compact={
+          <SessionList
+            layout="drawer"
             moduleId={id}
-            courseId={courseId}
-            planAvailable={available}
-            addable={addable}
-            activitiesAvailable={activities.available}
-            sessionMinutes={minutes}
-            slidesUrl={course.slides_url ?? null}
-            sessionStart={course.start_time ? course.start_time.slice(0, 5) : null}
-            initial={{
-              title: course.title,
-              prepStatus: course.prep_status,
-              deliverable: plan?.deliverable ?? "",
-              resources: workspaceResources,
-            }}
+            courses={courses}
+            currentId={courseId}
+            totalHours={mod.total_hours}
+            missing={missing.map((e) => e.label)}
+            hoursMessage={
+              hours.consistent || totalPlannedHours(courses) === 0 ? null : hours.message
+            }
           />
-
-          <div
-            className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3"
-            role="group"
-            aria-label="Autour de la séance"
-          >
+        }
+        side={
+          <div role="group" aria-label="Autour de la séance" className="space-y-3">
             <section aria-labelledby="at" className="bg-card rounded-xl border p-4">
               <h2 id="at" className="mb-1.5 text-sm font-semibold">
                 Attendus traités
@@ -381,8 +380,26 @@ export default async function CoursePage({
               </p>
             </section>
           </div>
-        </section>
-      </div>
+        }
+      >
+        <SessionWorkspace
+          key={courseId}
+          moduleId={id}
+          courseId={courseId}
+          planAvailable={available}
+          addable={addable}
+          activitiesAvailable={activities.available}
+          sessionMinutes={minutes}
+          slidesUrl={course.slides_url ?? null}
+          sessionStart={course.start_time ? course.start_time.slice(0, 5) : null}
+          initial={{
+            title: course.title,
+            prepStatus: course.prep_status,
+            deliverable: plan?.deliverable ?? "",
+            resources: workspaceResources,
+          }}
+        />
+      </WorkLayout>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
   buildSessionSections,
   toObservationLines,
 } from "@/app/(app)/modules/[id]/assessments/grading-sections";
+import { PageHeader } from "@/components/ui/page-header";
 import { OralPlan, type PlanSlot } from "@/components/assessments/oral-plan";
 import { SubjectStatusBadge } from "@/components/assessments/subject-status-badge";
 import { OralStage, type StageSlot } from "@/components/assessments/oral-stage";
@@ -131,29 +132,30 @@ export default async function OralPage({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h1>Faire passer l’oral</h1>
-        {/* Même repère que les autres évaluations : l'état du sujet, et la préparation complète
-            (« Prêt pour le jour J ? ») à un clic, sur la page de l'évaluation. */}
-        <SubjectStatusBadge
-          moduleId={id}
-          assessmentId={assessmentId}
-          title={assessment.title}
-          status={assessment.prep_status}
-        />
-        <Link
-          href={`/modules/${id}/assessments/${assessmentId}#dayj-top`}
-          className="text-sm underline-offset-2 hover:underline"
-        >
-          Prêt pour le jour J ?
-        </Link>
-        <Link
-          href={`/modules/${id}/assessments/${assessmentId}/consignes`}
-          className="text-sm underline underline-offset-2"
-        >
-          Voir les consignes comme l’étudiant·e
-        </Link>
-      </div>
+      <PageHeader
+        title="Faire passer l’oral"
+        meta={assessment.title}
+        status={
+          <SubjectStatusBadge
+            moduleId={id}
+            assessmentId={assessmentId}
+            title={assessment.title}
+            status={assessment.prep_status}
+          />
+        }
+        more={[
+          {
+            id: "or-ready",
+            label: "Prêt pour le jour J ?",
+            href: `/modules/${id}/assessments/${assessmentId}#dayj-top`,
+          },
+          {
+            id: "or-cons",
+            label: "Voir les consignes comme l’étudiant·e",
+            href: `/modules/${id}/assessments/${assessmentId}/consignes`,
+          },
+        ]}
+      />
 
       <details
         open={orderedSlots.length === 0 || !assessment.duration_minutes}
