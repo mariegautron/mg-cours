@@ -1,10 +1,10 @@
 import { DownloadButton } from "@/components/download-button";
 
 /**
- * Exports pour Moodle, envoyés à l'école avec la progression AVANT le module : cours, corrigés des
- * séances et évaluations (sujet, critères, correction type, fichiers joints). Une seule place, sur
- * la page Progression. Les PDF pour Hyperplanning (fin de module, avec les notes) sont sur chaque
- * évaluation.
+ * Exports pour Moodle, envoyés à l'école avec la progression AVANT le module : cours (les corrigés
+ * de chaque séance après ses fiches) et évaluations (sujet, critères, correction type, fichiers
+ * joints). Une seule place, sur la page Progression. Les PDF pour Hyperplanning (fin de module, avec
+ * les notes) sont sur chaque évaluation.
  */
 export function MoodleExports({ moduleId }: { moduleId: string }) {
   return (
@@ -14,7 +14,8 @@ export function MoodleExports({ moduleId }: { moduleId: string }) {
           À envoyer avec la progression (Moodle)
         </h2>
         <p className="text-muted-foreground text-sm">
-          Cours, corrigés et évaluations du module, pour que l’école vérifie le contenu.
+          Cours (avec les corrigés de chaque séance) et évaluations du module, pour que l’école
+          vérifie le contenu.
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -30,12 +31,6 @@ export function MoodleExports({ moduleId }: { moduleId: string }) {
           doneLabel="Cours téléchargés (un PDF par séance)."
         >
           Un PDF par séance (zip)
-        </DownloadButton>
-        <DownloadButton
-          href={`/api/modules/${moduleId}/courses?format=corriges`}
-          doneLabel="Corrigés des séances téléchargés (un seul PDF)."
-        >
-          Corrigés des séances (PDF)
         </DownloadButton>
         <DownloadButton
           href={`/api/modules/${moduleId}/evaluations`}

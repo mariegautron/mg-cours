@@ -4,6 +4,7 @@ import { Image, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { PDF_MONO } from "@/lib/pdf/document-fonts";
 import { parseMarkdown, type Block, type InlineRun, type ListBlock } from "@/lib/pdf/markdown";
 import { pdfText } from "@/lib/pdf/pdf-text";
+import { PDF_COLORS as C } from "@/lib/pdf/theme";
 
 /** Nom de fichier → image en URI de données (voir `src/lib/pdf/images.ts`, serveur). */
 export type ImageMap = Record<string, PdfImage>;
@@ -20,7 +21,7 @@ function imageName(src: string): string {
 
 const styles = StyleSheet.create({
   figure: { marginVertical: 6, alignItems: "center" },
-  caption: { marginTop: 3, fontSize: 8.5, color: "#555", textAlign: "center" },
+  caption: { marginTop: 3, fontSize: 8.5, color: C.mute, textAlign: "center" },
   // Toujours plus petits que le titre de la fiche (13 pt) : la hiérarchie reste lisible.
   h1: { fontSize: 12, fontWeight: 700, marginTop: 9, marginBottom: 3 },
   h2: { fontSize: 11, fontWeight: 700, marginTop: 8, marginBottom: 3 },
@@ -35,46 +36,51 @@ const styles = StyleSheet.create({
     marginTop: 2,
     marginRight: 6,
     borderWidth: 0.8,
-    borderColor: "#444",
+    borderColor: C.ink,
     fontSize: 7,
     lineHeight: 1,
     textAlign: "center",
   },
-  muted: { color: "#555" },
+  muted: { color: C.mute },
   code: {
     fontFamily: PDF_MONO,
     fontSize: 9,
-    backgroundColor: "#f1f1f1",
-    padding: 6,
-    marginBottom: 5,
+    backgroundColor: "#f6f5f9",
+    borderLeftWidth: 2.5,
+    borderLeftColor: "#c9c1f5",
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    marginBottom: 6,
   },
   quote: {
     marginLeft: 8,
     paddingLeft: 6,
     borderLeftWidth: 2,
-    borderLeftColor: "#999",
-    color: "#444",
+    borderLeftColor: C.rule,
+    color: C.mute,
   },
-  hr: { borderTopWidth: 1, borderTopColor: "#ccc", marginVertical: 8 },
+  hr: { borderTopWidth: 0.8, borderTopColor: C.line, marginVertical: 8 },
+  // Encadré (Notion, « Astuce ») : filet lavande, fond très clair.
   callout: {
-    marginBottom: 5,
-    paddingLeft: 8,
-    borderLeftWidth: 2,
-    borderLeftColor: "#999",
-    backgroundColor: "#f6f6f6",
+    marginBottom: 6,
+    paddingTop: 5,
+    paddingBottom: 1,
+    paddingHorizontal: 9,
+    borderLeftWidth: 3,
+    borderLeftColor: C.lav,
+    backgroundColor: C.soft,
   },
-  table: { marginBottom: 5, borderWidth: 1, borderColor: "#ccc" },
-  tr: { flexDirection: "row" },
+  // Tableau : filets horizontaux seulement, en-tête teinté souligné de lavande.
+  table: { marginBottom: 7, fontSize: 9.5 },
+  tr: { flexDirection: "row", borderBottomWidth: 0.6, borderBottomColor: C.line },
   th: {
     flex: 1,
-    padding: 4,
+    paddingVertical: 4,
+    paddingHorizontal: 5,
     fontWeight: 700,
-    backgroundColor: "#eee",
-    borderRightWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: "#ccc",
+    backgroundColor: C.tint,
   },
-  td: { flex: 1, padding: 4, borderRightWidth: 1, borderBottomWidth: 1, borderColor: "#ccc" },
+  td: { flex: 1, paddingVertical: 4, paddingHorizontal: 5 },
 });
 
 const HEADING_STYLE = {
@@ -186,7 +192,13 @@ function BlockView({ block, images }: { block: Block; images?: ImageMap }) {
       const align = (j: number) => ({ textAlign: block.align[j] ?? "left" }) as const;
       return (
         <View style={styles.table}>
-          <View style={styles.tr} wrap={false} minPresenceAhead={30}>
+          {/* En-tête répété en haut de chaque page où le tableau continue. */}
+          <View
+            style={[styles.tr, { borderBottomWidth: 1.2, borderBottomColor: C.lav }]}
+            wrap={false}
+            minPresenceAhead={30}
+            fixed
+          >
             {block.header.map((cell, i) => (
               <View key={i} style={styles.th}>
                 <Text style={align(i)}>

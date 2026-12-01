@@ -41,6 +41,8 @@ export interface CourseExport {
       url: string | null;
       /** Fichiers joints (images des schémas) : `resource.files` tel quel. */
       files: Json | null;
+      /** Corrigé : placé après les fiches de la séance, avec son étiquette. */
+      answerKey?: boolean;
     }[];
   }[];
 }
@@ -88,14 +90,15 @@ export const isAnswerKey = (r: { kind?: string | null; title: string }) =>
 type Row = ExportCourseRow["course_resource"][number]["resource"] & {};
 
 /**
- * Séances du PDF « cours », destiné aux étudiant·es et à l'école : dans l'ordre du déroulé choisi
- * pour la séance (sinon la principale d'abord), sans fiche réservée à l'enseignante, ni corrigé,
- * banque de questions ou note, ni fiche gardée « Pour moi » (mêmes règles que la projection).
- * `answers` : l'inverse, les seuls corrigés de chaque séance (PDF « Corrigés », pour Marie).
+ * Séances du PDF « cours », remis à l'école (et aux étudiant·es en fin de module, sur Moodle) :
+ * dans l'ordre du déroulé choisi pour la séance (sinon la principale d'abord), sans fiche réservée à
+ * l'enseignante, banque de questions ou note, ni fiche gardée « Pour moi » (mêmes règles que la
+ * projection). `withAnswers` (exports pour l'école) : les corrigés de la séance suivent ses fiches ;
+ * sans lui (PDF d'une séance donné aux étudiant·es en fin de séance), aucun corrigé.
  */
 export function toExportCourses(
   rows: ExportCourseRow[],
-  options: { orders?: ReadonlyMap<string, readonly string[]>; answers?: boolean } = {},
+  options: { orders?: ReadonlyMap<string, readonly string[]>; withAnswers?: boolean } = {},
 ): CourseExport["courses"] {
   return rows.map((c, i) => {
     const all = [...c.course_resource]
@@ -104,14 +107,17 @@ export function toExportCourses(
       .filter((r): r is Row => r !== null);
     const withIds = all.map((r, j) => ({ ...r, id: r.id ?? `sans-id-${j}` }));
     const ordered = orderResources(withIds, c.id ? options.orders?.get(c.id) : null);
-    let shown: typeof ordered;
-    if (options.answers) {
-      shown = ordered.filter(isAnswerKey);
-    } else {
-      const facing = studentFacing(ordered).filter((r) => !NOT_IN_COURSE_PDF.has(r.kind ?? ""));
-      const hidden = resolveHidden(null, c.hidden_keys, facing);
-      shown = facing.filter((r) => !hidden.has(resourceKey(r.id)) && !isAnswerKey(r));
-    }
+    const facing = studentFacing(ordered).filter((r) => !NOT_IN_COURSE_PDF.has(r.kind ?? ""));
+    const hidden = resolveHidden(null, c.hidden_keys, facing);
+    const shown = [
+      ...facing
+        .filter((r) => !hidden.has(resourceKey(r.id)) && !isAnswerKey(r))
+        .map((r) => ({ ...r, answerKey: false })),
+      ...(options.withAnswers ? ordered.filter(isAnswerKey) : []).map((r) => ({
+        ...r,
+        answerKey: true,
+      })),
+    ];
     return {
       number: i + 1,
       title: c.title,
@@ -126,13 +132,14 @@ export function toExportCourses(
           .map((r) => r.updated_at ?? "")
           .sort()
           .at(-1) || null,
-      resources: shown.map(({ id, title, description, content, url, files }) => ({
+      resources: shown.map(({ id, title, description, content, url, files, answerKey }) => ({
         id: id.startsWith("sans-id-") ? null : id,
         title,
         description,
         content,
         url,
         files: files ?? null,
+        answerKey,
       })),
     };
   });

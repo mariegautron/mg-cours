@@ -2,6 +2,7 @@ import "server-only";
 
 import sharp from "sharp";
 
+import { lightenIfDark } from "@/lib/pdf/dark-image";
 import { fitImage, type PdfImage } from "@/lib/pdf/image-size";
 import { RESOURCE_FILES_BUCKET, parseResourceFiles } from "@/lib/resources/files";
 import { createClient } from "@/lib/supabase/server";
@@ -60,7 +61,8 @@ export async function loadResourceImages(
             const { data, error } = await supabase.storage.from(bucket).download(f.path);
             if (error || !data) return;
             const original = Buffer.from(await data.arrayBuffer());
-            const bytes = await compress(original, f.mime);
+            // Capture en thème sombre : passée en clair pour le papier.
+            const bytes = await compress(await lightenIfDark(original, f.mime), f.mime);
             const meta = await sharp(bytes).metadata();
             const size = fitImage(meta.width, meta.height);
             if (!size) return;

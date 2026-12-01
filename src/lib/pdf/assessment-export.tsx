@@ -1,29 +1,42 @@
 import { formatNumber } from "@/lib/format";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
-import { PDF_FONT } from "@/lib/pdf/document-fonts";
-
 import type { ProjectContext, QcmPlan, QcmTheme } from "@/lib/assessments/export";
 import { formatMinutes } from "@/lib/modules/activity";
 import { dueLabel } from "@/lib/modules/espace";
-
 import { MarkdownPdf, type ImageMap } from "@/lib/pdf/markdown-view";
+import { PageFooter, PDF_COLORS as C, pdfBase, RunningHeader } from "@/lib/pdf/theme";
 
 const styles = StyleSheet.create({
-  page: { padding: 40, fontSize: 11, fontFamily: PDF_FONT, color: "#111", lineHeight: 1.4 },
-  title: { fontSize: 18, fontWeight: 700, marginBottom: 4 },
-  sub: { color: "#555", marginBottom: 12 },
-  h2: { fontSize: 13, fontWeight: 700, marginTop: 12, marginBottom: 4 },
-  criterion: { paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: "#ddd" },
-  head: { flexDirection: "row", justifyContent: "space-between" },
-  label: { flex: 1, paddingRight: 8, fontWeight: 700 },
+  kicker: { ...pdfBase.kicker },
+  title: { fontSize: 20, marginBottom: 4 },
+  sub: { color: C.mute, marginBottom: 12, fontSize: 9.5 },
+  h2: {
+    fontSize: 12.5,
+    marginTop: 14,
+    marginBottom: 5,
+    paddingBottom: 2,
+    borderBottomWidth: 0.8,
+    borderBottomColor: C.rule,
+  },
+  // Bandeau des modalités : cases bordées, lisibles imprimées en noir et blanc.
+  strip: {
+    flexDirection: "row",
+    borderWidth: 0.8,
+    borderColor: C.rule,
+    borderRadius: 4,
+    marginTop: 6,
+    marginBottom: 6,
+  },
+  stripCell: { flex: 1, paddingVertical: 6, paddingHorizontal: 8 },
+  stripLabel: { fontSize: 7.5, color: C.mute },
+  stripValue: { fontSize: 10, fontWeight: 600 },
+  criterion: { paddingVertical: 6, borderBottomWidth: 0.6, borderBottomColor: C.line },
+  label: { fontWeight: 700, marginBottom: 2 },
   level: { flexDirection: "row", marginTop: 2, paddingLeft: 8, fontSize: 10 },
   levelPoints: { width: 44, fontWeight: 700 },
-  ref: { color: "#555", fontSize: 9, marginTop: 2 },
+  ref: { color: C.mute, fontSize: 9, marginTop: 2 },
 });
-
-const fmtDate = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : null;
 
 interface Context {
   moduleName: string;
@@ -38,12 +51,25 @@ interface Context {
   groupGrade?: boolean;
 }
 
-const subtitle = (c: Context, what: string) =>
+/** En-tête commun : repère en lavande, titre, ligne de contexte ; en-tête et pied courants. */
+function DocHead({ context, what, sub }: { context: Context; what: string; sub?: string }) {
+  return (
+    <>
+      <RunningHeader left={context.moduleName} right={`${what} · ${context.title}`} hideOn={[1]} />
+      <Text style={styles.kicker}>
+        {what} · {context.moduleName}
+      </Text>
+      <Text style={[pdfBase.display, styles.title]}>{context.title}</Text>
+      {sub ? <Text style={styles.sub}>{sub}</Text> : null}
+    </>
+  );
+}
+
+/** Ligne de contexte : type, date, durée. */
+const contextLine = (c: Context) =>
   [
-    what,
-    c.moduleName,
     c.type,
-    fmtDate(c.date),
+    c.date ? dueLabel(c.date, null) : null,
     c.durationMinutes ? formatMinutes(c.durationMinutes) : null,
   ]
     .filter(Boolean)
@@ -64,38 +90,50 @@ export function SubjectDocument({
   plan?: QcmPlan | null;
 }) {
   return (
-    <Document title={`Sujet — ${context.title}`} author={context.teacherName}>
-      <Page size="A4" style={styles.page}>
-        <Text style={styles.title}>{context.title}</Text>
-        <Text style={styles.sub}>{subtitle(context, "Sujet")}</Text>
-        <View style={styles.criterion}>
-          <Text style={styles.h2}>Modalités</Text>
-          {[
-            context.date
-              ? `Échéance ou date : ${dueLabel(context.date, context.time ?? null)}`
-              : null,
-            context.durationMinutes ? `Durée : ${formatMinutes(context.durationMinutes)}` : null,
-            context.whereToSubmit ? `Où rendre : ${context.whereToSubmit}` : null,
-            context.groupGrade === undefined
-              ? null
-              : context.groupGrade
-                ? "Note de groupe"
-                : "Note individuelle",
-          ]
-            .filter(Boolean)
-            .map((line) => (
-              <Text key={line}>{line}</Text>
+    <Document title={`Sujet — ${context.title}`} author={context.teacherName} language="fr">
+      <Page size="A4" style={pdfBase.page}>
+        <DocHead context={context} what="Sujet" />
+        <View style={styles.strip} wrap={false}>
+          {(
+            [
+              ["Date", context.date ? dueLabel(context.date, context.time ?? null) : null],
+              ["Durée", context.durationMinutes ? formatMinutes(context.durationMinutes) : null],
+              ["Rendu", context.whereToSubmit?.trim() || null],
+              [
+                "Note",
+                context.groupGrade === undefined
+                  ? null
+                  : context.groupGrade
+                    ? "De groupe"
+                    : "Individuelle",
+              ],
+            ] as [string, string | null][]
+          )
+            .filter((cell): cell is [string, string] => !!cell[1])
+            .map(([label, value], i) => (
+              <View
+                key={label}
+                style={[
+                  styles.stripCell,
+                  i > 0 ? { borderLeftWidth: 0.8, borderLeftColor: C.rule } : {},
+                ]}
+              >
+                <Text style={styles.stripLabel}>{label}</Text>
+                <Text style={styles.stripValue}>{value}</Text>
+              </View>
             ))}
         </View>
         {sections.map((s) => (
           <View key={s.heading}>
-            <Text style={styles.h2}>{s.heading}</Text>
+            <Text style={[pdfBase.display, styles.h2]} minPresenceAhead={50}>
+              {s.heading}
+            </Text>
             <MarkdownPdf source={s.text} images={images} />
           </View>
         ))}
         {plan ? (
           <View>
-            <Text style={styles.h2} minPresenceAhead={80}>
+            <Text style={[pdfBase.display, styles.h2]} minPresenceAhead={80}>
               Déroulement du QCM
             </Text>
             {plan.durationMinutes ? (
@@ -121,6 +159,7 @@ export function SubjectDocument({
             ) : null}
           </View>
         ) : null}
+        <PageFooter left={context.teacherName || context.moduleName} />
       </Page>
     </Document>
   );
@@ -135,18 +174,16 @@ export function QcmCorrectionDocument({
   themes: QcmTheme[];
 }) {
   return (
-    <Document title={`Correction type — ${context.title}`} author={context.teacherName}>
-      {/* Une page de départ par thème : le moteur PDF se dérègle quand une seule page s'étale trop. */}
-      {themes.map((theme, t) => (
-        <Page key={theme.label} size="A4" style={styles.page}>
-          {t === 0 ? (
-            <>
-              <Text style={styles.title}>{context.title}</Text>
-              <Text style={styles.sub}>{subtitle(context, "Correction type")}</Text>
-            </>
-          ) : null}
-          <View>
-            <Text style={styles.h2} minPresenceAhead={80}>
+    <Document
+      title={`Correction type — ${context.title}`}
+      author={context.teacherName}
+      language="fr"
+    >
+      <Page size="A4" style={pdfBase.page}>
+        <DocHead context={context} what="Correction type" sub={contextLine(context)} />
+        {themes.map((theme) => (
+          <View key={theme.label}>
+            <Text style={[pdfBase.display, styles.h2]} minPresenceAhead={80}>
               {theme.label}
             </Text>
             {theme.questions.map((q, i) => (
@@ -182,8 +219,9 @@ export function QcmCorrectionDocument({
               </View>
             ))}
           </View>
-        </Page>
-      ))}
+        ))}
+        <PageFooter left={context.teacherName || context.moduleName} />
+      </Page>
     </Document>
   );
 }
@@ -197,25 +235,32 @@ export function ProjectContextDocument({
   project: ProjectContext;
 }) {
   return (
-    <Document title={`Contexte du projet — ${project.title}`} author={context.teacherName}>
-      <Page size="A4" style={styles.page}>
-        <Text style={styles.title}>{project.title}</Text>
-        <Text style={styles.sub}>{["Contexte du projet", context.moduleName].join(" · ")}</Text>
+    <Document
+      title={`Contexte du projet — ${project.title}`}
+      author={context.teacherName}
+      language="fr"
+    >
+      <Page size="A4" style={pdfBase.page}>
+        <DocHead context={{ ...context, title: project.title }} what="Contexte du projet" />
         {project.briefMd ? (
           <View>
-            <Text style={styles.h2}>Brief du client</Text>
+            <Text style={[pdfBase.display, styles.h2]} minPresenceAhead={50}>
+              Brief du client
+            </Text>
             <MarkdownPdf source={project.briefMd} />
           </View>
         ) : null}
         {project.clientContextMd ? (
           <View>
-            <Text style={styles.h2}>Contexte du client</Text>
+            <Text style={[pdfBase.display, styles.h2]} minPresenceAhead={50}>
+              Contexte du client
+            </Text>
             <MarkdownPdf source={project.clientContextMd} />
           </View>
         ) : null}
         {project.milestones.length ? (
           <View>
-            <Text style={styles.h2} minPresenceAhead={60}>
+            <Text style={[pdfBase.display, styles.h2]} minPresenceAhead={60}>
               Jalons du projet
             </Text>
             {project.milestones.map((m) => (
@@ -230,7 +275,7 @@ export function ProjectContextDocument({
         ) : null}
         {project.mails.length ? (
           <View>
-            <Text style={styles.h2} minPresenceAhead={60}>
+            <Text style={[pdfBase.display, styles.h2]} minPresenceAhead={60}>
               Mails du client
             </Text>
             {project.mails.map((mail, i) => (
@@ -246,6 +291,7 @@ export function ProjectContextDocument({
             ))}
           </View>
         ) : null}
+        <PageFooter left={context.teacherName || context.moduleName} />
       </Page>
     </Document>
   );

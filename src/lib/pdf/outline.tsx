@@ -1,60 +1,213 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
-import { PDF_FONT } from "@/lib/pdf/document-fonts";
-
 import { calculateDuration, formatDuration } from "@/lib/modules/course-duration";
 import { MarkdownPdf } from "@/lib/pdf/markdown-view";
-import type { OutlineContent } from "@/lib/ynov/outline";
+import {
+  IdentityGrid,
+  PageFooter,
+  PDF_COLORS as C,
+  pdfBase,
+  pdfLongDate,
+  RunningHeader,
+} from "@/lib/pdf/theme";
+import type { OutlineContent, OutlineSession } from "@/lib/ynov/outline";
+
+/*
+ * Progression pédagogique, sur la trame YNOV : mêmes intitulés, dans le même ordre (« SEANCE n° »,
+ * « Descriptif d'une phase de face à face intervenant », « Titre de la séance »…). L'école vérifie
+ * cette trame : on n'en change que la place sur la page et la typographie.
+ */
 
 const styles = StyleSheet.create({
-  page: {
-    paddingTop: 40,
-    paddingHorizontal: 40,
-    paddingBottom: 56,
-    fontSize: 10,
-    fontFamily: PDF_FONT,
-    color: "#111",
-  },
-  title: { fontSize: 18, fontWeight: 700, marginBottom: 14, textAlign: "center" },
-  headerRow: { flexDirection: "row", marginBottom: 3 },
-  label: { width: 170, fontWeight: 700 },
-  value: { flex: 1 },
-  session: { marginTop: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#999" },
-  sessionTitle: { fontSize: 12, fontWeight: 700 },
-  phase: { color: "#555", marginBottom: 4 },
-  h: { fontWeight: 700, marginTop: 6, marginBottom: 2 },
-  bullet: { marginLeft: 8, marginBottom: 1 },
-  muted: { color: "#555" },
-  footer: {
-    position: "absolute",
-    bottom: 22,
-    left: 40,
-    right: 40,
+  titleRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    fontSize: 8,
-    color: "#555",
+    alignItems: "flex-end",
+    borderBottomWidth: 2.5,
+    borderBottomColor: C.lav,
+    paddingBottom: 6,
+    marginBottom: 12,
   },
+  title: { fontSize: 20 },
+  session: { marginTop: 10 },
+  head: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderTopWidth: 0.8,
+    borderTopColor: C.rule,
+    paddingTop: 8,
+    marginBottom: 6,
+  },
+  number: {
+    fontSize: 11,
+    color: "#fff",
+    backgroundColor: C.lav,
+    borderRadius: 3,
+    paddingHorizontal: 6,
+    paddingTop: 3,
+    paddingBottom: 2,
+    marginRight: 10,
+  },
+  when: { fontSize: 9.5, fontWeight: 600 },
+  phase: { fontSize: 8.5, color: C.mute },
+  rubric: { flexDirection: "row", marginBottom: 5 },
+  label: { width: "29%", paddingRight: 10, fontSize: 8.5, fontWeight: 600, color: C.mute },
+  value: { flex: 1 },
+  sessionTitle: { fontSize: 11.5, fontWeight: 700 },
+  bulletRow: { flexDirection: "row", marginBottom: 1.5 },
+  bullet: { width: 10, color: C.lav },
+  // Couverture des attendus
+  h2: { fontSize: 15, marginBottom: 4 },
+  intro: { color: C.mute, marginBottom: 10, fontSize: 9.5 },
+  tr: { flexDirection: "row", borderBottomWidth: 0.6, borderBottomColor: C.line },
+  th: {
+    fontSize: 7.5,
+    fontWeight: 600,
+    color: C.mute,
+    paddingVertical: 4,
+    textAlign: "center",
+  },
+  td: { fontSize: 9, paddingVertical: 4 },
+  cell: { width: 17, alignItems: "center", justifyContent: "center" },
+  dot: { width: 6.5, height: 6.5, borderRadius: 3.25, backgroundColor: C.lav },
+  legend: { flexDirection: "row", alignItems: "center", marginTop: 8, fontSize: 8.5 },
 });
 
-const fmt = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : "—";
+/** « 09:00 » → « 9 h », « 12:30 » → « 12 h 30 ». */
+const hour = (t: string) => {
+  const [h, m] = t.split(":");
+  return `${Number(h)} h${m && m !== "00" ? ` ${m}` : ""}`;
+};
 
-function Field({ label, value }: { label: string; value: string }) {
+function whenLine(s: OutlineSession): string {
+  const duration = calculateDuration(s.startTime ?? null, s.endTime ?? null);
+  const time = s.startTime
+    ? `${hour(s.startTime)}${s.endTime ? ` – ${hour(s.endTime)}` : ""}`
+    : null;
+  return [
+    pdfLongDate(s.sessionDate),
+    time ? `${time}${duration ? ` (${formatDuration(duration)})` : ""}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** Rubrique de la trame : intitulé à gauche, contenu à droite ; le contenu long se coupe. */
+function Rubric({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <View style={styles.headerRow}>
+    <View style={styles.rubric}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
+      <View style={styles.value}>{children}</View>
     </View>
   );
 }
 
-/** Rubrique de la trame : le titre reste avec le début de son contenu. */
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function SessionBlock({ s }: { s: OutlineSession }) {
+  const when = whenLine(s);
+  return (
+    <>
+      {/* Une séance ne commence pas en bas de page : sans 110 pt de place, elle passe à la suite.
+          Repère placé hors de la séance : son en-tête répété suit toute page qu'elle touche. */}
+      <View minPresenceAhead={110} />
+      <View style={styles.session}>
+        {/* Répété en haut de page quand la séance continue sur la page suivante. */}
+        <View style={styles.head} fixed>
+          <Text style={[pdfBase.display, styles.number]}>SEANCE n°{s.number}</Text>
+          <View style={{ flex: 1 }}>
+            {when ? <Text style={styles.when}>{when}</Text> : null}
+            <Text style={styles.phase}>Descriptif d’une phase de face à face intervenant</Text>
+          </View>
+        </View>
+        <Rubric label="Titre de la séance">
+          <Text style={styles.sessionTitle}>{s.title}</Text>
+        </Rubric>
+        <Rubric label="Objectifs et compétences à acquérir">
+          {s.objectives.length ? (
+            s.objectives.map((o, i) => (
+              <View key={i} style={styles.bulletRow} wrap={false}>
+                <Text style={styles.bullet}>•</Text>
+                <Text style={{ flex: 1 }}>{o}</Text>
+              </View>
+            ))
+          ) : (
+            <Text style={pdfBase.muted}>—</Text>
+          )}
+        </Rubric>
+        <Rubric label="Modalités d’animation">
+          {s.animation ? (
+            <MarkdownPdf source={s.animation} />
+          ) : (
+            <Text style={pdfBase.muted}>—</Text>
+          )}
+        </Rubric>
+        <Rubric label="Modalités d’évaluation">
+          {s.assessment ? (
+            <MarkdownPdf source={s.assessment} />
+          ) : (
+            <Text style={pdfBase.muted}>—</Text>
+          )}
+        </Rubric>
+        <Rubric label="Matériel nécessaire (le cas échéant)">
+          {s.material ? <MarkdownPdf source={s.material} /> : <Text style={pdfBase.muted}>—</Text>}
+        </Rubric>
+      </View>
+    </>
+  );
+}
+
+/** Au-delà, les colonnes de séances deviennent trop étroites : liste à la place du tableau. */
+const MATRIX_MAX_SESSIONS = 18;
+
+type Coverage = NonNullable<OutlineContent["expectationCoverage"]>;
+
+function CoverageMatrix({ coverage, sessions }: { coverage: Coverage; sessions: number }) {
+  const numbers = Array.from({ length: sessions }, (_, i) => i + 1);
   return (
     <View>
-      <Text style={styles.h}>{title}</Text>
-      {children}
+      <View style={[styles.tr, { borderBottomColor: C.lav, borderBottomWidth: 1 }]} fixed>
+        <Text style={[styles.th, { flex: 1, textAlign: "left" }]}>Attendu de l’école</Text>
+        {numbers.map((n) => (
+          <Text key={n} style={[styles.th, styles.cell]}>
+            S{n}
+          </Text>
+        ))}
+        <Text style={[styles.th, { width: 110, textAlign: "left", paddingLeft: 8 }]}>
+          Évaluations
+        </Text>
+      </View>
+      {coverage.map((e, i) => (
+        <View key={i} style={styles.tr} wrap={false}>
+          <Text style={[styles.td, { flex: 1, paddingRight: 6 }]}>{e.label}</Text>
+          {numbers.map((n) => (
+            <View key={n} style={styles.cell}>
+              {e.sessions.includes(n) ? <View style={styles.dot} /> : null}
+            </View>
+          ))}
+          <Text style={[styles.td, { width: 110, paddingLeft: 8 }]}>
+            {e.assessments.length ? e.assessments.join(", ") : "—"}
+          </Text>
+        </View>
+      ))}
+      <View style={styles.legend}>
+        <View style={[styles.dot, { marginRight: 5 }]} />
+        <Text>travaillé pendant la séance (S1 = SEANCE n°1)</Text>
+      </View>
+    </View>
+  );
+}
+
+function CoverageList({ coverage }: { coverage: Coverage }) {
+  return (
+    <View>
+      {coverage.map((e, i) => (
+        <View key={i} style={[styles.tr, { flexDirection: "column" }]} wrap={false}>
+          <Text style={[styles.td, { fontWeight: 600 }]}>{e.label}</Text>
+          <Text style={[styles.td, { color: C.mute, paddingTop: 0 }]}>
+            Séances : {e.sessions.length ? e.sessions.join(", ") : "aucune"}
+            {" · "}Évaluations : {e.assessments.length ? e.assessments.join(", ") : "aucune"}
+          </Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -67,106 +220,64 @@ export function OutlineDocument({ content }: { content: OutlineContent }) {
   ]
     .filter(Boolean)
     .join(" · ");
+  const updated = `Mise à jour le ${pdfLongDate(content.generatedAt)}`;
+  const coverage = content.expectationCoverage ?? [];
+  const inSessions = coverage.filter((e) => e.sessions.length).length;
+  const evaluated = coverage.filter((e) => e.assessments.length).length;
 
   return (
     <Document
       title={`Progression pédagogique — ${content.moduleName}`}
       author={content.teacherName}
+      language="fr"
     >
-      {content.sessions.map((s, idx) => {
-        const duration = calculateDuration(s.startTime ?? null, s.endTime ?? null);
-        const when = [
-          s.sessionDate ? fmt(s.sessionDate) : null,
-          s.startTime ? `${s.startTime}${s.endTime ? `–${s.endTime}` : ""}` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ");
-        return (
-          <Page key={s.number} size="A4" style={styles.page}>
-            {idx === 0 ? (
-              <>
-                <Text style={styles.title}>PROGRESSION PÉDAGOGIQUE</Text>
-                <Field label="Nom et prénom du formateur" value={content.teacherName || "—"} />
-                <Field label="Nom de la matière" value={content.moduleName} />
-                {content.ycode ? <Field label="YCODE" value={content.ycode} /> : null}
-                <Field label="Niveau" value={content.level ?? "—"} />
-                {content.schoolName ? <Field label="École" value={content.schoolName} /> : null}
-                <Field label="Année scolaire" value={content.schoolYear ?? String(content.year)} />
-                <Field
-                  label="Nombre d’heures"
-                  value={`${content.totalHours} h${hours ? ` (${hours})` : ""}`}
-                />
-              </>
-            ) : null}
-            <View style={styles.session}>
-              <Text style={styles.sessionTitle}>SEANCE n°{s.number}</Text>
-              <Text style={styles.phase}>Phase de face à face intervenant</Text>
-              <Section title="Titre de la séance">
-                <Text>{s.title}</Text>
-                {when ? (
-                  <Text style={styles.muted}>
-                    {when}
-                    {duration ? ` (${formatDuration(duration)})` : ""}
-                  </Text>
-                ) : null}
-              </Section>
-              {s.objectives.length ? (
-                <Section title="Objectifs et compétences à acquérir">
-                  {s.objectives.map((o, i) => (
-                    <Text key={i} style={styles.bullet}>
-                      {"• "}
-                      {o}
-                    </Text>
-                  ))}
-                </Section>
-              ) : null}
-              {s.animation ? (
-                <Section title="Modalités d’animation">
-                  <MarkdownPdf source={s.animation} />
-                </Section>
-              ) : null}
-              {s.assessment ? (
-                <Section title="Modalités d’évaluation">
-                  <MarkdownPdf source={s.assessment} />
-                </Section>
-              ) : null}
-              {s.material ? (
-                <Section title="Matériel nécessaire">
-                  <MarkdownPdf source={s.material} />
-                </Section>
-              ) : null}
-            </View>
-            <View style={styles.footer} fixed>
-              <Text>Mise à jour le {fmt(content.generatedAt)}</Text>
-              <Text
-                render={({ pageNumber, totalPages }) => `Page ${pageNumber} sur ${totalPages}`}
-              />
-            </View>
-          </Page>
-        );
-      })}
+      {/* Les séances se suivent sans saut de page : une séance courte partage sa page. */}
+      <Page size="A4" style={pdfBase.page}>
+        <RunningHeader
+          left={`Progression pédagogique · ${content.moduleName}`}
+          right={content.ycode ?? undefined}
+          hideOn={[1]}
+        />
+        <View style={styles.titleRow}>
+          <Text style={[pdfBase.display, styles.title]}>PROGRESSION PEDAGOGIQUE</Text>
+          <Text style={[pdfBase.muted, { fontSize: 8.5 }]}>{updated}</Text>
+        </View>
+        <IdentityGrid
+          rows={[
+            ["Nom et prénom du formateur", content.teacherName || "—"],
+            ["Nom de la matière", content.moduleName],
+            ["YCODE", content.ycode],
+            ["Niveau", content.level ?? "—"],
+            ["École", content.schoolName],
+            ["Année scolaire", content.schoolYear ?? String(content.year)],
+            ["Nombre d’heures", `${content.totalHours} h${hours ? ` (${hours})` : ""}`],
+          ]}
+        />
+        {content.sessions.map((s) => (
+          <SessionBlock key={s.number} s={s} />
+        ))}
+        <PageFooter left={updated} />
+      </Page>
 
-      {content.expectationCoverage?.length ? (
-        <Page size="A4" style={styles.page}>
-          <Text style={styles.title}>COUVERTURE DES ATTENDUS</Text>
-          {content.expectationCoverage.map((e, i) => (
-            <View key={i} style={{ marginBottom: 6 }} wrap={false}>
-              <Text style={styles.h}>{e.label}</Text>
-              <Text style={styles.muted}>
-                Cours :{" "}
-                {e.sessions.length ? e.sessions.map((n) => `séance ${n}`).join(", ") : "aucun"}
-                {" · "}Évaluations : {e.assessments.length ? e.assessments.join(", ") : "aucune"}
-              </Text>
-            </View>
-          ))}
-          <View style={styles.footer} fixed>
-            <Text>Mise à jour le {fmt(content.generatedAt)}</Text>
-            <Text render={({ pageNumber, totalPages }) => `Page ${pageNumber} sur ${totalPages}`} />
-          </View>
+      {coverage.length ? (
+        <Page size="A4" style={pdfBase.page}>
+          <RunningHeader
+            left={`Progression pédagogique · ${content.moduleName}`}
+            right={content.ycode ?? undefined}
+          />
+          <Text style={[pdfBase.display, styles.h2]}>Couverture des attendus</Text>
+          <Text style={styles.intro}>
+            {inSessions} attendu{inSessions > 1 ? "s" : ""} sur {coverage.length} travaillé
+            {inSessions > 1 ? "s" : ""} en séance, {evaluated} évalué{evaluated > 1 ? "s" : ""}.
+          </Text>
+          {content.sessions.length <= MATRIX_MAX_SESSIONS ? (
+            <CoverageMatrix coverage={coverage} sessions={content.sessions.length} />
+          ) : (
+            <CoverageList coverage={coverage} />
+          )}
+          <PageFooter left={updated} />
         </Page>
       ) : null}
-
-      {/* Une page de départ par séance : le moteur PDF se dérègle quand une seule page s'étale trop. */}
     </Document>
   );
 }

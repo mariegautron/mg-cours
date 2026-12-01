@@ -52,6 +52,36 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
   l'oral n'a que le nouvel en-tête ; « Archiver » n'est pas ajouté sur un module terminé (terminer
   archive déjà) ; Grilles et Phrases gardent leurs listes ; les formulaires gardent leur en-tête.
 
+## 1er décembre 2026 : exports PDF, lot 2 (mise en page)
+
+Écrit le 1er décembre, rendu vérifié hors appli sur des données d'exemple (pas encore sur la prod).
+À retester sur le module TEST : Progression → PDF de la progression, « Cours, un seul PDF », « Un PDF
+par séance (zip) », « Évaluations (zip) » ; fin de séance → « Télécharger le cours rédigé ». Une
+progression déjà envoyée garde son PDF figé : seule une nouvelle génération prend la mise en page.
+
+- **Mise en page commune** (`lib/pdf/theme.tsx`) : papier blanc, titres en Bricolage Grotesque 800
+  (celle de l'appli, intégrée), texte en Inter, une seule couleur (lavande foncée #5a46c9, lisible en
+  noir et blanc), marges de 2 cm, en-tête courant (matière, repère) et pied « page 3 sur 14 ».
+  Piège : le pied est placé par `top` (un texte calculé accroché par `bottom` disparaît avec
+  l'interligne de la page).
+- **Progression** : intitulés exacts de la trame YNOV (« PROGRESSION PEDAGOGIQUE », « SEANCE n° »,
+  « Descriptif d'une phase de face à face intervenant », « Titre de la séance », « Objectifs et
+  compétences à acquérir », « Modalités d'animation », « Modalités d'évaluation », « Matériel
+  nécessaire (le cas échéant) »), rubrique vide = « — ». Les séances se suivent sans saut de page ;
+  une séance ne commence pas en bas de page et, si elle continue, son en-tête est rappelé en haut.
+  Dernière page : tableau attendus × séances (liste au-delà de 18 séances).
+- **Cours** : couverture avec frise de cases numérotées et sommaire (PDF unique) ; une page de départ
+  par séance (case numérotée, objectifs, matériel et diapositives dans un encadré), puis ses fiches à
+  la suite. **Corrigés** : choix d'Arnaud, ils suivent les fiches de leur séance avec l'étiquette
+  « Corrigé » dans les exports pour l'école (PDF unique et zip) ; le bouton « Corrigés des séances »
+  disparaît. Le PDF de fin de séance (pour les étudiant·es) reste sans corrigé.
+- **Tableaux** : en-tête teinté répété en haut de chaque page où le tableau continue.
+- **Captures en thème sombre** (`lib/pdf/dark-image.ts`) : une image à plus de 55 % sombre est passée
+  en clair (couleurs inversées, teinte remise en place) avant d'entrer dans le PDF.
+- **Évaluations** : sujet avec bandeau Date / Durée / Rendu / Note ; grille en vrai tableau
+  (critère, paliers, points), groupée par axe, total et règle du « sur 20 » ; correction type du QCM
+  et contexte du projet dans la même mise en page.
+
 ## 1er décembre 2026 : exports PDF, lot 1 (contenu)
 
 Écrit le 1er décembre, rendu vérifié hors appli sur des fiches d'exemple (pas encore sur la prod).

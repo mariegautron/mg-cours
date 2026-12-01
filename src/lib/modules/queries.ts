@@ -166,11 +166,11 @@ export async function getModuleDocuments(moduleId: string): Promise<Tables<"modu
 /**
  * Données du PDF « cours » (destiné aux étudiant·es et à l'école) : séances dans l'ordre, fiches
  * dans l'ordre du déroulé, réduites aux parties choisies (voir `toExportCourses` pour ce qui est
- * retiré). `answers` : seulement les corrigés (PDF « Corrigés », pour Marie).
+ * retiré). `withAnswers` : avec les corrigés, après les fiches de chaque séance (exports pour l'école).
  */
 export async function getCourseExport(
   moduleId: string,
-  options: { answers?: boolean } = {},
+  options: { withAnswers?: boolean } = {},
 ): Promise<CourseExport | null> {
   const supabase = await createClient();
   const mod = await getModule(moduleId);
@@ -214,7 +214,7 @@ export async function getCourseExport(
     },
     courses: toExportCourses(rows, {
       orders: new Map([...plans].map(([id, plan]) => [id, plan.resourceOrder])),
-      answers: options.answers,
+      withAnswers: options.withAnswers,
     }),
   };
 }

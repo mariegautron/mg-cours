@@ -103,8 +103,12 @@ describe("toExportCourses", () => {
     expect(course.resources.map((r) => r.title)).toEqual(["C", "A"]);
   });
 
-  it("PDF des corrigés : seulement les corrigés, même réservés à l'enseignante", () => {
-    const [course] = toExportCourses(rows, { answers: true });
-    expect(course.resources.map((r) => r.title)).toEqual(["Corrigé cartographie"]);
+  it("exports pour l'école : les corrigés après les fiches, même réservés à l'enseignante", () => {
+    const [course] = toExportCourses(rows, { withAnswers: true });
+    const last = course.resources.at(-1);
+    expect(last?.title).toBe("Corrigé cartographie");
+    expect(last?.answerKey).toBe(true);
+    expect(course.resources.filter((r) => r.answerKey)).toHaveLength(1);
+    expect(course.resources[0].answerKey).toBe(false);
   });
 });

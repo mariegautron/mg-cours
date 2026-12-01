@@ -1,6 +1,7 @@
 import { Font } from "@react-pdf/renderer";
 
 import {
+  DISPLAY_EXTRABOLD,
   INTER_BOLD,
   INTER_BOLD_ITALIC,
   INTER_ITALIC,
@@ -17,6 +18,8 @@ import {
 export const PDF_FONT = "PdfInter";
 /** Code : chasse fixe, avec repli sur Inter pour un symbole absent. */
 export const PDF_MONO = ["PdfMono", PDF_FONT];
+/** Titres (Bricolage Grotesque 800, celle de l'appli), avec repli sur Inter hors alphabet latin. */
+export const PDF_DISPLAY = ["PdfDisplay", PDF_FONT];
 
 /** Coupures possibles d'un mot : aucune, sauf au-delà de 24 caractères. */
 export function splitLongWord(word: string): string[] {
@@ -41,6 +44,7 @@ export function registerPdfFonts(): void {
     ],
   });
   Font.register({ family: "PdfMono", src: MONO_REGULAR });
+  Font.register({ family: "PdfDisplay", src: DISPLAY_EXTRABOLD, fontWeight: 800 });
   // Pas de césure à l'anglaise au milieu des mots français ; un mot très long (adresse web) se
   // coupe après une barre, un point ou un tiret plutôt que de sortir de la page.
   Font.registerHyphenationCallback(splitLongWord);

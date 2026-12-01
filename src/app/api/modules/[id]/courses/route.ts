@@ -27,10 +27,10 @@ function slug(input: string): string {
 }
 
 /**
- * `?format=pdf` (défaut) : un seul PDF avec toutes les séances.
- * `?format=zip` : un PDF par séance dans une archive.
- * `?format=corriges` : un seul PDF avec les corrigés des séances (pour Marie, jamais diffusé).
- * `?number=N` : le PDF de la seule séance N (écran de fin de séance).
+ * `?format=pdf` (défaut) : un seul PDF avec toutes les séances, pour l'école (corrigés compris).
+ * `?format=zip` : un PDF par séance dans une archive, pour l'école (corrigés compris).
+ * `?number=N` : le PDF de la seule séance N pour les étudiant·es (écran de fin de séance), sans
+ * corrigé.
  */
 export async function GET(req: Request, ctx: RouteContext<"/api/modules/[id]/courses">) {
   try {
@@ -52,22 +52,19 @@ export async function GET(req: Request, ctx: RouteContext<"/api/modules/[id]/cou
 
 async function exportCourses(req: Request, ctx: RouteContext<"/api/modules/[id]/courses">) {
   const { id } = await ctx.params;
-  const formatParam = new URL(req.url).searchParams.get("format");
-  const format = formatParam === "zip" ? "zip" : "pdf";
-  const answers = formatParam === "corriges";
+  const params = new URL(req.url).searchParams;
+  const format = params.get("format") === "zip" ? "zip" : "pdf";
+  const numberParam = params.get("number");
 
   const [raw, teacherName] = await Promise.all([
-    getCourseExport(id, { answers }),
+    getCourseExport(id, { withAnswers: numberParam === null }),
     getTeacherName(),
   ]);
   if (!raw) return new Response("Module introuvable", { status: 404 });
   // Emoji et caractères absents des polices du PDF : remplacés ou retirés avant le rendu.
   const data = pdfTextDeep(raw);
-  if (answers) data.courses = data.courses.filter((c) => c.resources.length > 0);
   if (data.courses.length === 0) {
-    return new Response(answers ? "Aucun corrigé dans ce module" : "Aucune séance à exporter", {
-      status: 404,
-    });
+    return new Response("Aucune séance à exporter", { status: 404 });
   }
 
   // Schémas des fiches (PNG/JPEG du bucket privé) : intégrés au PDF avec leur légende.
@@ -86,11 +83,12 @@ async function exportCourses(req: Request, ctx: RouteContext<"/api/modules/[id]/
   const mod = { ...data.module, teacherName };
   const base = slug(mod.name);
 
-  const numberParam = new URL(req.url).searchParams.get("number");
   if (numberParam !== null) {
     const course = data.courses.find((c) => c.number === Number(numberParam));
     if (!course) return new Response("Séance introuvable", { status: 404 });
-    const buffer = await renderToBuffer(CourseDocument({ mod, course }));
+    const buffer = await renderToBuffer(
+      CourseDocument({ mod, course, total: data.courses.length }),
+    );
     return deliverExport({
       bytes: buffer,
       contentType: "application/pdf",
@@ -101,21 +99,21 @@ async function exportCourses(req: Request, ctx: RouteContext<"/api/modules/[id]/
   }
 
   if (format === "pdf") {
-    const buffer = await renderToBuffer(
-      ModuleCoursesDocument({ mod, courses: data.courses, answers }),
-    );
+    const buffer = await renderToBuffer(ModuleCoursesDocument({ mod, courses: data.courses }));
     return deliverExport({
       bytes: buffer,
       contentType: "application/pdf",
-      filename: `${answers ? "corriges" : "cours"}-${base}.pdf`,
+      filename: `cours-${base}.pdf`,
       moduleId: id,
-      kind: answers ? "corriges-pdf" : "cours-pdf",
+      kind: "cours-pdf",
     });
   }
 
   const files: Record<string, Uint8Array> = {};
   for (const course of data.courses) {
-    const buffer = await renderToBuffer(CourseDocument({ mod, course }));
+    const buffer = await renderToBuffer(
+      CourseDocument({ mod, course, total: data.courses.length }),
+    );
     const name = `${String(course.number).padStart(2, "0")}-${slug(course.title)}.pdf`;
     files[name] = new Uint8Array(buffer);
   }
