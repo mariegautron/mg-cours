@@ -98,7 +98,7 @@ export async function GET(req: Request) {
         .select("assessment:assessment_id!inner(module_id)")
         .eq("attendance", "absent_excused");
   const excusedModules = new Set(
-    (excused ?? []).map((g) => (g.assessment as unknown as { module_id: string }).module_id),
+    (excused ?? []).map((g) => (g.assessment as { module_id: string }).module_id),
   );
   // Seulement les modules où un rattrapage reste à faire (même calcul que la page Rattrapages).
   const makeupModules = new Set(

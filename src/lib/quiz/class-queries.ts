@@ -28,7 +28,7 @@ export async function getClassLinkInfo(quizId: string): Promise<ClassLinkInfo> {
       .order("claimed_at", { ascending: false }),
   );
   const claimed = (
-    (claims ?? []) as unknown as {
+    (claims ?? []) as {
       attempt_id: string;
       claimed_at: string;
       attempt: {

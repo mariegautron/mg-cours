@@ -46,7 +46,7 @@ export async function listSurprisesForCourses(courseIds: string[]): Promise<DueS
     .is("sent_at", null);
   if (error) throw error;
   return (
-    data as unknown as {
+    data as {
       id: string;
       title: string;
       body: string;

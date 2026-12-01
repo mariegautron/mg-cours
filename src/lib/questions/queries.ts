@@ -18,7 +18,7 @@ export async function listQuestions(): Promise<QuestionWithChoices[]> {
       .order("category")
       .order("name"),
   );
-  return ((data ?? []) as unknown as QuestionWithChoices[]).map((q) => ({
+  return ((data ?? []) as QuestionWithChoices[]).map((q) => ({
     ...q,
     choices: [...q.choices].sort(byPosition),
   }));
@@ -32,7 +32,7 @@ export async function getQuestion(id: string): Promise<QuestionWithChoices | nul
     .eq("id", id)
     .maybeSingle();
   if (!data) return null;
-  const q = data as unknown as QuestionWithChoices;
+  const q = data as QuestionWithChoices;
   return { ...q, choices: [...q.choices].sort(byPosition) };
 }
 

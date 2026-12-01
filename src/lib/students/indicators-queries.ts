@@ -17,7 +17,7 @@ export async function loadStudentIndicators(): Promise<Map<string, Indicator[]>>
     supabase.from("group_grade_member").select("student_id, grade_id"),
   ]);
 
-  const rows = (members ?? []) as unknown as {
+  const rows = (members ?? []) as {
     student_id: string;
     student_group_id: string;
     student_group: { module_id: string } | null;

@@ -1,3 +1,4 @@
+import { drawnQuestions } from "@/lib/quiz/drawn";
 import { moduleStudentAverages } from "@/lib/assessments/queries";
 import { assessmentKindOf, kindBlocks } from "@/lib/assessments/kind";
 import { bonusLine, parseScale } from "@/lib/assessments/score-scale";
@@ -6,7 +7,6 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { QcmAnswersPanel } from "@/components/assessments/qcm-answers-panel";
-import type { DrawnQuestion } from "@/lib/quiz/types";
 import { answerText } from "@/lib/quiz/answer-text";
 import { loadRelatedAnswers } from "@/lib/assessments/open-corpus";
 import { createClient } from "@/lib/supabase/server";
@@ -165,7 +165,7 @@ export default async function CorrectPage({
       );
       const byOwner = groupByOwner(
         submissionData.items.map((it) => {
-          const x = it as unknown as {
+          const x = it as {
             submitted_at?: string | null;
             submitted_by_student_id?: string | null;
           };
@@ -183,12 +183,12 @@ export default async function CorrectPage({
         const byBatch = new Map<string, typeof submissionData.items>();
         for (const r of submissionData.replaced ?? []) {
           if ((r.group_id ?? r.student_id) !== ownerId) continue;
-          const batch = (r as unknown as { batch_id?: string | null }).batch_id ?? r.id;
+          const batch = (r as { batch_id?: string | null }).batch_id ?? r.id;
           byBatch.set(batch, [...(byBatch.get(batch) ?? []), r]);
         }
         return [...byBatch.entries()]
           .map(([key, list]) => {
-            const x = list[0] as unknown as {
+            const x = list[0] as {
               submitted_at?: string | null;
               submitted_by_student_id?: string | null;
             };
@@ -359,7 +359,7 @@ export default async function CorrectPage({
       item.qcm = (
         <QcmAnswersPanel
           name={item.title}
-          drawn={a.drawn as unknown as DrawnQuestion[]}
+          drawn={drawnQuestions(a.drawn)}
           answers={(a.answers ?? {}) as Record<string, unknown>}
           manual={(a.manual_scores ?? {}) as Record<string, unknown>}
           reviewHref={`${back}/quiz/attempts/${a.id}`}

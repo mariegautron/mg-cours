@@ -40,7 +40,7 @@ export default async function GroupPage({ params }: PageProps<"/modules/[id]/gro
     )
     .eq("student_group_id", groupId);
   const grades = (
-    (rawGrades ?? []) as unknown as {
+    (rawGrades ?? []) as {
       value: number | null;
       strengths: string | null;
       progress: string | null;

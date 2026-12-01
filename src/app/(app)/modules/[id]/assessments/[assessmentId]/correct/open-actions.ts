@@ -1,5 +1,6 @@
 "use server";
 
+import { drawnQuestions } from "@/lib/quiz/drawn";
 import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
@@ -18,7 +19,6 @@ import { individualValueFor, isAttendance } from "@/lib/assessments/attendance";
 import { unenrollFromMakeups } from "@/lib/assessments/makeup-queries";
 import { saveVersionedField, type SaveFieldResult } from "@/lib/assessments/versioned-save";
 import { regradeAttempt } from "@/lib/quiz/grade-server";
-import type { DrawnQuestion } from "@/lib/quiz/types";
 import { failure, NOT_FOUND } from "@/lib/messages";
 import { createClient } from "@/lib/supabase/server";
 import type { Json, Tables } from "@/types/db";
@@ -51,7 +51,7 @@ async function ensureReview(supabase: Supabase, attemptId: string): Promise<Revi
     .eq("id", attemptId)
     .maybeSingle();
   if (!attempt) return null;
-  const assessmentId = (attempt.quiz as unknown as { assessment_id: string }).assessment_id;
+  const assessmentId = (attempt.quiz as { assessment_id: string }).assessment_id;
   const { data: grade } = await supabase
     .from("grade")
     .select("value")
@@ -111,7 +111,7 @@ export async function saveReviewField(
     .eq("id", attemptId)
     .maybeSingle();
   if (!attempt) return { ok: false, error: NOT_FOUND.assessment };
-  const drawn = (attempt.drawn ?? []) as unknown as DrawnQuestion[];
+  const drawn = drawnQuestions(attempt.drawn);
   const [kind, pos, part] = field.split(":");
 
   return saveVersionedField<Review>({
@@ -197,7 +197,7 @@ export async function validateAnswer(
       ...entry,
       validated_at,
       validated: { letter: entry.letter, points: entry.points, comment: entry.comment },
-    } as unknown as Json,
+    } as Json,
   };
   const { error } = await supabase
     .from("open_review")
@@ -244,7 +244,7 @@ export async function reopenCopy(
           letters: review.criterion_letters,
           written_at: review.written_at,
         },
-      ] as unknown as Json,
+      ] as Json,
     })
     .eq("id", review.id);
   if (error) return { error: failure("rouvrir la copie", { cause: error }) };

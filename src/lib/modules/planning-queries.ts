@@ -76,7 +76,7 @@ export async function loadPlanning(
     ? await supabase.from("group_member").select("student_id").in("student_group_id", groupIds)
     : { data: [] };
   const promoSize = new Set((members ?? []).map((m) => m.student_id)).size;
-  const sessions = ((courses ?? []) as unknown as CourseRow[]).map<PlanningInput>((c) => {
+  const sessions = ((courses ?? []) as CourseRow[]).map<PlanningInput>((c) => {
     const own = (assessments ?? []).filter((a) => a.course_id === c.id);
     const events: PlanningInput["items"] = [];
     for (const a of own) {

@@ -63,7 +63,7 @@ export async function addObservation(
     .limit(1)
     .maybeSingle();
   const student = (
-    membership as unknown as {
+    membership as {
       student: { first_name: string; last_name: string } | null;
     } | null
   )?.student;

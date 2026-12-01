@@ -60,9 +60,9 @@ async function readState(ctx: DepositContext): Promise<DepositState> {
     .eq(f.col, f.id)
     .eq("added_by", "student")
     .order("created_at");
-  const rows = ((data ?? []) as unknown as { replaced_at?: string | null }[]).filter(
+  const rows = ((data ?? []) as { replaced_at?: string | null }[]).filter(
     (r) => !r.replaced_at,
-  ) as unknown as {
+  ) as {
     id: string;
     kind: string;
     label: string;
@@ -179,9 +179,7 @@ export async function commitDeposit(
     .eq(f.col, f.id)
     .eq("added_by", "student");
   // Seuls les éléments encore en place sont remplacés (les anciennes versions restent).
-  const current = (old ?? []).filter(
-    (o) => !(o as unknown as { replaced_at?: string | null }).replaced_at,
-  );
+  const current = (old ?? []).filter((o) => !(o as { replaced_at?: string | null }).replaced_at);
   const now = new Date().toISOString();
   const rows = [
     ...files.map((file, i) => ({

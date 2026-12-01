@@ -150,7 +150,7 @@ export async function updateSubmitSettings(
       .eq("id", assessmentId)
       .eq("module_id", moduleId)
       .maybeSingle();
-    const course = row?.course as unknown as { session_date: string | null } | null;
+    const course = row?.course as { session_date: string | null } | null;
     if (!row || (!row.date && !course?.session_date)) {
       return { error: "Renseigne d’abord la date limite (champ « Quand »)." };
     }

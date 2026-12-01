@@ -48,7 +48,7 @@ export async function ProgressReviewPage({
   );
   const byOwner = groupByOwner(
     submissionData.items.map((it) => {
-      const x = it as unknown as {
+      const x = it as {
         submitted_at?: string | null;
         submitted_by_student_id?: string | null;
       };

@@ -36,9 +36,7 @@ export async function GET(
     .select("*")
     .eq("assessment_id", id)
     .order("created_at");
-  const current = (items ?? []).filter(
-    (i) => !(i as unknown as { replaced_at?: string | null }).replaced_at,
-  );
+  const current = (items ?? []).filter((i) => !(i as { replaced_at?: string | null }).replaced_at);
   if (!current.length) return new Response("Aucun rendu à télécharger", { status: 404 });
 
   const [{ data: groups }, { data: students }] = await Promise.all([
@@ -49,7 +47,7 @@ export async function GET(
   const studentName = new Map(
     (students ?? []).map((s) => [s.id, `${s.last_name} ${s.first_name}`.trim()]),
   );
-  const extra = assessment as unknown as { oral_start_time?: string | null };
+  const extra = assessment as { oral_start_time?: string | null };
   const deadline = deadlineOf(
     assessment.date,
     extra.oral_start_time ? extra.oral_start_time.slice(0, 5) : null,
@@ -64,7 +62,7 @@ export async function GET(
   for (const [key, list] of folders) {
     const base = clean(groupName.get(key) ?? studentName.get(key) ?? "Sans nom");
     const stamps = list
-      .map((i) => (i as unknown as { submitted_at?: string }).submitted_at)
+      .map((i) => (i as { submitted_at?: string }).submitted_at)
       .filter(Boolean) as string[];
     const late =
       list.some((i) => i.added_by === "student") &&

@@ -63,7 +63,7 @@ export async function themeTitleByGroup(
       .eq("project_id", projectId),
   );
   const out: Record<string, string> = {};
-  for (const row of (data ?? []) as unknown as {
+  for (const row of (data ?? []) as {
     student_group_id: string;
     theme: { title: string } | null;
   }[]) {
@@ -90,7 +90,7 @@ export async function listReusableProjects(excludeModuleId: string): Promise<Reu
       .neq("module_id", excludeModuleId),
   );
   return (
-    (data ?? []) as unknown as {
+    (data ?? []) as {
       id: string;
       title: string;
       module: { id: string; name: string; year: number } | null;

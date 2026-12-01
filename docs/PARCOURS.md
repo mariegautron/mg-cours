@@ -197,6 +197,8 @@ appliquer avant le déploiement.
 - **Lot 9, enregistrer une note** : si le barème bonus, la copie ou les présences ne peuvent pas être
   lus, l'enregistrement s'arrête avec un message. Avant, une note bonus pouvait être vidée et des
   présences posées ailleurs pouvaient être écrasées.
+- **Lot 10, tirages de QCM** : un tirage illisible en base affiche une erreur au lieu de donner une
+  fausse note. Les autres changements du lot ne touchent que les types.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

@@ -127,14 +127,14 @@ export async function buildSpaceInits({
   const moduleNames = [
     ...new Set(
       (nameRows ?? [])
-        .map((r) => (r.student as unknown as { first_name: string } | null)?.first_name)
+        .map((r) => (r.student as { first_name: string } | null)?.first_name)
         .filter((n): n is string => !!n),
     ),
   ];
   const submissionData = await listSubmissionItems(assessmentId);
   const supportByGroup = groupByOwner(
     submissionData.items.map((it) => {
-      const x = it as unknown as { submitted_at?: string | null };
+      const x = it as { submitted_at?: string | null };
       return { ...it, submitted_at: x.submitted_at ?? null, submitted_by_name: null };
     }),
   );

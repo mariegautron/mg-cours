@@ -20,7 +20,7 @@ export async function listCoursesOn(date: string): Promise<TodayCourse[]> {
       )
       .eq("session_date", date),
   );
-  return (data ?? []) as unknown as TodayCourse[];
+  return (data ?? []) as TodayCourse[];
 }
 
 /** Prochaines séances datées après `date` (les plus proches d'abord), avec leur module. */
@@ -37,7 +37,7 @@ export async function listCoursesAfter(date: string, limit = 20): Promise<TodayC
       .order("start_time")
       .limit(limit),
   );
-  return (data ?? []) as unknown as TodayCourse[];
+  return (data ?? []) as TodayCourse[];
 }
 
 /** Séances datées entre `from` et `to` (bornes comprises), pour la frise de la semaine. */
@@ -54,7 +54,7 @@ export async function listCoursesBetween(from: string, to: string): Promise<Toda
       .order("session_date")
       .order("start_time"),
   );
-  return (data ?? []) as unknown as TodayCourse[];
+  return (data ?? []) as TodayCourse[];
 }
 
 export interface SessionPrep {
@@ -121,7 +121,7 @@ export async function listResumeCandidates(): Promise<ResumeCandidate[]> {
       updatedAt: r.updated_at,
     })),
     ...(
-      (courses.data ?? []) as unknown as {
+      (courses.data ?? []) as {
         id: string;
         title: string;
         position: number;

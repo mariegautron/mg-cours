@@ -43,7 +43,7 @@ export async function listStudents(filters: StudentListFilters = {}): Promise<St
         .select("student:student_id(*), student_group:student_group_id(module_id)"),
     );
 
-    const rows = (data ?? []) as unknown as {
+    const rows = (data ?? []) as {
       student: Tables<"student"> | null;
       student_group: { module_id: string } | null;
     }[];
@@ -138,7 +138,7 @@ export async function getStudentGroups(
     .map(
       (r) =>
         (
-          r as unknown as {
+          r as {
             student_group: Tables<"student_group"> & {
               module: Pick<Tables<"module">, "id" | "name" | "year"> | null;
             };
@@ -163,7 +163,7 @@ export async function listModuleGroups(moduleId: string): Promise<GroupWithMembe
   );
 
   return (data ?? []).map((g) => {
-    const { group_member, ...group } = g as unknown as Tables<"student_group"> & {
+    const { group_member, ...group } = g as Tables<"student_group"> & {
       group_member: { student: Tables<"student"> | null }[];
     };
     return { ...group, members: group_member.map((m) => m.student).filter((s) => s !== null) };
@@ -179,7 +179,7 @@ export async function getGroup(id: string): Promise<GroupWithMembers | null> {
     .maybeSingle();
   if (!data) return null;
 
-  const { group_member, ...group } = data as unknown as Tables<"student_group"> & {
+  const { group_member, ...group } = data as Tables<"student_group"> & {
     group_member: { student: Tables<"student"> | null }[];
   };
   return { ...group, members: group_member.map((m) => m.student).filter((s) => s !== null) };

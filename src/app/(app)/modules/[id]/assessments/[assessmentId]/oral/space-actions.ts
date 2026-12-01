@@ -470,7 +470,7 @@ export async function discardOralDraft(
   const found = await ensureSpace(supabase, assessmentId, subjectId);
   if (!found) return { error: NOT_FOUND.assessment };
   const { space, ctx } = found;
-  const written = space.written as unknown as WrittenSnapshot | null;
+  const written = space.written as WrittenSnapshot | null;
   const seed = seedFor(ctx);
   const back = written
     ? {
@@ -510,7 +510,7 @@ async function moduleFirstNames(
     .select("student:student_id(first_name), student_group:student_group_id!inner(module_id)")
     .eq("student_group.module_id", moduleId);
   return (data ?? [])
-    .map((r) => (r.student as unknown as { first_name: string } | null)?.first_name)
+    .map((r) => (r.student as { first_name: string } | null)?.first_name)
     .filter((n): n is string => !!n);
 }
 

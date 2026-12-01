@@ -31,7 +31,7 @@ export function AttemptActions({
 }) {
   const a = attempt;
   const bind = <F extends (m: string, s: string, id: string, ...r: never[]) => unknown>(fn: F) =>
-    (fn as unknown as (m: string, s: string, id: string) => Promise<void>).bind(
+    (fn as (m: string, s: string, id: string) => Promise<void>).bind(
       null,
       moduleId,
       assessmentId,

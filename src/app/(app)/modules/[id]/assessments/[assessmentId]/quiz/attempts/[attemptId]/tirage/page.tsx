@@ -1,9 +1,9 @@
+import { drawnQuestions } from "@/lib/quiz/drawn";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Markdown } from "@/components/markdown";
-import type { DrawnQuestion } from "@/lib/quiz/types";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Questions tirées" };
@@ -19,13 +19,10 @@ export default async function DrawnQuestionsPage({
     .select("drawn, student:student_id(first_name, last_name), quiz:quiz_id(assessment_id)")
     .eq("id", attemptId)
     .maybeSingle();
-  if (
-    !attempt ||
-    (attempt.quiz as unknown as { assessment_id: string }).assessment_id !== assessmentId
-  )
+  if (!attempt || (attempt.quiz as { assessment_id: string }).assessment_id !== assessmentId)
     notFound();
-  const student = attempt.student as unknown as { first_name: string; last_name: string };
-  const drawn = attempt.drawn as unknown as DrawnQuestion[];
+  const student = attempt.student as { first_name: string; last_name: string };
+  const drawn = drawnQuestions(attempt.drawn);
 
   return (
     <div className="max-w-3xl space-y-5">

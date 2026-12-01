@@ -1,5 +1,6 @@
 import "server-only";
 
+import { drawnQuestions } from "@/lib/quiz/drawn";
 import type { AnswerEntry } from "@/lib/assessments/open-review";
 import type { OralCriterion } from "@/lib/assessments/oral-space";
 import type { DrawnQuestion } from "@/lib/quiz/types";
@@ -86,7 +87,7 @@ export async function loadOpenReviewContext(
   if (!quiz) return null;
 
   const raw = (
-    a.grading_grid as unknown as {
+    a.grading_grid as {
       grid_criterion: {
         id: string;
         label: string;
@@ -134,7 +135,7 @@ export async function loadOpenReviewContext(
 
   const attempts: ReviewAttempt[] = (attemptRows ?? [])
     .map((r) => {
-      const s = r.student as unknown as { first_name: string; last_name: string } | null;
+      const s = r.student as { first_name: string; last_name: string } | null;
       const manual = obj(r.manual_scores);
       const review = reviewOf.get(r.id) ?? null;
       return {
@@ -143,7 +144,7 @@ export async function loadOpenReviewContext(
         name: s ? `${s.first_name} ${s.last_name}` : "Étudiant·e",
         status: r.status,
         submittedAt: r.submitted_at,
-        drawn: (r.drawn ?? []) as unknown as DrawnQuestion[],
+        drawn: drawnQuestions(r.drawn),
         answers: obj(r.answers),
         manual,
         review,

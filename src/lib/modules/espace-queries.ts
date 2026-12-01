@@ -86,7 +86,7 @@ export async function loadEspace(
     for (const a of list) {
       const deck = await loadSubjectDeck(a.id);
       if (!deck) continue;
-      const sub = a as unknown as { submit_mode?: string; submit_accepts?: string };
+      const sub = a as { submit_mode?: string; submit_accepts?: string };
       evaluations.push({
         id: a.id,
         submit: {
@@ -226,7 +226,7 @@ export async function latestChange(moduleId: string): Promise<string | null> {
     assessment.data?.[0]?.updated_at,
     project.data?.[0]?.updated_at,
     ...(
-      (courseResources.data ?? []) as unknown as {
+      (courseResources.data ?? []) as {
         course_resource: { resource: { updated_at: string } | null }[];
       }[]
     ).flatMap((c) => c.course_resource.map((cr) => cr.resource?.updated_at)),

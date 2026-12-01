@@ -1,8 +1,8 @@
+import { drawnQuestions } from "@/lib/quiz/drawn";
 import { orThrow } from "@/lib/supabase/result";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { buildReview, gradeAttempt } from "@/lib/quiz/grading";
-import type { DrawnQuestion } from "@/lib/quiz/types";
 import type { Database } from "@/types/database";
 
 type Client = SupabaseClient<Database>;
@@ -24,7 +24,7 @@ export async function regradeAttempt(
     .maybeSingle();
   if (error || !attempt) return { complete: false, score: 0, error: "Copie introuvable." };
 
-  const drawn = attempt.drawn as unknown as DrawnQuestion[];
+  const drawn = drawnQuestions(attempt.drawn);
   const answers = (attempt.answers ?? {}) as Record<string, unknown>;
   const grade = gradeAttempt(
     drawn,
@@ -49,7 +49,7 @@ export async function regradeAttempt(
       error: `La correction n’a pas pu être enregistrée (${updateError.message}).`,
     };
 
-  const assessmentId = (attempt.quiz as unknown as { assessment_id: string }).assessment_id;
+  const assessmentId = (attempt.quiz as { assessment_id: string }).assessment_id;
   const { data: existing } = await supabase
     .from("grade")
     .select("id")

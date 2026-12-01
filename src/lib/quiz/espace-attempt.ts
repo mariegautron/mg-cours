@@ -32,7 +32,7 @@ export async function liveQuizForStudent(
   type A = { id: string; makeup_of_id: string | null };
   const candidates = (quizzes ?? [])
     .filter((q) => !q.closes_at || new Date(q.closes_at).getTime() > Date.now())
-    .map((q) => ({ ...q, a: q.assessment as unknown as A }))
+    .map((q) => ({ ...q, a: q.assessment as A }))
     // Les rattrapages d'abord : une personne inscrite voit le sien, pas le QCM principal.
     .sort((x, y) => Number(!!y.a.makeup_of_id) - Number(!!x.a.makeup_of_id));
   if (candidates.length === 0) return null;
@@ -50,7 +50,7 @@ export async function liveQuizForStudent(
       admin.from("assessment_student").select("assessment_id").eq("student_id", studentId),
     ]);
   const submitted = new Set(
-    (atts ?? []).map((t) => (t.quiz as unknown as { assessment: { id: string } }).assessment.id),
+    (atts ?? []).map((t) => (t.quiz as { assessment: { id: string } }).assessment.id),
   );
   const graded = new Set(
     (grades ?? []).filter((g) => g.value !== null).map((g) => g.assessment_id),

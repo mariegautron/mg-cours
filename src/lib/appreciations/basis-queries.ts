@@ -188,7 +188,7 @@ export async function getAppreciationBasis(
 
   type A = { id: string; title: string } | null;
   const comments: CorrectionComment[] = [];
-  for (const r of (own ?? []) as unknown as {
+  for (const r of (own ?? []) as {
     strengths: string | null;
     progress: string | null;
     feedback: string | null;
@@ -205,7 +205,7 @@ export async function getAppreciationBasis(
       personalNote: null,
     });
   }
-  for (const r of (viaGroup ?? []) as unknown as {
+  for (const r of (viaGroup ?? []) as {
     justification: string | null;
     grade: {
       strengths: string | null;
@@ -239,7 +239,7 @@ export async function getAppreciationBasis(
         .in("student_group_id", groupIds)
         .eq("assessment.module_id", moduleId),
     );
-    for (const r of (groupGrades ?? []) as unknown as {
+    for (const r of (groupGrades ?? []) as {
       strengths: string | null;
       progress: string | null;
       feedback: string | null;
@@ -265,6 +265,6 @@ export async function getAppreciationBasis(
     comments: comments
       .filter((c) => c.strengths || c.progress || c.feedback || c.personalNote)
       .sort((a, b) => a.assessmentTitle.localeCompare(b.assessmentTitle, "fr")),
-    observations: ((obs ?? []) as unknown as ObservationRow[]).map(toBasisObservation),
+    observations: ((obs ?? []) as ObservationRow[]).map(toBasisObservation),
   };
 }

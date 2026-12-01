@@ -28,7 +28,7 @@ export async function listSubmissionItems(assessmentId: string): Promise<Submiss
     items: data.filter((i) => !isReplaced(i)),
     replaced: data.filter(isReplaced),
     unseen: data.filter((i) => {
-      const x = i as unknown as { added_by?: string; teacher_seen_at?: string | null };
+      const x = i as { added_by?: string; teacher_seen_at?: string | null };
       return !isReplaced(i) && x.added_by === "student" && !x.teacher_seen_at;
     }),
   };

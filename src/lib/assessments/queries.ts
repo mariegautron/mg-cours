@@ -60,7 +60,7 @@ export async function listGrids(): Promise<GridWithCriteria[]> {
   );
 
   return (data ?? []).map((g) => {
-    const { grid_criterion, grid_axis, ...grid } = g as unknown as Tables<"grading_grid"> & {
+    const { grid_criterion, grid_axis, ...grid } = g as Tables<"grading_grid"> & {
       grid_criterion: RawCriterion[];
       grid_axis: Tables<"grid_axis">[];
     };
@@ -77,7 +77,7 @@ export async function getGrid(id: string): Promise<GridWithCriteria | null> {
     .maybeSingle();
   if (!data) return null;
 
-  const { grid_criterion, grid_axis, ...grid } = data as unknown as Tables<"grading_grid"> & {
+  const { grid_criterion, grid_axis, ...grid } = data as Tables<"grading_grid"> & {
     grid_criterion: RawCriterion[];
     grid_axis: Tables<"grid_axis">[];
   };
@@ -241,7 +241,7 @@ export async function listModuleAssessments(moduleId: string): Promise<Assessmen
       .order("date", { ascending: false, nullsFirst: false }),
   );
 
-  return attachGradeCounts(supabase, flattenGroups((data ?? []) as unknown as RawListed[]));
+  return attachGradeCounts(supabase, flattenGroups((data ?? []) as RawListed[]));
 }
 
 export async function listAllAssessments(): Promise<
@@ -260,7 +260,7 @@ export async function listAllAssessments(): Promise<
   return attachGradeCounts(
     supabase,
     flattenGroups(
-      (data ?? []) as unknown as (RawListed & {
+      (data ?? []) as (RawListed & {
         module: Pick<
           Tables<"module">,
           "id" | "name" | "year" | "archived_at" | "finished_at"
@@ -291,7 +291,7 @@ async function loadAssessment(id: string): Promise<AssessmentDetail | null> {
     .maybeSingle();
   if (!data) return null;
 
-  const { assessment_group, ...raw } = data as unknown as Tables<"assessment"> & {
+  const { assessment_group, ...raw } = data as Tables<"assessment"> & {
     assessment_group: {
       student_group:
         | (Tables<"student_group"> & { group_member: { student: Tables<"student"> | null }[] })
@@ -452,7 +452,7 @@ export async function moduleStudentAverages(moduleId: string): Promise<StudentAv
 
   const studentsByGroup = new Map<string, Tables<"student">[]>();
   const allStudents = new Map<string, Tables<"student">>();
-  for (const g of (groups ?? []) as unknown as {
+  for (const g of (groups ?? []) as {
     id: string;
     group_member: { student: Tables<"student"> | null }[];
   }[]) {

@@ -27,7 +27,7 @@ export async function listCourseObservations(courseId: string): Promise<CourseOb
       .eq("course_id", courseId)
       .order("created_at", { ascending: false }),
   );
-  return (data ?? []) as unknown as CourseObservation[];
+  return (data ?? []) as CourseObservation[];
 }
 
 export interface StudentObservation {
@@ -53,7 +53,7 @@ export async function listStudentObservations(studentId: string): Promise<Studen
       .eq("student_id", studentId)
       .order("created_at", { ascending: false }),
   );
-  return (data ?? []) as unknown as StudentObservation[];
+  return (data ?? []) as StudentObservation[];
 }
 
 export interface ModuleObservation {
@@ -81,7 +81,7 @@ export async function listModuleObservations(moduleId: string): Promise<ModuleOb
       .eq("module_id", moduleId)
       .order("created_at", { ascending: false }),
   );
-  return (data ?? []) as unknown as ModuleObservation[];
+  return (data ?? []) as ModuleObservation[];
 }
 
 export interface ObservationSummary {
@@ -131,7 +131,7 @@ export async function listCourseGroupObservations(
     )
     .eq("course_id", courseId)
     .order("created_at", { ascending: false });
-  return error ? [] : ((data ?? []) as unknown as GroupObservationRow[]);
+  return error ? [] : ((data ?? []) as GroupObservationRow[]);
 }
 
 /** Observations faites sur un groupe, les plus récentes d'abord. Protégé comme ci-dessus. */
@@ -144,7 +144,7 @@ export async function listGroupObservations(groupId: string): Promise<GroupObser
     )
     .eq("student_group_id", groupId)
     .order("created_at", { ascending: false });
-  return error ? [] : ((data ?? []) as unknown as GroupObservationRow[]);
+  return error ? [] : ((data ?? []) as GroupObservationRow[]);
 }
 
 /** Nombre d'observations de groupe par groupe, pour un module. Protégé. */

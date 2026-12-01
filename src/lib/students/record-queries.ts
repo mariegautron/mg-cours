@@ -41,14 +41,14 @@ export async function listStudentGradeLines(studentId: string): Promise<GradeLin
       isGroupGrade: a.is_group_grade,
     });
   };
-  for (const r of (own ?? []) as unknown as {
+  for (const r of (own ?? []) as {
     value: number | null;
     attendance: GradeLine["attendance"];
     assessment: AssessmentJoin;
   }[]) {
     push(r.assessment, r.value, r.attendance);
   }
-  for (const r of (viaGroup ?? []) as unknown as {
+  for (const r of (viaGroup ?? []) as {
     attendance: GradeLine["attendance"];
     grade: { value: number | null; assessment: AssessmentJoin } | null;
   }[]) {
@@ -75,7 +75,7 @@ export async function listStudentAppreciations(
   if (error) throw error;
   return {
     available: true,
-    items: (data as unknown as { text: string; module: { id: string; name: string } | null }[])
+    items: (data as { text: string; module: { id: string; name: string } | null }[])
       .filter((r) => r.module && r.text.trim())
       .map((r) => ({ moduleId: r.module!.id, moduleName: r.module!.name, text: r.text })),
   };
@@ -108,7 +108,7 @@ export async function listStudentSubmissions(studentId: string): Promise<Student
     .order("created_at", { ascending: false });
   if (error) throw error;
   return (
-    data as unknown as {
+    data as {
       id: string;
       label: string;
       kind: string;

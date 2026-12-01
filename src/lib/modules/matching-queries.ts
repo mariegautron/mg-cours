@@ -37,13 +37,13 @@ export async function listCandidateResources(): Promise<CandidateResource[]> {
     set.add(name);
     names.set(resourceId, set);
   };
-  for (const row of (linked ?? []) as unknown as {
+  for (const row of (linked ?? []) as {
     resource_id: string;
     course: { module: { name: string } | null } | null;
   }[]) {
     add(row.resource_id, row.course?.module?.name);
   }
-  for (const row of (retained ?? []) as unknown as {
+  for (const row of (retained ?? []) as {
     resource_id: string;
     module: { name: string } | null;
   }[]) {

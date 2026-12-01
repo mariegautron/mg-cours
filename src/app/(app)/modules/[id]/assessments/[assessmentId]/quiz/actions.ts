@@ -1,5 +1,6 @@
 "use server";
 
+import { drawnQuestions } from "@/lib/quiz/drawn";
 import { sendEmail } from "@/lib/email/send";
 import { failure } from "@/lib/messages";
 import { logFailure, orThrow } from "@/lib/supabase/result";
@@ -29,7 +30,6 @@ import { openNowWindow } from "@/lib/quiz/open-state";
 import { createClassLink } from "@/app/(app)/modules/[id]/assessments/[assessmentId]/quiz/qr/actions";
 import { getClassLinkInfo } from "@/lib/quiz/class-queries";
 import { generateToken, hashToken, quizUrl } from "@/lib/quiz/token";
-import type { DrawnQuestion } from "@/lib/quiz/types";
 import { createClient } from "@/lib/supabase/server";
 
 const path = (moduleId: string, assessmentId: string) =>
@@ -446,10 +446,7 @@ export async function prepareLinks(
         .select("student_id, drawn")
         .eq("quiz_id", origin.id);
       for (const p of prior ?? [])
-        seenByStudent.set(
-          p.student_id,
-          new Set((p.drawn as unknown as DrawnQuestion[]).map((q) => q.question_id)),
-        );
+        seenByStudent.set(p.student_id, new Set(drawnQuestions(p.drawn).map((q) => q.question_id)));
     }
   }
 
@@ -602,7 +599,7 @@ export async function regenerateLink(
       ],
     };
 
-  const student = attempt.student as unknown as {
+  const student = attempt.student as {
     first_name: string;
     last_name: string;
     email: string | null;
@@ -793,7 +790,7 @@ export async function reopenAttempt(
       .eq("id", attemptId)
       .maybeSingle();
     if (!attempt) return "Cette copie n’existe plus.";
-    if ((attempt.quiz as unknown as { status: string }).status === "closed")
+    if ((attempt.quiz as { status: string }).status === "closed")
       return "Le QCM est clôturé : une copie ne peut plus être rouverte. Prépare plutôt un rattrapage.";
     const { error } = await supabase
       .from("quiz_attempt")
@@ -909,10 +906,7 @@ export async function saveAttemptReview(
     .select("id, quiz:quiz_id(assessment_id)")
     .eq("id", attemptId)
     .maybeSingle();
-  if (
-    !attempt ||
-    (attempt.quiz as unknown as { assessment_id: string }).assessment_id !== assessmentId
-  )
+  if (!attempt || (attempt.quiz as { assessment_id: string }).assessment_id !== assessmentId)
     return { error: "Copie introuvable." };
   const { error } = await supabase
     .from("quiz_attempt")

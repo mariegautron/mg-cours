@@ -69,7 +69,7 @@ async function loadModuleCourses(moduleId: string): Promise<CourseWithResources[
   );
 
   return (data ?? []).map((c) => {
-    const { course_resource, ...course } = c as unknown as Tables<"course"> & {
+    const { course_resource, ...course } = c as Tables<"course"> & {
       course_resource: { resource: LinkedResource | null }[];
     };
     return {
@@ -88,7 +88,7 @@ export async function getCourse(id: string): Promise<CourseWithResources | null>
     .maybeSingle();
   if (!data) return null;
 
-  const { course_resource, ...course } = data as unknown as Tables<"course"> & {
+  const { course_resource, ...course } = data as Tables<"course"> & {
     course_resource: { resource: LinkedResource | null }[];
   };
   return {
@@ -132,7 +132,7 @@ export async function getRetainedResources(moduleId: string): Promise<LinkedReso
       .eq("module_id", moduleId)
       .order("created_at"),
   );
-  return ((data ?? []) as unknown as { resource: LinkedResource | null }[])
+  return ((data ?? []) as { resource: LinkedResource | null }[])
     .map((row) => row.resource)
     .filter((r) => r !== null);
 }
@@ -182,7 +182,7 @@ export async function getCourseExport(moduleId: string): Promise<CourseExport | 
       .order("position"),
   );
   // PDF des étudiant·es : seulement les parties choisies pour chaque séance.
-  const rows = (data ?? []) as unknown as (ExportCourseRow & { id: string })[];
+  const rows = (data ?? []) as (ExportCourseRow & { id: string })[];
   const choices = await loadSectionChoices(rows.map((c) => c.id));
   for (const c of rows) {
     for (const cr of c.course_resource) {
@@ -258,9 +258,7 @@ export async function getCourseResourcesFull(
       .eq("course_id", courseId),
   );
 
-  const ordered = (
-    (data ?? []) as unknown as { role: string; resource: Tables<"resource"> | null }[]
-  )
+  const ordered = ((data ?? []) as { role: string; resource: Tables<"resource"> | null }[])
     .sort((a, b) => (a.role === b.role ? 0 : a.role === "primary" ? -1 : 1))
     .map((cr) => cr.resource)
     .filter((r) => r !== null);
@@ -286,7 +284,7 @@ export async function getModuleResourcesFull(moduleId: string): Promise<Tables<"
   );
 
   const seen = new Map<string, Tables<"resource">>();
-  for (const c of (data ?? []) as unknown as {
+  for (const c of (data ?? []) as {
     course_resource: { role: string; resource: Tables<"resource"> | null }[];
   }[]) {
     for (const cr of [...c.course_resource].sort((a, b) =>
@@ -333,7 +331,7 @@ export async function listImportSources(excludeId: string): Promise<ImportSource
       .order("name"),
   );
   return (
-    (data ?? []) as unknown as {
+    (data ?? []) as {
       id: string;
       name: string;
       year: number;
@@ -365,7 +363,7 @@ export async function getImportableCourses(moduleId: string): Promise<Importable
       .order("created_at"),
   );
   return (
-    (data ?? []) as unknown as (Omit<ImportableCourse, "resourceLinks"> & {
+    (data ?? []) as (Omit<ImportableCourse, "resourceLinks"> & {
       course_resource: ImportableCourse["resourceLinks"];
     })[]
   ).map(({ course_resource, ...c }) => ({ ...c, resourceLinks: course_resource }));

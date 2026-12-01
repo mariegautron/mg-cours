@@ -108,9 +108,7 @@ async function saveCarryOver(supabase: Supabase, courseId: string, value: CarryO
     await supabase
       .from("course")
       .update({
-        carried_over: (value.carried.length || value.skipped.length
-          ? value
-          : null) as unknown as Json,
+        carried_over: (value.carried.length || value.skipped.length ? value : null) as Json,
       })
       .eq("id", courseId),
   );

@@ -47,7 +47,7 @@ export async function loadOralContext(
     .maybeSingle();
   if (!a) return null;
   const rawCriteria = (
-    a.grading_grid as unknown as {
+    a.grading_grid as {
       grid_criterion: {
         id: string;
         label: string;

@@ -75,7 +75,7 @@ export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
       {
         criteria: (
           (
-            a.grading_grid as unknown as {
+            a.grading_grid as {
               grid_criterion: { id: string; is_bonus: boolean }[];
             } | null
           )?.grid_criterion ?? []
@@ -117,7 +117,7 @@ export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
   const out: ToCorrect[] = [];
   for (const a of rows) {
     const groups = (
-      a.assessment_group as unknown as {
+      a.assessment_group as {
         student_group: {
           id: string;
           name: string;

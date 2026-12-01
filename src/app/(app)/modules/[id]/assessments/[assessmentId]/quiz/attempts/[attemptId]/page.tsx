@@ -1,3 +1,4 @@
+import { drawnQuestions } from "@/lib/quiz/drawn";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -5,7 +6,6 @@ import { ActionError } from "@/components/action-error";
 import { AttemptReview } from "@/components/quiz/attempt-review";
 import { Markdown } from "@/components/markdown";
 import { gradeAttempt, readAnswer } from "@/lib/quiz/grading";
-import type { DrawnQuestion } from "@/lib/quiz/types";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Copie de QCM" };
@@ -24,14 +24,11 @@ export default async function AttemptPage({
     .select("*, student:student_id(first_name, last_name), quiz:quiz_id(assessment_id)")
     .eq("id", attemptId)
     .maybeSingle();
-  if (
-    !attempt ||
-    (attempt.quiz as unknown as { assessment_id: string }).assessment_id !== assessmentId
-  )
+  if (!attempt || (attempt.quiz as { assessment_id: string }).assessment_id !== assessmentId)
     notFound();
 
-  const student = attempt.student as unknown as { first_name: string; last_name: string };
-  const drawn = attempt.drawn as unknown as DrawnQuestion[];
+  const student = attempt.student as { first_name: string; last_name: string };
+  const drawn = drawnQuestions(attempt.drawn);
   const answers = (attempt.answers ?? {}) as Record<string, unknown>;
   const manual = (attempt.manual_scores ?? {}) as Record<string, unknown>;
   const grade = gradeAttempt(drawn, answers, manual);
@@ -49,7 +46,7 @@ export default async function AttemptPage({
     .eq("status", "submitted");
   const ordered = (siblings ?? [])
     .map((a) => {
-      const st = a.student as unknown as { first_name: string; last_name: string } | null;
+      const st = a.student as { first_name: string; last_name: string } | null;
       return { id: a.id, name: st ? `${st.last_name} ${st.first_name}` : "" };
     })
     .sort((x, y) => x.name.localeCompare(y.name, "fr"));

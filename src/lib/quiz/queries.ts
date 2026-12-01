@@ -107,7 +107,7 @@ export async function listAttempts(quizId: string): Promise<AttemptSummary[]> {
   );
   return (data ?? [])
     .map((a) => {
-      const s = a.student as unknown as {
+      const s = a.student as {
         first_name: string;
         last_name: string;
         email: string | null;

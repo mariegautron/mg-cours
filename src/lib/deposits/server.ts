@@ -60,7 +60,7 @@ export async function loadDepositContext(
     .eq("module_id", link.module_id)
     .maybeSingle();
   if (!row) return { ok: false, error: "Cette évaluation n’est pas disponible." };
-  const extra = row as unknown as {
+  const extra = row as {
     submit_mode?: string;
     submit_accepts?: string;
     oral_start_time?: string | null;
@@ -89,7 +89,7 @@ export async function loadDepositContext(
     owner = {
       kind: "group",
       id: member.student_group_id,
-      name: (member.student_group as unknown as { name: string } | null)?.name ?? "Groupe",
+      name: (member.student_group as { name: string } | null)?.name ?? "Groupe",
     };
   }
 
