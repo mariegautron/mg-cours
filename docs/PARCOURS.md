@@ -55,8 +55,13 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
 ## 1er décembre 2026 : exports PDF, lot 1 (contenu)
 
 Écrit le 1er décembre, rendu vérifié hors appli sur des fiches d'exemple (pas encore sur la prod).
-À retester sur le module TEST : Documents → « Un seul PDF », « Un PDF par séance », « Corrigés
-(pour toi) », « Toutes les évaluations », puis la progression.
+À retester sur le module TEST : Progression → « À envoyer avec la progression (Moodle) » (cours,
+un PDF par séance, corrigés des séances, évaluations), puis le PDF de la progression ; sur une
+évaluation, « ⋯ Plus » → sujet et corrigé pour Hyperplanning.
+
+- **Place des exports** : les exports pour Moodle quittent Documents (Clôture) pour la page
+  Progression : Marie les envoie à l'école avec la progression, AVANT le module. Documents garde
+  un renvoi. Les PDF pour Hyperplanning restent sur chaque évaluation (fin de module, avec les notes).
 
 - **Polices intégrées** (`lib/pdf/document-fonts.ts`) : Inter et JetBrains Mono dans tous les PDF
   sauf la facture. Flèches, ≥, ≠, ✓ s'impriment ; les emoji courants deviennent un symbole (✅ → ✓),

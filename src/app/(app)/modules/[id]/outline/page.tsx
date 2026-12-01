@@ -11,6 +11,7 @@ import { parisLongDateTime } from "@/lib/deposits/rules";
 import { notFound } from "next/navigation";
 import { Check } from "lucide-react";
 
+import { MoodleExports } from "@/components/modules/moodle-exports";
 import { OutlineActions } from "@/components/modules/outline-actions";
 import { listModuleAssessments } from "@/lib/assessments/queries";
 import { getExpectationCoverageView } from "@/lib/modules/expectation-coverage-queries";
@@ -202,6 +203,7 @@ export default async function ModuleOutlinePage({ params }: PageProps<"/modules/
                   : null
               }
             />
+            <MoodleExports moduleId={mod.id} />
             <section aria-labelledby="ver" className="bg-card rounded-xl border p-4">
               <h2 id="ver" className="mb-1 text-sm font-semibold">
                 Avant de générer
