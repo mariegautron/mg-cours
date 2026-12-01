@@ -189,6 +189,11 @@ appliquer avant le déploiement.
 - **Lot 6, envoi de fichiers** : les six écrans qui envoient un fichier depuis le navigateur (documents
   du module, deux écrans de fiche de l'école, ressources, sujets, rendus ajoutés par Marie) partagent la
   même fonction et les mêmes messages. Une fiche en attente n'est retirée qu'une fois la nouvelle envoyée.
+- **Lot 8, formulaire de notation** : découpé en fichiers (saisie et enregistrement, critères,
+  présences, cartes, état d'enregistrement), sans nouvelle règle. Deux changements visibles prévus :
+  « Déjà noté chez les autres » a la même forme dans les deux vues, et le détail du total n'est plus
+  dans la page quand il n'y a rien à détailler. **À retester en priorité** (P8) : note de groupe et
+  individuelle, vue par critère, absence, deux onglets ouverts, coupure de connexion, note bonus.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

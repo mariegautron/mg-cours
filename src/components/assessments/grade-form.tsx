@@ -18,6 +18,7 @@ import {
   HiddenMembers,
   MembersFieldset,
 } from "@/components/assessments/grade-form/attendance";
+import { CriterionField, CriterionRow } from "@/components/assessments/grade-form/criteria";
 import { SaveStatus } from "@/components/assessments/grade-form/save-status";
 import {
   useGradeDraft,
@@ -50,7 +51,7 @@ import {
   levelForDigit,
   moveCriterion,
 } from "@/lib/assessments/compact";
-import { appendComment, findLevel, levelCommentBase, sortLevels } from "@/lib/assessments/levels";
+import { appendComment } from "@/lib/assessments/levels";
 import type { CriterionWithLevels, GridWithCriteria } from "@/lib/assessments/queries";
 import { groupByAxis } from "@/lib/assessments/scoring";
 import { type CopyStatus, type ObservationLine } from "@/lib/assessments/session";
@@ -240,150 +241,36 @@ export function GradeForm({
     );
   }
 
-  function levelField(c: CriterionWithLevels) {
-    const current = inputs[c.id] ?? "";
-    const numeric = current.trim() === "" ? null : Number(current.replace(",", "."));
-    const selected = findLevel(c.levels, numeric);
-    // Points enregistrés qui ne correspondent (plus) à aucun palier : proposés tels quels pour
-    // qu'enregistrer la note ne les efface jamais.
-    const orphan = numeric !== null && Number.isFinite(numeric) && !selected ? numeric : null;
-    const base = levelCommentBase(c.label, selected);
-    const name = `score_${c.id}`;
-    const option = (
-      value: string,
-      checked: boolean,
-      optionId: string,
-      children: React.ReactNode,
-    ) => (
-      <label
-        key={optionId}
-        htmlFor={optionId}
-        className="hover:bg-muted/50 has-[:checked]:border-primary flex cursor-pointer items-start gap-2 rounded-md border border-transparent p-1.5 text-sm"
-      >
-        <input
-          id={optionId}
-          type="radio"
-          name={name}
-          value={value}
-          checked={checked}
-          onChange={() => setInputs((prev) => ({ ...prev, [c.id]: value }))}
-          className="mt-1"
-        />
-        <span>{children}</span>
-      </label>
-    );
+  /** Ce que les deux vues d'un critère ont en commun. */
+  const criterionProps = (c: CriterionWithLevels) => ({
+    uid,
+    c,
+    validated: !c.is_bonus && autoValidatedIds.includes(c.id),
+    value: inputs[c.id] ?? "",
+    onValue: (value: string) => setInputs((prev) => ({ ...prev, [c.id]: value })),
+    comment: criterionComment(c),
+    expectations: expectationsBlock(c),
+    similar: similarBlock(c),
+  });
 
-    return (
-      <fieldset key={c.id} className="space-y-1 sm:col-span-2">
-        <legend className="text-sm font-medium">
-          {c.label}{" "}
-          <span className="text-muted-foreground">
-            {c.is_bonus ? `(bonus, jusqu’à +${c.weight})` : `(/${c.weight})`}
-          </span>
-        </legend>
-        {c.reference ? (
-          <p className="text-muted-foreground text-xs">Référence : {c.reference}</p>
-        ) : null}
-        {/* Comparer un critère : paliers compacts à gauche, commentaire à droite (≥ 60 %). */}
-        <div
-          className={
-            focusCriterionId ? "grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : "space-y-1"
-          }
-        >
-          <div className="space-y-1">
-            <div className="space-y-0.5">
-              {c.levels.map((l) =>
-                option(
-                  String(l.points),
-                  selected?.id === l.id,
-                  `${uid}-level_${l.id}`,
-                  <>
-                    <strong>{formatNumber(l.points)} pt</strong>
-                    {l.description ? ` — ${l.description}` : ""}
-                  </>,
-                ),
-              )}
-              {orphan !== null
-                ? option(
-                    String(orphan),
-                    true,
-                    `${uid}-orphan_${c.id}`,
-                    <>
-                      <strong>{formatNumber(orphan)} pt</strong> — saisie précédente, hors des
-                      paliers actuels
-                    </>,
-                  )
-                : null}
-              {option("", current.trim() === "", `${uid}-none_${c.id}`, "Pas encore noté")}
-            </div>
-            {base ? (
-              <Button type="button" size="sm" variant="outline" onClick={() => insertBase(c, base)}>
-                Insérer dans le commentaire
-                <span className="sr-only"> la description du palier choisi pour {c.label}</span>
-              </Button>
-            ) : null}
-          </div>
-          <div className="min-w-0">{criterionComment(c)}</div>
-        </div>
-        {similarBlock(c)}
-      </fieldset>
-    );
-  }
+  const openComment = (criterionId: string) =>
+    setOpenComments((prev) => new Set(prev).add(criterionId));
 
-  function criterionField(c: CriterionWithLevels) {
-    const validated = !c.is_bonus && autoValidatedIds.includes(c.id);
-    const hintId = `${uid}-hint_${c.id}`;
-    if (!validated && c.levels.length > 0) return levelField(c);
+  function gridRow(c: CriterionWithLevels) {
+    const commentText = criterionComments[c.id] ?? "";
     return (
-      <div key={c.id} className="space-y-1">
-        {validated ? (
-          <>
-            <p className="text-sm leading-none font-medium">
-              {c.label} <span className="text-muted-foreground">(/{c.weight})</span>
-            </p>
-            <p className="text-sm">
-              Validé d’office : {formatNumber(c.weight)} / {formatNumber(c.weight)}
-            </p>
-          </>
-        ) : (
-          <>
-            <Label htmlFor={`${uid}-score_${c.id}`}>
-              {c.label}{" "}
-              <span className="text-muted-foreground">
-                {c.is_bonus ? `(bonus, jusqu’à +${c.weight})` : `(/${c.weight})`}
-              </span>
-            </Label>
-            <Input
-              id={`${uid}-score_${c.id}`}
-              name={`score_${c.id}`}
-              type="number"
-              step="0.5"
-              min={0}
-              max={c.weight}
-              value={inputs[c.id] ?? ""}
-              onChange={(e) => setInputs((prev) => ({ ...prev, [c.id]: e.target.value }))}
-              aria-describedby={c.reference ? hintId : undefined}
-            />
-          </>
-        )}
-        {c.reference ? (
-          <p id={hintId} className="text-muted-foreground text-xs">
-            Référence : {c.reference}
-          </p>
-        ) : null}
-        {splitDescription(c.description).text ? (
-          <details>
-            <summary className="text-muted-foreground cursor-pointer text-xs">
-              Voir le barème
-            </summary>
-            <p className="text-muted-foreground mt-1 text-xs whitespace-pre-wrap">
-              {splitDescription(c.description).text}
-            </p>
-          </details>
-        ) : null}
-        {expectationsBlock(c)}
-        {criterionComment(c)}
-      </div>
+      <CriterionRow
+        key={c.id}
+        {...criterionProps(c)}
+        onLevel={(points) => setLevel(c, points)}
+        onInsert={(text) => {
+          insertBase(c, text);
+          openComment(c.id);
+        }}
+        commentText={commentText}
+        commentOpen={openComments.has(c.id) || commentText.trim() !== ""}
+        onOpenComment={() => openComment(c.id)}
+      />
     );
   }
 
@@ -403,15 +290,6 @@ export function GradeForm({
       ...Object.fromEntries(todo.map((t) => [t.id, String(t.points)])),
     }));
     setAnnouncement(`${todo.length} critère${todo.length > 1 ? "s" : ""} mis au palier moyen.`);
-  }
-
-  function toggleComment(id: string) {
-    setOpenComments((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   }
 
   /** Clavier de la grille : ↑ ↓ changent de critère, un chiffre choisit le palier, C ouvre le commentaire. */
@@ -446,7 +324,7 @@ export function GradeForm({
     if (!criterion) return;
     if (e.key.toLowerCase() === "c") {
       e.preventDefault();
-      setOpenComments((prev) => new Set(prev).add(criterion.id));
+      openComment(criterion.id);
       setTimeout(
         () =>
           document
@@ -462,134 +340,6 @@ export function GradeForm({
       e.preventDefault();
       setLevel(criterion, level.points);
     }
-  }
-
-  function gridRow(c: CriterionWithLevels) {
-    const validated = !c.is_bonus && autoValidatedIds.includes(c.id);
-    const current = inputs[c.id] ?? "";
-    const numeric = current.trim() === "" ? null : Number(current.replace(",", "."));
-    const selected = findLevel(c.levels, numeric);
-    const orphan =
-      numeric !== null && Number.isFinite(numeric) && !selected && c.levels.length > 0
-        ? numeric
-        : null;
-    const comment = criterionComments[c.id] ?? "";
-    const commentOpen = openComments.has(c.id) || comment.trim() !== "";
-    const labelId = `${uid}-ct-${c.id}`;
-    const pill =
-      "has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-ring hover:bg-muted flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md border px-3 text-sm font-medium has-[:focus-visible]:ring-2";
-    return (
-      <li key={c.id} data-crit-row={c.id} className="space-y-2 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span id={labelId} className="font-medium">
-            {c.label}{" "}
-            <span className="text-muted-foreground text-sm font-normal">
-              {c.is_bonus
-                ? `(bonus, jusqu’à +${c.weight})`
-                : `(${c.weight} point${c.weight > 1 ? "s" : ""})`}
-            </span>
-          </span>
-          {validated ? (
-            <span className="text-sm">
-              Validé d’office : {formatNumber(c.weight)} / {formatNumber(c.weight)}
-            </span>
-          ) : c.levels.length > 0 ? (
-            <div role="radiogroup" aria-labelledby={labelId} className="flex flex-wrap gap-1.5">
-              {sortLevels(c.levels).map((l) => (
-                <label key={l.id} className={pill} title={l.description || undefined}>
-                  <input
-                    type="radio"
-                    name={`score_${c.id}`}
-                    value={String(l.points)}
-                    checked={selected?.id === l.id}
-                    onChange={() => setLevel(c, l.points)}
-                    className="sr-only"
-                  />
-                  {formatNumber(l.points)}
-                  <span className="sr-only"> point{l.points > 1 ? "s" : ""}</span>
-                </label>
-              ))}
-              {orphan !== null ? (
-                <label className={pill}>
-                  <input
-                    type="radio"
-                    name={`score_${c.id}`}
-                    value={String(orphan)}
-                    checked
-                    readOnly
-                    className="sr-only"
-                  />
-                  {formatNumber(orphan)}
-                  <span className="sr-only">
-                    {" "}
-                    point{orphan > 1 ? "s" : ""} (hors des paliers actuels)
-                  </span>
-                </label>
-              ) : null}
-              <label className={pill}>
-                <input
-                  type="radio"
-                  name={`score_${c.id}`}
-                  value=""
-                  checked={current.trim() === ""}
-                  onChange={() => setInputs((prev) => ({ ...prev, [c.id]: "" }))}
-                  className="sr-only"
-                />
-                —<span className="sr-only"> pas encore noté</span>
-              </label>
-            </div>
-          ) : (
-            <Input
-              name={`score_${c.id}`}
-              type="number"
-              step="0.5"
-              min={0}
-              max={c.weight}
-              value={current}
-              aria-labelledby={labelId}
-              onChange={(e) => setInputs((prev) => ({ ...prev, [c.id]: e.target.value }))}
-              className="w-24"
-            />
-          )}
-        </div>
-        {expectationsBlock(c)}
-        {selected?.description ? (
-          <p className="text-muted-foreground text-xs">
-            ✓ choisi : {selected.description}{" "}
-            <button
-              type="button"
-              className="text-row-action min-h-6 underline underline-offset-2"
-              onClick={() => {
-                const base = levelCommentBase(c.label, selected);
-                if (!base) return;
-                insertBase(c, base);
-                setOpenComments((prev) => new Set(prev).add(c.id));
-              }}
-            >
-              Insérer dans le commentaire
-              <span className="sr-only"> la description du palier choisi pour {c.label}</span>
-            </button>
-          </p>
-        ) : null}
-        {commentOpen ? (
-          <div id={`${uid}-cm-${c.id}`}>{criterionComment(c)}</div>
-        ) : (
-          <>
-            <input type="hidden" name={`comment_${c.id}`} value={comment} />
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              aria-expanded={false}
-              onClick={() => toggleComment(c.id)}
-            >
-              + commentaire<span className="sr-only"> pour {c.label}</span>
-            </Button>
-          </>
-        )}
-        {similarBlock(c)}
-      </li>
-    );
   }
 
   function gridView() {
@@ -906,7 +656,13 @@ export function GradeForm({
             </p>
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-2">{criterionField(focused)}</div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <CriterionField
+                  key={focused.id}
+                  {...criterionProps(focused)}
+                  onInsert={(text) => insertBase(focused, text)}
+                />
+              </div>
               {totalLine}
             </>
           )}
