@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/format";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Copy } from "lucide-react";
@@ -122,10 +123,7 @@ export function AppreciationList({
                   </span>
                   <strong className="min-w-0 flex-1">{name}</strong>
                   <span className="text-muted-foreground text-sm">
-                    Note{" "}
-                    {r.average !== null
-                      ? r.average.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
-                      : "—"}
+                    Note {r.average !== null ? formatNumber(r.average) : "—"}
                   </span>
                   <Pill
                     tone={status === "written" ? "ok" : status === "too_long" ? "lock" : "warn"}

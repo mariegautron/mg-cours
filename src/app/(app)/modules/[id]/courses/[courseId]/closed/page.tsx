@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -70,7 +71,7 @@ export default async function ClosedCoursePage({
   const carryState = parseCarryOver((course as { carried_over?: unknown }).carried_over);
   const moved = carryLabel(carryState.carried, (cid) => courses.findIndex((c) => c.id === cid) + 1);
   const when = course.session_date
-    ? new Date(`${course.session_date}T00:00:00`).toLocaleDateString("fr-FR", {
+    ? frDate(`${course.session_date}T00:00:00`, {
         weekday: "long",
         day: "numeric",
         month: "long",

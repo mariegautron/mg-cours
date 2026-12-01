@@ -2,6 +2,8 @@
  * Paliers d'un critère : repère un saut trop grand, pour proposer un palier intermédiaire.
  * Fonctions pures ; l'alerte ne bloque jamais l'enregistrement.
  */
+import { formatNumber } from "@/lib/format";
+
 export interface LevelGap {
   /** Palier au-dessus et au-dessous du saut (0 s'il n'y a rien dessous). */
   high: number;
@@ -35,16 +37,15 @@ export function findLevelGap(points: readonly number[]): LevelGap | null {
   return null;
 }
 
-const fmt = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
-const pts = (n: number) => `${fmt(n)} point${n >= 2 ? "s" : ""}`;
+const pts = (n: number) => `${formatNumber(n)} point${n >= 2 ? "s" : ""}`;
 
 /** Phrase de l'alerte, avec la proposition. */
 export function levelGapMessage(gap: LevelGap): string {
   const intro =
     gap.low === 0
-      ? `Sur ce critère de ${pts(gap.max)}, le palier le plus bas rapporte déjà ${pts(gap.high)}, et rien n’existe entre ${fmt(gap.high)} et 0.`
-      : `Sur ce critère de ${pts(gap.max)}, rien n’existe entre ${fmt(gap.high)} et ${fmt(gap.low)}.`;
-  return `${intro} Ajoute un palier à ${fmt(gap.suggested)} ?`;
+      ? `Sur ce critère de ${pts(gap.max)}, le palier le plus bas rapporte déjà ${pts(gap.high)}, et rien n’existe entre ${formatNumber(gap.high)} et 0.`
+      : `Sur ce critère de ${pts(gap.max)}, rien n’existe entre ${formatNumber(gap.high)} et ${formatNumber(gap.low)}.`;
+  return `${intro} Ajoute un palier à ${formatNumber(gap.suggested)} ?`;
 }
 
 /** Position où insérer le palier proposé, en gardant l'ordre (croissant ou décroissant) de la grille. */

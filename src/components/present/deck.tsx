@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import { ExternalLink, FileText } from "lucide-react";
 
 import { Markdown } from "@/components/markdown";
@@ -21,7 +22,7 @@ import type { Tables } from "@/types/db";
  */
 
 export const formatLongDate = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", {
+  frDate(`${iso}T00:00:00`, {
     weekday: "long",
     day: "numeric",
     month: "long",

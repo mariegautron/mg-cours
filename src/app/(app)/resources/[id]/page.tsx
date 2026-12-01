@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import { PageHeader } from "@/components/ui/page-header";
 import { schoolYearOf } from "@/lib/modules/list-state";
 import { EmptyState } from "@/components/empty-state";
@@ -60,7 +61,7 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
   const card = "bg-card rounded-xl border p-5";
   const tab =
     "focus-visible:ring-ring inline-flex min-h-11 items-center border-b-[3px] border-transparent text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:outline-none";
-  const modifiedOn = new Date(resource.updated_at).toLocaleDateString("fr-FR", {
+  const modifiedOn = frDate(resource.updated_at, {
     day: "2-digit",
     month: "2-digit",
   });

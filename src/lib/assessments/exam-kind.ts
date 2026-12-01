@@ -2,6 +2,9 @@
  * Évaluation individuelle (maquette IndPrep) : type d'épreuve, versions du sujet, arrivée des rendus
  * et lignes du cadre pour les étudiant·es. Fonctions pures.
  */
+import { frDate } from "@/lib/fr-time";
+import { formatNumber } from "@/lib/format";
+
 export type ExamKind = "files" | "qcm" | "in_class" | "oral";
 export type SubjectVersions = "single" | "ab";
 export type SubmissionMode = "app" | "manual";
@@ -90,11 +93,11 @@ export function individualFrame(input: {
       ? `À rendre pour la séance ${input.courseNumber}.`
       : `Pendant la séance ${input.courseNumber}.`
     : input.date
-      ? `Le ${new Date(`${input.date}T00:00:00`).toLocaleDateString("fr-FR")}.`
+      ? `Le ${frDate(`${input.date}T00:00:00`)}.`
       : "";
   const give = input.deliverable?.trim();
   const how = input.evaluated?.trim();
-  const out = (v: number) => v.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  const out = (v: number) => formatNumber(v);
   return [
     { label: "Quoi", text: what[input.kind], filled: true },
     { label: "Quand", text: when, filled: when !== "" },

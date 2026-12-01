@@ -1,5 +1,6 @@
 "use client";
 
+import { frDate } from "@/lib/fr-time";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { CopyPlus, Plus, Trash2 } from "lucide-react";
 
@@ -28,7 +29,7 @@ interface EditorRow {
 }
 
 const formatDay = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", {
+  frDate(`${iso}T12:00:00`, {
     weekday: "long",
     day: "numeric",
     month: "long",

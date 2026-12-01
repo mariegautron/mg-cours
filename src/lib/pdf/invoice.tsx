@@ -1,3 +1,4 @@
+import { formatEuro } from "@/lib/format";
 import { Document, Font, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import { INTER_400, INTER_700 } from "@/lib/pdf/fonts";
@@ -49,8 +50,6 @@ const styles = StyleSheet.create({
   },
 });
 
-const eur = (n: number) =>
-  `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const date = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" });
 
@@ -94,23 +93,23 @@ export function InvoiceDocument({ s }: { s: InvoiceSnapshot }) {
           <View style={styles.tr}>
             <Text style={styles.cDesc}>{s.line.designation}</Text>
             <Text style={styles.cNum}>{s.line.hours} h</Text>
-            <Text style={styles.cNum}>{eur(s.line.unitPriceExVat)}</Text>
-            <Text style={styles.cNum}>{eur(s.amounts.amountExVat)}</Text>
+            <Text style={styles.cNum}>{formatEuro(s.line.unitPriceExVat)}</Text>
+            <Text style={styles.cNum}>{formatEuro(s.amounts.amountExVat)}</Text>
           </View>
         </View>
 
         <View style={styles.totals}>
           <View style={styles.totalRow}>
             <Text>Total HT</Text>
-            <Text>{eur(s.amounts.amountExVat)}</Text>
+            <Text>{formatEuro(s.amounts.amountExVat)}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text>TVA ({s.amounts.vatRate} %)</Text>
-            <Text>{eur(s.amounts.vatAmount)}</Text>
+            <Text>{formatEuro(s.amounts.vatAmount)}</Text>
           </View>
           <View style={[styles.totalRow, styles.grand]}>
             <Text>Total TTC</Text>
-            <Text>{eur(s.amounts.amountIncVat)}</Text>
+            <Text>{formatEuro(s.amounts.amountIncVat)}</Text>
           </View>
         </View>
 

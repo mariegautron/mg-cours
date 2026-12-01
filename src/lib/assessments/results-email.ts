@@ -1,4 +1,4 @@
-import { formatNumber } from "@/lib/assessments/scoring";
+import { formatNumber } from "@/lib/format";
 import type { ResultSheet } from "@/lib/assessments/results";
 
 /**

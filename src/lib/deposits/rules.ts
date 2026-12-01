@@ -2,6 +2,7 @@
  * Dépôt des rendus (fonctions pures) : date limite à l'heure de Paris, retard (seulement signalé, jamais
  * pénalisé), validation de ce qu'on dépose.
  */
+import { parisInstant } from "@/lib/fr-time";
 import { validateFile, validateLink } from "@/lib/projects/submission-items";
 
 export type SubmitAccepts = "file" | "link" | "both";
@@ -16,41 +17,13 @@ export function parseMode(v: unknown): SubmitMode {
   return v === "app" ? "app" : "elsewhere";
 }
 
-/** Décalage de Paris (en minutes) à un instant donné, heure d'été comprise. */
-function parisOffsetMinutes(at: Date): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/Paris",
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(at);
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
-  const asUtc = Date.UTC(
-    get("year"),
-    get("month") - 1,
-    get("day"),
-    get("hour"),
-    get("minute"),
-    get("second"),
-  );
-  return Math.round((asUtc - Math.floor(at.getTime() / 1000) * 1000) / 60000);
-}
-
 /** Date limite : `YYYY-MM-DD` + `HH:MM` (23 h 59 sans heure), lues à l'heure de Paris. */
 export function deadlineOf(date: string | null, time: string | null): Date | null {
-  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  if (!date) return null;
   const m = time?.match(/^(\d{1,2}):(\d{2})/);
   const hh = m ? Number(m[1]) : 23;
   const mm = m ? Number(m[2]) : 59;
-  const [y, mo, d] = date.split("-").map(Number);
-  const guess = new Date(Date.UTC(y, mo - 1, d, hh, mm));
-  // Deux passes : près d'un changement d'heure, le décalage se lit à l'instant réel, pas à l'estimation.
-  const first = new Date(guess.getTime() - parisOffsetMinutes(guess) * 60000);
-  return new Date(guess.getTime() - parisOffsetMinutes(first) * 60000);
+  return parisInstant(date, hh, mm);
 }
 
 /** Minutes de retard (0 si dans les temps ou sans date limite). */

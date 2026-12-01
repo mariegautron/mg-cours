@@ -1,5 +1,6 @@
 "use client";
 
+import { frDate } from "@/lib/fr-time";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -15,8 +16,7 @@ export interface RosterRow {
   leftAt: string | null;
 }
 
-const dayLabel = (d: string) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+const dayLabel = (d: string) => frDate(`${d}T12:00:00`, { day: "numeric", month: "long" });
 
 /** Inscrit·es du module, avec leur groupe ; « A quitté le module » garde la personne, grisée. */
 export function ModuleRoster({ moduleId, rows }: { moduleId: string; rows: RosterRow[] }) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/format";
 import { MakeupLink } from "@/components/assessments/makeup-link";
 import { scaleToPoints, type ScaleBand } from "@/lib/assessments/score-scale";
 import { CriterionExpectations } from "@/components/assessments/criterion-expectations";
@@ -50,7 +51,6 @@ import type { CriterionWithLevels, GridWithCriteria } from "@/lib/assessments/qu
 import {
   computeTotals,
   describeOverflow,
-  formatNumber,
   groupByAxis,
   gradingProgress,
 } from "@/lib/assessments/scoring";
@@ -65,7 +65,7 @@ import {
 import { DEFAULT_MAX_SCORE, toTwenty } from "@/lib/ynov/notation";
 import { submissionSummary, type SubmissionLine } from "@/lib/projects/submission-items";
 import type { Tables } from "@/types/db";
-import { frTime } from "@/lib/fr-time";
+import { frTime, frDate } from "@/lib/fr-time";
 
 type Action = (state: GradeFormState, formData: FormData) => Promise<GradeFormState>;
 
@@ -1226,7 +1226,7 @@ export function GradeForm({
             {observations.map((o) => (
               <li key={o.id}>
                 <span className="text-muted-foreground">
-                  {new Date(o.createdAt).toLocaleDateString("fr-FR")}
+                  {frDate(o.createdAt)}
                   {observations.some((x) => x.studentId !== o.studentId)
                     ? ` · ${o.studentName}`
                     : ""}

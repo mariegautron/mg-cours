@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,8 +12,6 @@ import { averageScore, questionStats, type StatAttempt } from "@/lib/quiz/stats"
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Résultats du QCM" };
-
-const fmt = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 
 /** Résultats d'un QCM côté enseignante (maquette « QcmResultats ») : ce qui a posé problème, notes. */
 export default async function QuizResultsPage({
@@ -99,7 +98,7 @@ export default async function QuizResultsPage({
         <p className="text-muted-foreground">
           {submitted.length} personne{submitted.length > 1 ? "s ont" : " a"} passé le QCM
           {average !== null && total !== null
-            ? `. Moyenne ${fmt(average)} sur ${fmt(total)}.`
+            ? `. Moyenne ${formatNumber(average)} sur ${formatNumber(total)}.`
             : "."}
         </p>
       </div>
@@ -165,7 +164,7 @@ export default async function QuizResultsPage({
                 {a.status === "submitted" ? (
                   a.reviewComplete && a.score !== null ? (
                     <strong>
-                      {fmt(a.score)} / {fmt(a.totalPoints)}
+                      {formatNumber(a.score)} / {formatNumber(a.totalPoints)}
                     </strong>
                   ) : (
                     <Pill tone="warn">À relire</Pill>

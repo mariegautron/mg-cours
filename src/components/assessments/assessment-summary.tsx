@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import Link from "next/link";
 
 import { MargotBubble } from "@/components/margot-bubble";
@@ -19,8 +20,6 @@ export interface AssessmentSummaryData {
   expectedEnd: string | null;
   today: string;
 }
-
-const fmt = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 
 /** Colonne résumé d'une évaluation : avancée, moyenne, publication, rattrapages, Hyperplanning. */
 export function AssessmentSummary({
@@ -70,7 +69,9 @@ export function AssessmentSummary({
             <div className={row}>
               <dt>{complete ? "Moyenne" : "Moyenne provisoire"}</dt>
               <dd className={value}>
-                {data.average === null ? "–" : `${fmt(data.average)} / ${fmt(data.maxScore)}`}
+                {data.average === null
+                  ? "–"
+                  : `${formatNumber(data.average)} / ${formatNumber(data.maxScore)}`}
               </dd>
             </div>
             <div className={row}>

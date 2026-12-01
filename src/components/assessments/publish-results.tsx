@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/format";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -178,9 +179,7 @@ export function PublishResults({
               </div>
             </div>
             <strong className="w-12 text-right tabular-nums">
-              {s.value === null || s.value === undefined
-                ? "—"
-                : s.value.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}
+              {s.value === null || s.value === undefined ? "—" : formatNumber(s.value)}
             </strong>
             {s.link ? <Pill tone="ok">Publié</Pill> : <Pill>Pas publié</Pill>}
             <div className="flex flex-wrap gap-2">

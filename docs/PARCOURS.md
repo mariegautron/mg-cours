@@ -182,6 +182,10 @@ appliquer avant le déploiement.
   démarrage du cours, l'appli prévient sans bloquer : la fenêtre ouverte garde tes choix. Même
   principe pour la taille du texte, la densité, le passage d'un groupe à l'oral et le lien entre une
   question et un critère. Pas encore essayé.
+- **Lot 5, dates et e-mails** : les dates affichées sans fuseau passent à l'heure de Paris, et un
+  seul calcul de l'heure de Paris sert aux rendus et aux QCM. Tous les e-mails (résultats, liens,
+  questionnaire, QCM, facture) passent par la même fonction ; les expéditeurs ne changent pas, et un
+  envoi qui plante donne un message au lieu d'une page d'erreur. Aucun e-mail n'a été envoyé pour essayer.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

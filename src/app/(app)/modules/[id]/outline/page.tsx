@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { isOutlineSent } from "@/lib/modules/outline-sent";
@@ -24,7 +25,7 @@ import { trameStatus } from "@/lib/ynov/trame";
 
 export const metadata: Metadata = { title: "Progression pédagogique" };
 
-const fr = (iso: string | Date) => new Date(iso).toLocaleDateString("fr-FR");
+const fr = (iso: string | Date) => frDate(iso);
 
 /** Ce qui sera publié pour une séance : modalités, évaluation, lignes privées retirées ou suspectes. */
 function publicationInfo(

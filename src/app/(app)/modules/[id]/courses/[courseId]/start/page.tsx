@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -73,7 +74,7 @@ export default async function StartCoursePage({
     (groups.length === 0 && assessments.some((a) => a.is_group_grade && !a.makeup_of_id));
 
   const when = course.session_date
-    ? new Date(`${course.session_date}T12:00:00`).toLocaleDateString("fr-FR", {
+    ? frDate(`${course.session_date}T12:00:00`, {
         weekday: "long",
         day: "numeric",
         month: "long",

@@ -1,5 +1,6 @@
 "use client";
 
+import { frDate } from "@/lib/fr-time";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
@@ -121,7 +122,7 @@ export function AgendaList({
           <p className="font-medium">{a.title}</p>
           <p className="text-muted-foreground text-sm">
             <strong className="text-foreground">{a.moduleLabel}</strong>
-            {a.date ? ` · ${new Date(a.date).toLocaleDateString("fr-FR")}` : ""} · {a.groups || "—"}
+            {a.date ? ` · ${frDate(a.date)}` : ""} · {a.groups || "—"}
           </p>
         </div>
         <span className="flex flex-wrap gap-1.5">

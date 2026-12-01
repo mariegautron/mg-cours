@@ -1,7 +1,8 @@
+import { formatNumber } from "@/lib/format";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import type { GridHandout, HandoutCriterion } from "@/lib/assessments/grid-handout";
-import { formatNumber } from "@/lib/assessments/scoring";
+
 import { APP_NAME } from "@/lib/brand";
 
 const styles = StyleSheet.create({

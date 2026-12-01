@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import Link from "next/link";
 import { Download } from "lucide-react";
 
@@ -15,7 +16,7 @@ import { assessmentFileUrl } from "@/lib/assessments/files";
 import type { kindBlocks } from "@/lib/assessments/kind";
 import { frameStatus } from "@/lib/assessments/module-overview";
 import type { AssessmentDetail } from "@/lib/assessments/queries";
-import { formatNumber } from "@/lib/assessments/scoring";
+
 import { subjectSections } from "@/lib/assessments/subject";
 import { parseResourceFiles } from "@/lib/resources/files";
 

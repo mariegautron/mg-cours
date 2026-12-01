@@ -91,7 +91,8 @@ export function effectiveMaxScore(
   return DEFAULT_MAX_SCORE;
 }
 
-function round2(n: number): number {
+/** Arrondi au centième. */
+export function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 

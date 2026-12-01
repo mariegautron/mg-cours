@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -42,7 +43,7 @@ export default async function ConsignesPreviewPage({
         <h1>{assessment.title}</h1>
         <p className="text-muted-foreground text-sm">
           {assessment.is_group_grade ? "Oral de groupe" : "Oral individuel"}
-          {assessment.date ? ` · ${new Date(assessment.date).toLocaleDateString("fr-FR")}` : ""}
+          {assessment.date ? ` · ${frDate(assessment.date)}` : ""}
           {assessment.duration_minutes ? ` · ${assessment.duration_minutes} min par passage` : ""}
         </p>
         {sections.length === 0 ? (

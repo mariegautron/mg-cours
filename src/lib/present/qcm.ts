@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { qcmKey } from "@/lib/present/plan";
 
 /**
@@ -109,13 +110,14 @@ export function questionTypeLabel(q: Pick<QcmQuestion, "type" | "choices">): str
 const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 export const choiceLetter = (index: number): string => letters[index] ?? String(index + 1);
 
-const formatNumber = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 6 });
+/** Une réponse numérique garde toutes ses décimales utiles. */
+const exactNumber = (n: number) => formatNumber(n, 6);
 
 /** « 42 » ou « 42 (à ± 0,5 près) » pour une question numérique. */
 export function numericAnswerLabel(value: number, tolerance: number | null): string {
   return tolerance && tolerance > 0
-    ? `${formatNumber(value)} (à ± ${formatNumber(tolerance)} près)`
-    : formatNumber(value);
+    ? `${exactNumber(value)} (à ± ${exactNumber(tolerance)} près)`
+    : exactNumber(value);
 }
 
 const collator = new Intl.Collator("fr", { numeric: true, sensitivity: "base" });

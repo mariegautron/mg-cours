@@ -1,4 +1,5 @@
-import { effectiveMaxScore, scaleGridTotal, toTwenty } from "@/lib/ynov/notation";
+import { formatNumber } from "@/lib/format";
+import { effectiveMaxScore, scaleGridTotal, toTwenty, round2 } from "@/lib/ynov/notation";
 
 export interface ScoringCriterion {
   id: string;
@@ -38,10 +39,6 @@ export interface GradeTotals {
   capped: boolean;
   /** Note ramenée sur 20 avant plafonnement (pour afficher « 21,5 → plafonné à 20 »). */
   rawOn20: number;
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 /**
@@ -200,11 +197,6 @@ export function groupByAxis<T extends { axis_id?: string | null }, A extends { i
   const loose = criteria.filter((c) => !c.axis_id || !known.has(c.axis_id));
   if (loose.length) groups.push({ axis: null, criteria: loose });
   return groups.filter((g) => g.criteria.length > 0);
-}
-
-/** Nombre au format français, sans zéros inutiles (« 21,5 », « 20 »). */
-export function formatNumber(n: number): string {
-  return n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 }
 
 /** « 21,5 → plafonné à 20 » si le total dépasse 20 avant plafonnement, sinon la note seule. */

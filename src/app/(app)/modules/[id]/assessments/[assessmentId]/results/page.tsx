@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/empty-state";
 import type { Metadata } from "next";
@@ -18,7 +19,7 @@ import {
 import { loadResultSheets } from "@/lib/assessments/results-data";
 import { resultsRecipients } from "@/lib/assessments/results";
 import { gradingTargets } from "@/lib/assessments/targets";
-import { formatNumber } from "@/lib/assessments/scoring";
+
 import { incompleteCopies, publishedIncomplete } from "@/lib/assessments/incomplete";
 import { IncompletePublishedWarning } from "@/components/assessments/incomplete-published-warning";
 import { activeSpaceStudentIds } from "@/lib/modules/frise-queries";

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/format";
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
@@ -15,8 +16,6 @@ import {
   type OverviewFilter,
   type OverviewRow,
 } from "@/lib/assessments/overview";
-
-const fmt = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 
 const FILTERS: Record<OverviewFilter, { grades: string; review: string }> = {
   all: { grades: "Toutes", review: "Tous" },
@@ -138,7 +137,11 @@ export function CopiesList({
                   <Pill tone={status.tone}>{status.label}</Pill>
                   {review ? null : (
                     <span className="w-14 text-right tabular-nums">
-                      {r.value === null ? <span className="sr-only">sans note</span> : fmt(r.value)}
+                      {r.value === null ? (
+                        <span className="sr-only">sans note</span>
+                      ) : (
+                        formatNumber(r.value)
+                      )}
                     </span>
                   )}
                   <span className="text-row-action flex w-24 items-center justify-end font-medium">

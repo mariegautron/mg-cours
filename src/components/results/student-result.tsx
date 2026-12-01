@@ -1,9 +1,9 @@
+import { frDate } from "@/lib/fr-time";
+import { formatNumber } from "@/lib/format";
 import { Pill } from "@/components/dashboard/pill";
 import { Markdown } from "@/components/markdown";
 import { CriterionLevels } from "@/components/results/criterion-levels";
 import type { PublicSheet } from "@/lib/result-links/sheet";
-
-const fmt = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 
 /**
  * Résultat d'UNE personne, tel que la personne le reçoit (vouvoiement, sans carnet ni notes
@@ -29,7 +29,7 @@ export function StudentResult({ sheet, token }: { sheet: PublicSheet; token: str
           {[
             sheet.title,
             sheet.theme ? `thème ${sheet.theme}` : null,
-            sheet.date ? new Date(sheet.date).toLocaleDateString("fr-FR") : null,
+            sheet.date ? frDate(sheet.date) : null,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -101,7 +101,7 @@ export function StudentResult({ sheet, token }: { sheet: PublicSheet; token: str
                     <Pill tone={c.points === null ? "warn" : "ok"}>
                       {c.points === null
                         ? "Critère non évalué"
-                        : `${fmt(c.points)} / ${fmt(c.max)}`}
+                        : `${formatNumber(c.points)} / ${formatNumber(c.max)}`}
                       {c.isBonus ? " (bonus)" : ""}
                     </Pill>
                   </p>
@@ -126,7 +126,7 @@ export function StudentResult({ sheet, token }: { sheet: PublicSheet; token: str
                       {c.questions.map((q) => (
                         <li key={q.position} className="bg-muted/30 space-y-1 rounded-xl p-3">
                           <p className="font-medium">
-                            Question {q.position} · {fmt(q.points)} / {fmt(q.max)}
+                            Question {q.position} · {formatNumber(q.points)} / {formatNumber(q.max)}
                           </p>
                           {q.comment ? (
                             <div className="text-base leading-relaxed">
@@ -175,15 +175,15 @@ export function StudentResult({ sheet, token }: { sheet: PublicSheet; token: str
             Ta note
           </h2>
           <p className="font-heading text-5xl font-bold">
-            {sheet.value === null ? "—" : fmt(sheet.value)}{" "}
+            {sheet.value === null ? "—" : formatNumber(sheet.value)}{" "}
             <span className="text-muted-foreground text-xl font-normal">
-              / {fmt(sheet.maxScore)}
+              / {formatNumber(sheet.maxScore)}
             </span>
           </p>
           <p className="text-muted-foreground mt-2 text-sm">
             {sheet.isGroupGrade ? "Note de groupe. " : ""}
             {sheet.maxScore !== 20 && sheet.valueOn20 !== null
-              ? `Soit ${fmt(sheet.valueOn20)} / 20. `
+              ? `Soit ${formatNumber(sheet.valueOn20)} / 20. `
               : ""}
             {sheet.overflow ? `Total avec bonus : ${sheet.overflow}. ` : ""}
             {sheet.bonusLine ?? ""}

@@ -1,3 +1,4 @@
+import { round2 } from "@/lib/ynov/notation";
 import { z } from "zod";
 
 import { isValidIsoDate, type ScheduleRow } from "./schedule-parser";
@@ -44,7 +45,6 @@ const NOISE =
 
 const pad = (n: number | string) => String(n).padStart(2, "0");
 const hoursOf = (h: string, m: string) => Number(h) + Number(m) / 60;
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 const cleanLine = (s: string) =>
   s

@@ -1,16 +1,16 @@
 "use server";
 
+import { sendEmail } from "@/lib/email/send";
 import { failure } from "@/lib/messages";
 import { logFailure, orThrow } from "@/lib/supabase/result";
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { Resend } from "resend";
 
 import { getAssessment } from "@/lib/assessments/queries";
 import { gradingTargets } from "@/lib/assessments/targets";
-import { clientEnv, serverEnv } from "@/lib/env";
+import { clientEnv } from "@/lib/env";
 import {
   parisLocalToIso,
   rulesFromJson,
@@ -31,7 +31,6 @@ import { getClassLinkInfo } from "@/lib/quiz/class-queries";
 import { generateToken, hashToken, quizUrl } from "@/lib/quiz/token";
 import type { DrawnQuestion } from "@/lib/quiz/types";
 import { createClient } from "@/lib/supabase/server";
-import { appSender } from "@/lib/brand";
 
 const path = (moduleId: string, assessmentId: string) =>
   `/modules/${moduleId}/assessments/${assessmentId}/quiz`;
@@ -375,19 +374,7 @@ async function sendInvite(
   to: string,
   ctx: InviteContext,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const { RESEND_API_KEY, RESEND_FROM } = serverEnv();
-  if (!RESEND_API_KEY || !RESEND_FROM)
-    return {
-      ok: false,
-      reason: "l’envoi d’e-mails n’est pas configuré (RESEND_API_KEY et RESEND_FROM manquent)",
-    };
-  const { error } = await new Resend(RESEND_API_KEY).emails.send({
-    from: appSender(RESEND_FROM),
-    to: [to],
-    subject: inviteSubject(ctx.quizTitle),
-    text: inviteText(ctx),
-  });
-  return error ? { ok: false, reason: error.message } : { ok: true };
+  return sendEmail({ to, subject: inviteSubject(ctx.quizTitle), text: inviteText(ctx) });
 }
 
 /**

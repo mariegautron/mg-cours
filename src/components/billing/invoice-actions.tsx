@@ -1,5 +1,6 @@
 "use client";
 
+import { formatEuro } from "@/lib/format";
 import { useState, useTransition } from "react";
 import { BadgeEuro, Ellipsis, ExternalLink, FileCheck2, FileCode, Mail, Send } from "lucide-react";
 
@@ -77,9 +78,6 @@ export function GenerateInvoiceButton({
   );
 }
 
-const eur = (n: number) =>
-  `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-
 export function InvoiceActions({
   moduleId,
   invoiceId,
@@ -143,7 +141,7 @@ export function InvoiceActions({
                   <dt className="text-muted-foreground">Facture</dt>
                   <dd>{number}</dd>
                   <dt className="text-muted-foreground">Montant TTC</dt>
-                  <dd className="font-medium">{eur(amountIncVat)}</dd>
+                  <dd className="font-medium">{formatEuro(amountIncVat)}</dd>
                   <dt className="text-muted-foreground">Pièce jointe</dt>
                   <dd>facture-{number}.pdf (Factur-X)</dd>
                 </dl>

@@ -5,6 +5,7 @@
  * Un point d'étape n'a jamais de ligne `grade` : il n'entre ni dans les moyennes, ni dans les notes
  * exigées par l'école, ni dans l'export Hyperplanning.
  */
+import { frDate } from "@/lib/fr-time";
 import { kindOf } from "@/lib/assessments/individual";
 
 export const REVIEW_MARKS = ["ahead", "on_track", "review"] as const;
@@ -154,9 +155,7 @@ export function markHistory(
     .map(
       (e) =>
         `${REVIEW_MARK_LABELS[e.mark]}${
-          e.date
-            ? ` (${new Date(e.date).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })})`
-            : ""
+          e.date ? ` (${frDate(e.date, { day: "2-digit", month: "2-digit" })})` : ""
         }`,
     )
     .join(" → ");

@@ -53,7 +53,11 @@ function Group({ legend, children }: { legend: string; children: React.ReactNode
 }
 
 const lastUpdated = (iso: string) =>
-  new Date(iso).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
+  new Date(iso).toLocaleString("fr-FR", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Europe/Paris",
+  });
 
 export function ProfileForm({ profile }: { profile: Tables<"teacher_profile"> | null }) {
   const [state, formAction, pending] = useActionState(saveProfile, initial);

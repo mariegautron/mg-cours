@@ -1,5 +1,6 @@
 "use client";
 
+import { frDate } from "@/lib/fr-time";
 import { useState, useTransition, type ReactNode } from "react";
 
 import {
@@ -31,8 +32,6 @@ interface Held {
   url: string;
   message: string;
 }
-
-const frDate = (iso: string) => new Date(iso).toLocaleDateString("fr-FR");
 
 /** « Anne, Karim et 3 autres » : nomme les personnes concernées dans une confirmation. */
 export function namesOf(names: string[]): string {

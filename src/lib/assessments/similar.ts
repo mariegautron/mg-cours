@@ -2,6 +2,7 @@
  * US-139 : « Déjà noté chez les autres ». Pour un critère, ce que les autres copies de la classe
  * ont reçu au même palier, avec leur commentaire, à reprendre en un clic. Fonctions pures.
  */
+import { formatNumber } from "@/lib/format";
 import { parseCriterionComments } from "./feedback";
 
 export interface OtherCopy {
@@ -75,7 +76,7 @@ export function similarAtSameLevel(args: {
 
 /** Libellé de l'entrée : « Groupe 4 · 4 pts · « Choix non justifiés. » ». */
 export function similarLabel(entry: SimilarEntry): string {
-  const pts = `${entry.points.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} pt${entry.points > 1 ? "s" : ""}`;
+  const pts = `${formatNumber(entry.points)} pt${entry.points > 1 ? "s" : ""}`;
   return `${entry.title} · ${pts}${entry.comment ? ` · « ${entry.comment} »` : " · sans commentaire"}`;
 }
 

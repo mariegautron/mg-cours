@@ -2,6 +2,7 @@
  * « Les évaluations du module » : la frise qui croise les séances et les évaluations (quel cours
  * alimente quel rendu) et l'état de préparation de chaque évaluation. Fonctions pures.
  */
+import { frDate } from "@/lib/fr-time";
 import { kindOf } from "@/lib/assessments/individual";
 import { isPlaceholderTitle } from "@/lib/modules/outline-checks";
 
@@ -146,7 +147,7 @@ export function courseHeader(
   number: number,
 ): { number: number; when: string } {
   const when = course.date
-    ? new Date(`${course.date}T12:00:00`).toLocaleDateString("fr-FR", {
+    ? frDate(`${course.date}T12:00:00`, {
         day: "2-digit",
         month: "2-digit",
       })

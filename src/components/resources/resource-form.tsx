@@ -213,6 +213,7 @@ export function ResourceForm({
         new Date(result.savedAt).toLocaleTimeString("fr-FR", {
           hour: "2-digit",
           minute: "2-digit",
+          timeZone: "Europe/Paris",
         }),
       );
       // Rien n'a bougé pendant l'envoi : plus rien à perdre en quittant la page.

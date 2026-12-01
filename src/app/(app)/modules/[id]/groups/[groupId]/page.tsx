@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -47,7 +48,6 @@ export default async function GroupPage({ params }: PageProps<"/modules/[id]/gro
       assessment: { id: string; title: string; max_score: number | null; module_id: string } | null;
     }[]
   ).filter((g) => g.assessment?.module_id === id);
-  const fmt = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -83,7 +83,7 @@ export default async function GroupPage({ params }: PageProps<"/modules/[id]/gro
                   <strong>
                     {g.value === null
                       ? "pas de note"
-                      : `${fmt(g.value)} sur ${fmt(g.assessment?.max_score ?? 20)}`}
+                      : `${formatNumber(g.value)} sur ${formatNumber(g.assessment?.max_score ?? 20)}`}
                   </strong>
                 </p>
                 {g.strengths?.trim() ? <p>Points forts : {g.strengths}</p> : null}

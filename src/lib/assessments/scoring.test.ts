@@ -1,10 +1,10 @@
+import { formatNumber } from "@/lib/format";
 import { describe, expect, it } from "vitest";
 
 import {
   computeTotals,
   describeOverflow,
   effectivePoints,
-  formatNumber,
   groupByAxis,
   hasScoredInput,
   readScores,

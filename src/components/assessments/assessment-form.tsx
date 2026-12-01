@@ -1,5 +1,6 @@
 "use client";
 
+import { frDate } from "@/lib/fr-time";
 import { UnsavedChangesGuard } from "@/components/unsaved-changes-guard";
 import { GROUP_COEFFICIENT, INDIVIDUAL_COEFFICIENT } from "@/lib/ynov/notation";
 import { useActionState, useState, type ReactNode } from "react";
@@ -102,7 +103,7 @@ export function AssessmentForm({
   );
   const selectedCourseDate = courses.find((c) => c.id === courseId)?.session_date?.slice(0, 10);
   const dateMismatch = !!(selectedCourseDate && dateText && dateText !== selectedCourseDate);
-  const formatFr = (d: string) => new Date(d).toLocaleDateString("fr-FR");
+  const formatFr = (d: string) => frDate(d);
   const frame = frameFor(typeText);
   const whereKind = kindOf(typeText);
   // Point d'étape : sans note, rattaché à l'évaluation notée qui le prend en compte.

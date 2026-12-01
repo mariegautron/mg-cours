@@ -1,4 +1,5 @@
 /** US-161 : fiche d'une personne — notes par module, présences. Fonctions pures. */
+import { formatNumber } from "@/lib/format";
 
 export type Attendance = "present" | "absent_unexcused" | "absent_excused";
 
@@ -49,6 +50,6 @@ export function absences(lines: readonly GradeLine[]): GradeLine[] {
 /** « 14 / 20 » ou « pas de note ». */
 export function formatGrade(value: number | null, max: number): string {
   if (value === null) return "pas de note";
-  const f = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  const f = (n: number) => formatNumber(n);
   return `${f(value)} / ${f(max)}`;
 }

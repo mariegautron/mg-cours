@@ -1,3 +1,5 @@
+import { frDate } from "@/lib/fr-time";
+
 export interface TodayCourse {
   id: string;
   title: string;
@@ -77,7 +79,7 @@ export function nextSession<C extends TodayCourse>(
 
 /** « jeudi 2 octobre » pour une date AAAA-MM-JJ. */
 export function formatSessionDay(iso: string): string {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", {
+  return frDate(`${iso}T00:00:00`, {
     weekday: "long",
     day: "numeric",
     month: "long",

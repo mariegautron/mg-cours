@@ -1,6 +1,5 @@
+import { round2 } from "@/lib/ynov/notation";
 import type { DrawnQuestion, StoredAnswer } from "@/lib/quiz/types";
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Nombre saisi par l'étudiant·e : virgule ou point, espaces (et espaces insécables) tolérés. */
 export function parseNumber(raw: string): number | null {

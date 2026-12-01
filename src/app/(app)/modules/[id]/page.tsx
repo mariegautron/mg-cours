@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import { isSessionReady } from "@/lib/prep-status";
 import { getAppreciationProgress } from "@/lib/appreciations/queries";
 import { isOutlineSent } from "@/lib/modules/outline-sent";
@@ -376,9 +377,8 @@ export default async function ModulePage({
       {mod.archived_at ? (
         <div className="bg-muted flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-3 text-sm">
           <p>
-            <strong>Module archivé</strong> le{" "}
-            {new Date(mod.archived_at).toLocaleDateString("fr-FR")} : il est dans « Terminés » et
-            n’apparaît plus dans le tableau de bord. Tout reste consultable.
+            <strong>Module archivé</strong> le {frDate(mod.archived_at)} : il est dans « Terminés »
+            et n’apparaît plus dans le tableau de bord. Tout reste consultable.
           </p>
           <ReopenModuleButton id={mod.id} name={mod.name} />
         </div>
@@ -551,7 +551,7 @@ export default async function ModulePage({
                       <strong>Échéance de la progression</strong>
                     </p>
                     <p className="text-muted-foreground">
-                      {trame.dueDate.toLocaleDateString("fr-FR")}
+                      {frDate(trame.dueDate)}
                       {trame.level === "sent" || dueIn === null
                         ? ""
                         : dueIn < 0

@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -134,7 +135,7 @@ export default async function ModuleProjectPage({ params }: PageProps<"/modules/
                           <span className="text-muted-foreground block text-[0.8125rem]">
                             {PROJECT_ROLE_LABELS[a.project_role!]} ·{" "}
                             {a.is_group_grade ? "note de groupe" : "note individuelle"}
-                            {a.date ? ` · ${new Date(a.date).toLocaleDateString("fr-FR")}` : ""}
+                            {a.date ? ` · ${frDate(a.date)}` : ""}
                           </span>
                         </span>
                         <Pill tone={a.gradeCount > 0 ? "ok" : "warn"}>

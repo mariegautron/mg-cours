@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -76,7 +77,7 @@ export default async function CourseClosePage({
     }
   }
   const date = course.session_date
-    ? new Date(`${course.session_date}T00:00:00`).toLocaleDateString("fr-FR", {
+    ? frDate(`${course.session_date}T00:00:00`, {
         weekday: "long",
         day: "2-digit",
         month: "2-digit",

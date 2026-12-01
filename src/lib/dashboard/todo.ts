@@ -8,6 +8,7 @@
  * d'un module déjà terminé (archivé, il n'a plus d'étape courante).
  */
 
+import { frDate } from "@/lib/fr-time";
 import { isSessionReady } from "@/lib/prep-status";
 export const TODO_LIMIT = 3;
 
@@ -120,7 +121,7 @@ export interface TodoSources {
 }
 
 const shortDay = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", {
+  frDate(`${iso}T12:00:00`, {
     weekday: "long",
     day: "numeric",
     month: "long",

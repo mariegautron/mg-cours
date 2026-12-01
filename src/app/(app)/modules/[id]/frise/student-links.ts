@@ -1,11 +1,10 @@
 "use server";
 
+import { emailEnabled, sendEmail } from "@/lib/email/send";
 import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
-import { Resend } from "resend";
-
-import { clientEnv, serverEnv } from "@/lib/env";
+import { clientEnv } from "@/lib/env";
 import {
   studentLinkEmail,
   studentLinkMessage,
@@ -18,7 +17,6 @@ import { notebookStudents } from "@/lib/notebook/notebook";
 import { generateToken, hashToken } from "@/lib/quiz/token";
 import { createClient } from "@/lib/supabase/server";
 import { listModuleGroups } from "@/lib/students/queries";
-import { appSender } from "@/lib/brand";
 
 export interface StudentLinksState {
   error?: string;
@@ -153,11 +151,7 @@ export async function sendStudentLinksEmail(
   moduleId: string,
   items: { studentId: string; url: string }[],
 ): Promise<SendLinksState> {
-  const { RESEND_API_KEY, RESEND_FROM } = serverEnv();
-  if (!RESEND_API_KEY || !RESEND_FROM) {
-    console.error("[e-mail] envoi désactivé : RESEND_API_KEY ou RESEND_FROM manquant");
-    return { error: EMAIL_NOT_ENABLED };
-  }
+  if (!emailEnabled()) return { error: EMAIL_NOT_ENABLED };
   if (items.length === 0 || items.length > 200) return { error: "Aucun lien à envoyer." };
 
   const supabase = await createClient();
@@ -185,13 +179,11 @@ export async function sendStudentLinksEmail(
   const hashOf = new Map((links ?? []).map((l) => [l.student_id, l.token_hash]));
   const studentOf = new Map((students ?? []).map((s) => [s.id, s]));
 
-  const resend = new Resend(RESEND_API_KEY);
   const results: SendResult[] = [];
   const remember = async (
     studentId: string,
     patch: { sent_at: string | null; send_error: string | null },
   ) => {
-    // Colonnes ajoutées par une migration récente : si elles manquent, l'état n'est pas retenu.
     logFailure(
       "État d'envoi du lien",
       await supabase
@@ -232,25 +224,21 @@ export async function sendStudentLinksEmail(
       url: studentSpaceUrl(clientEnv.NEXT_PUBLIC_APP_URL, token),
       teacherName,
     });
-    try {
-      const { error } = await resend.emails.send({
-        from: appSender(RESEND_FROM),
-        to: [student.email.trim()],
-        subject: mail.subject,
-        text: mail.text,
-      });
-      if (error) throw new Error(error.message);
+    const res = await sendEmail({
+      to: student.email.trim(),
+      subject: mail.subject,
+      text: mail.text,
+    });
+    if (res.ok) {
       await remember(item.studentId, { sent_at: new Date().toISOString(), send_error: null });
       results.push({ studentId: item.studentId, name, status: "sent" });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Envoi impossible.";
-      console.error(`[e-mail] échec de l’envoi du lien à ${name}`, message);
-      await remember(item.studentId, { sent_at: null, send_error: message.slice(0, 300) });
+    } else {
+      await remember(item.studentId, { sent_at: null, send_error: res.reason.slice(0, 300) });
       results.push({
         studentId: item.studentId,
         name,
         status: "failed",
-        message: message.slice(0, 200),
+        message: res.reason.slice(0, 200),
       });
     }
   }

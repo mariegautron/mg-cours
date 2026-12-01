@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import { FileText, FileImage, Presentation } from "lucide-react";
 
 import { formatSize } from "@/lib/storage/files";
@@ -43,7 +44,7 @@ export function FileCard({
           <p className="font-medium break-all">{name}</p>
           <p className="text-muted-foreground">
             {fileKindLabel(mime)} · {formatSize(size)}
-            {date ? ` · déposé le ${new Date(date).toLocaleDateString("fr-FR")}` : ""}
+            {date ? ` · déposé le ${frDate(date)}` : ""}
           </p>
         </div>
       </div>

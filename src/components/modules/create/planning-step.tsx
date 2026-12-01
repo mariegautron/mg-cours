@@ -1,5 +1,6 @@
 "use client";
 
+import { frDate } from "@/lib/fr-time";
 import { useId, useState } from "react";
 
 import { Pill } from "@/components/dashboard/pill";
@@ -18,14 +19,14 @@ import type { HyperplanningSlot, ModuleDates, SlotMode } from "@/lib/modules/hyp
 import type { ScheduleRow } from "@/lib/modules/schedule-parser";
 
 const frDay = (iso: string) =>
-  new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", {
+  frDate(`${iso}T12:00:00`, {
     weekday: "short",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   });
 
-const frDate = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR");
+const plainDate = (iso: string) => frDate(`${iso}T12:00:00`);
 
 const duration = (s: ScheduleRow) => calculateDuration(s.startTime, s.endTime) ?? 0;
 
@@ -218,7 +219,7 @@ export function PlanningStep({
           {deadline ? (
             <>
               <p className="mb-2.5">
-                <strong>{frDate(deadline.date)}</strong>{" "}
+                <strong>{plainDate(deadline.date)}</strong>{" "}
                 <span className="text-muted-foreground">(15 jours avant la 1re séance)</span>
               </p>
               <Pill tone={deadline.tone}>{deadline.label}</Pill>

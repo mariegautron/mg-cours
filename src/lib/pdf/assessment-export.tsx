@@ -1,8 +1,9 @@
+import { formatNumber } from "@/lib/format";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import type { ProjectContext, QcmPlan, QcmTheme } from "@/lib/assessments/export";
 import { dueLabel } from "@/lib/modules/espace";
-import { formatNumber } from "@/lib/assessments/scoring";
+
 import { MarkdownPdf } from "@/lib/pdf/markdown-view";
 
 const styles = StyleSheet.create({

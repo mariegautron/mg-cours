@@ -1,3 +1,4 @@
+import { parisInstant } from "@/lib/fr-time";
 import { isQuestionType, QUESTION_TYPES, type QuestionType } from "@/lib/questions/types";
 import type { DrawRule } from "@/lib/quiz/types";
 
@@ -24,28 +25,8 @@ export interface QuizConfig {
 
 /** « 2026-10-12T09:30 » saisi à Paris → instant UTC ISO (gère l'heure d'été). `null` si vide ou illisible. */
 export function parisLocalToIso(local: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local.trim());
-  if (!m) return null;
-  const [y, mo, d, h, mi] = m.slice(1).map(Number);
-  const asUtc = Date.UTC(y, mo - 1, d, h, mi);
-  // Décalage de Paris à cet instant : on l'évalue deux fois pour rester juste autour du changement d'heure.
-  const offsetAt = (t: number) => {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Europe/Paris",
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).formatToParts(new Date(t));
-    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-    return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute")) - t;
-  };
-  let guess = asUtc - offsetAt(asUtc);
-  guess = asUtc - offsetAt(guess);
-  const date = new Date(guess);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(local.trim());
+  return m ? (parisInstant(m[1], Number(m[2]), Number(m[3]))?.toISOString() ?? null) : null;
 }
 
 /** Instant ISO → valeur `datetime-local` à Paris. */

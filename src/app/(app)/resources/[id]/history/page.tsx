@@ -19,7 +19,11 @@ export async function generateMetadata({
 }
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
+  new Date(iso).toLocaleString("fr-FR", {
+    dateStyle: "long",
+    timeStyle: "short",
+    timeZone: "Europe/Paris",
+  });
 
 export default async function ResourceHistoryPage({
   params,

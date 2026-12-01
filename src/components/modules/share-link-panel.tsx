@@ -1,5 +1,6 @@
 "use client";
 
+import { frDate } from "@/lib/fr-time";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -198,8 +199,8 @@ export function ShareLinkPanel({
           {active?.stale ? (
             <p role="status" className="bg-muted rounded-xl border p-3 text-sm">
               <strong>Le lien n’est plus à jour.</strong> Des séances, évaluations ou fiches ont
-              changé depuis le {new Date(active.publishedAt).toLocaleDateString("fr-FR")} : mets le
-              lien à jour pour que les étudiant·es voient la dernière version.{" "}
+              changé depuis le {frDate(active.publishedAt)} : mets le lien à jour pour que les
+              étudiant·es voient la dernière version.{" "}
               <Button
                 variant="secondary"
                 type="button"
@@ -261,11 +262,11 @@ export function ShareLinkPanel({
       )}
       {active && !state.revoked ? (
         <p className="text-muted-foreground text-sm">
-          Publié le {new Date(active.publishedAt).toLocaleDateString("fr-FR")} ({active.viewCount}{" "}
-          consultation{active.viewCount > 1 ? "s" : ""} du lien de la classe, s’il a été donné). «
-          Mettre à jour les cours publiés » publie aussi dans les espaces les notes des copies
-          complètes ; une copie incomplète n’est jamais publiée. Un rattrapage déjà publié est mis à
-          jour aussi. Les espaces des autres modules ne changent pas.
+          Publié le {frDate(active.publishedAt)} ({active.viewCount} consultation
+          {active.viewCount > 1 ? "s" : ""} du lien de la classe, s’il a été donné). « Mettre à jour
+          les cours publiés » publie aussi dans les espaces les notes des copies complètes ; une
+          copie incomplète n’est jamais publiée. Un rattrapage déjà publié est mis à jour aussi. Les
+          espaces des autres modules ne changent pas.
         </p>
       ) : null}
       {state.revoked ? <p className="text-sm">Lien dépublié : il n’affiche plus rien.</p> : null}

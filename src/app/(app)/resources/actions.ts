@@ -1,5 +1,6 @@
 "use server";
 
+import { frDate } from "@/lib/fr-time";
 import { logFailure, orThrow } from "@/lib/supabase/result";
 import { retainResource } from "@/app/(app)/modules/[id]/retained/actions";
 import { addCourseResource } from "@/app/(app)/modules/[id]/courses/workspace-actions";
@@ -557,9 +558,7 @@ export async function listSessionChoices(): Promise<SessionChoice[]> {
         .map((c, i) => ({
           id: c.id,
           label: `Séance ${i + 1} — ${c.title}${
-            c.session_date
-              ? ` (${new Date(`${c.session_date}T12:00:00`).toLocaleDateString("fr-FR")})`
-              : ""
+            c.session_date ? ` (${frDate(`${c.session_date}T12:00:00`)})` : ""
           }`,
         })),
     }))

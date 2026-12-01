@@ -1,11 +1,10 @@
 "use server";
 
+import { emailEnabled, sendEmail } from "@/lib/email/send";
 import { logFailure } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
 
-import { Resend } from "resend";
-
-import { clientEnv, serverEnv } from "@/lib/env";
+import { clientEnv } from "@/lib/env";
 import { feedbackEmail, feedbackUrl } from "@/lib/feedback/questions";
 import { EMAIL_NOT_ENABLED, failure, NOT_FOUND } from "@/lib/messages";
 import { notebookStudents } from "@/lib/notebook/notebook";
@@ -13,7 +12,6 @@ import { getTeacherName } from "@/lib/outline/queries";
 import { generateToken, hashToken } from "@/lib/quiz/token";
 import { createClient } from "@/lib/supabase/server";
 import { listModuleGroups } from "@/lib/students/queries";
-import { appSender } from "@/lib/brand";
 
 export interface FeedbackActionState {
   error?: string;
@@ -53,11 +51,7 @@ export async function revokeFeedbackLink(moduleId: string): Promise<FeedbackActi
 
 /** Envoie le lien du questionnaire à tous les étudiant·es du module qui ont une adresse e-mail. */
 export async function sendFeedbackEmails(moduleId: string): Promise<FeedbackActionState> {
-  const { RESEND_API_KEY, RESEND_FROM } = serverEnv();
-  if (!RESEND_API_KEY || !RESEND_FROM) {
-    console.error("[e-mail] envoi désactivé : RESEND_API_KEY ou RESEND_FROM manquant");
-    return { error: EMAIL_NOT_ENABLED };
-  }
+  if (!emailEnabled()) return { error: EMAIL_NOT_ENABLED };
   const supabase = await createClient();
   const [{ data: mod }, { data: link }, groups, teacherName] = await Promise.all([
     supabase.from("module").select("name").eq("id", moduleId).maybeSingle(),
@@ -78,7 +72,6 @@ export async function sendFeedbackEmails(moduleId: string): Promise<FeedbackActi
   if (withMail.length === 0) return { error: "Aucun·e étudiant·e n’a d’adresse e-mail." };
 
   const url = feedbackUrl(clientEnv.NEXT_PUBLIC_APP_URL, link.token);
-  const resend = new Resend(RESEND_API_KEY);
   let sent = 0;
   const failed: string[] = [];
   for (const s of withMail) {
@@ -88,19 +81,9 @@ export async function sendFeedbackEmails(moduleId: string): Promise<FeedbackActi
       url,
       teacherName,
     });
-    try {
-      const { error } = await resend.emails.send({
-        from: appSender(RESEND_FROM),
-        to: [s.email!.trim()],
-        subject: mail.subject,
-        text: mail.text,
-      });
-      if (error) throw new Error(error.message);
-      sent += 1;
-    } catch (error) {
-      console.error(`[e-mail] échec de l’envoi du questionnaire à ${s.first_name}`, error);
-      failed.push(`${s.first_name} ${s.last_name}`);
-    }
+    const res = await sendEmail({ to: s.email!.trim(), subject: mail.subject, text: mail.text });
+    if (res.ok) sent += 1;
+    else failed.push(`${s.first_name} ${s.last_name}`);
   }
   if (sent > 0) {
     logFailure(

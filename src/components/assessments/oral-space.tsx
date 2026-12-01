@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/format";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { ChevronRight, Flag } from "lucide-react";
@@ -40,7 +41,7 @@ import {
   type OralCriterion,
   type WrittenSnapshot,
 } from "@/lib/assessments/oral-space";
-import { formatNumber } from "@/lib/assessments/scoring";
+
 import {
   isReviewMark,
   markHistory,
@@ -49,7 +50,7 @@ import {
 } from "@/lib/assessments/progress-review";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/use-confirm";
-import { frTime } from "@/lib/fr-time";
+import { frTime, frDate } from "@/lib/fr-time";
 
 export interface OralSpaceInit {
   letters: Record<string, string>;
@@ -376,8 +377,7 @@ export function OralSpace({
             ) : (
               "Note écrite le "
             )}
-            {new Date(noteAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" })} à{" "}
-            {frTime(noteAt)}
+            {frDate(noteAt, { day: "2-digit", month: "2-digit" })} à {frTime(noteAt)}
             {" · "}
             <Link href={init.resultsHref} className="font-semibold underline underline-offset-2">
               Voir les résultats
@@ -517,7 +517,7 @@ export function OralSpace({
               <li key={i} className="rounded-lg border p-2">
                 <p className="font-medium">
                   {r.title}
-                  {r.date ? ` · ${new Date(r.date).toLocaleDateString("fr-FR")}` : ""}
+                  {r.date ? ` · ${frDate(r.date)}` : ""}
                   {r.who ? ` · ${r.who}` : ""}
                 </p>
                 <ul className="text-muted-foreground mt-1 flex flex-wrap gap-x-3 gap-y-0.5">

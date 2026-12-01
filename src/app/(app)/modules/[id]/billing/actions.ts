@@ -1,9 +1,8 @@
 "use server";
 
+import { emailEnabled, sendEmail } from "@/lib/email/send";
 import { revalidatePath } from "next/cache";
-import { Resend } from "resend";
 
-import { serverEnv } from "@/lib/env";
 import { buildFacturX } from "@/lib/invoice/facturx";
 import { getInvoiceByModule, listInvoiceNumbers, loadInvoiceContext } from "@/lib/invoice/queries";
 import {
@@ -102,12 +101,7 @@ export async function generateInvoice(moduleId: string): Promise<BillingActionSt
 
 /** Envoie la facture Factur-X à l'e-mail de facturation de l'école (un seul fichier joint). */
 export async function sendInvoiceByEmail(moduleId: string): Promise<BillingActionState> {
-  const { RESEND_API_KEY, RESEND_FROM } = serverEnv();
-  if (!RESEND_API_KEY || !RESEND_FROM) {
-    // La cause technique va dans les journaux du serveur, pas dans l'interface.
-    console.error("[e-mail] envoi désactivé : RESEND_API_KEY ou RESEND_FROM manquant");
-    return { error: EMAIL_NOT_ENABLED };
-  }
+  if (!emailEnabled()) return { error: EMAIL_NOT_ENABLED };
 
   const invoice = await getInvoiceByModule(moduleId);
   if (!invoice?.snapshot) return { error: NOT_FOUND.invoice };
@@ -118,16 +112,14 @@ export async function sendInvoiceByEmail(moduleId: string): Promise<BillingActio
   const snapshot = invoice.snapshot as unknown as InvoiceSnapshot;
   const { pdf } = await buildFacturX(snapshot);
 
-  const resend = new Resend(RESEND_API_KEY);
-  const { error } = await resend.emails.send({
-    from: RESEND_FROM,
-    to: [snapshot.buyer.billingEmail],
+  const res = await sendEmail({
+    to: snapshot.buyer.billingEmail,
     subject: `FACTURE – ${snapshot.seller.name} – ${snapshot.number}`,
     text: `Bonjour,\n\nVeuillez trouver ci-joint la facture ${snapshot.number} (${snapshot.line.designation}).\n\nBien cordialement,\n${snapshot.seller.name}`,
     attachments: [{ filename: `facture-${snapshot.number}.pdf`, content: Buffer.from(pdf) }],
+    plainSender: true,
   });
-  if (error) {
-    console.error("[e-mail] échec de l’envoi de la facture", error);
+  if (!res.ok) {
     return {
       error:
         "On n’a pas pu envoyer l’e-mail : la facture n’est pas marquée comme envoyée. Réessaie dans un instant, ou télécharge le PDF et envoie-le toi-même.",

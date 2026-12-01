@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import { ObjectTabs } from "@/components/assessments/object-tabs";
 import { StudentLinksPanel } from "@/components/modules/student-links-panel";
 import { PageHeader } from "@/components/ui/page-header";
@@ -42,9 +43,7 @@ export default async function FrisePage({ params }: PageProps<"/modules/[id]/fri
         }
         meta={
           <>
-            {share.active
-              ? `Publié le ${new Date(share.active.publishedAt).toLocaleDateString("fr-FR")} · `
-              : ""}
+            {share.active ? `Publié le ${frDate(share.active.publishedAt)} · ` : ""}
             <strong>{studentLinks.active}</strong> lien{studentLinks.active > 1 ? "s" : ""} actif
             {studentLinks.active > 1 ? "s" : ""}
           </>

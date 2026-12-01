@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/format";
 import { useState } from "react";
 import { strToU8, zipSync } from "fflate";
 
@@ -18,7 +19,7 @@ function save(blob: Blob, name: string) {
 
 const mo = (bytes: number) => {
   const n = bytes / (1024 * 1024);
-  return n < 1 ? "moins de 1" : n.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
+  return n < 1 ? "moins de 1" : formatNumber(n, 1);
 };
 
 /** « Exporter mes données » (tableurs + JSON, rapide) et « Exporter mes fichiers » (rendus, photos…). */

@@ -1,6 +1,5 @@
+import { formatNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
-
-const fmt = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 
 type Level = { points: number; description: string; obtained: boolean };
 
@@ -18,7 +17,7 @@ export function CriterionLevels({ levels }: { levels: Level[] }) {
           <span key={l.points}>
             {i > 0 ? " · " : ""}
             <span className={l.obtained ? "text-foreground font-semibold underline" : undefined}>
-              {fmt(l.points)} pt{l.obtained ? " (obtenu)" : ""}
+              {formatNumber(l.points)} pt{l.obtained ? " (obtenu)" : ""}
             </span>
           </span>
         ))}
@@ -44,7 +43,7 @@ export function CriterionLevels({ levels }: { levels: Level[] }) {
               )}
             >
               <p className="font-semibold">
-                {fmt(l.points)} pt{l.obtained ? " · ✓ obtenu" : ""}
+                {formatNumber(l.points)} pt{l.obtained ? " · ✓ obtenu" : ""}
               </p>
               <p className="text-foreground/90">{l.description}</p>
             </li>

@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -18,8 +19,7 @@ export async function generateMetadata({
   return { title: mod ? `Présenter — ${mod.name}` : "Présentation du module" };
 }
 
-const shortDate = (iso: string) =>
-  new Date(`${iso}T00:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+const shortDate = (iso: string) => frDate(`${iso}T00:00:00`, { day: "numeric", month: "long" });
 
 /** Présentation du module aux étudiant·es : accueil, programme, évaluation, ressources. */
 export default async function PresentModulePage({ params }: PageProps<"/present/modules/[id]">) {

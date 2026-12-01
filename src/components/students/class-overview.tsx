@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNumber } from "@/lib/format";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -119,7 +120,7 @@ export function ClassOverview({
                   {c.key === "average"
                     ? r.average === null
                       ? "—"
-                      : r.average.toLocaleString("fr-FR", { maximumFractionDigits: 2 })
+                      : formatNumber(r.average)
                     : r[c.key as Exclude<SortKey, "name" | "average">]}
                 </td>
               ))}

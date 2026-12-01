@@ -2,6 +2,7 @@
  * Le cadre d'une évaluation projeté en classe (maquette « CadreProjete ») : quand, avec qui, ce
  * qu'on rend, comment c'est noté. Fonctions pures ; uniquement du contenu destiné aux étudiant·es.
  */
+import { frDate } from "@/lib/fr-time";
 import { firstLine } from "@/lib/modules/frise";
 
 export interface CadreInput {
@@ -35,7 +36,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** « Lundi 2 novembre ». */
 export function longDay(iso: string): string {
   return cap(
-    new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", {
+    frDate(`${iso}T12:00:00`, {
       weekday: "long",
       day: "numeric",
       month: "long",

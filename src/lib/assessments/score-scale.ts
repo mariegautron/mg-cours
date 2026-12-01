@@ -2,6 +2,7 @@
  * Barème à bandes d'une note bonus de certification (ex. Opquast) : un score brut (0 à 1000) donne
  * une note sur 20 par bande entière inclusive. Fonctions pures.
  */
+import { formatNumber } from "@/lib/format";
 
 export interface ScaleBand {
   min: number;
@@ -117,6 +118,6 @@ export function bonusLine(effect: number | null | undefined): string | null {
   if (effect < 0.005) {
     return "Bonus certification : sans effet sur la moyenne (un bonus ne la baisse jamais).";
   }
-  const text = effect.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
+  const text = formatNumber(effect);
   return `Bonus certification : +${text} point${effect >= 2 ? "s" : ""} sur la moyenne.`;
 }

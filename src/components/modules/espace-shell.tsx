@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import Link from "next/link";
 
 import { ContactLine } from "@/components/modules/contact-line";
@@ -65,9 +66,7 @@ export function EspaceShell({
       <main className="flex-1 p-4 sm:py-6">{children}</main>
       <div className="text-muted-foreground space-y-1 border-t px-4 py-3 text-xs">
         <ContactLine tone="vous" />
-        {publishedAt ? (
-          <p>Mise à jour le {new Date(publishedAt).toLocaleDateString("fr-FR")}.</p>
-        ) : null}
+        {publishedAt ? <p>Mise à jour le {frDate(publishedAt)}.</p> : null}
       </div>
     </div>
   );

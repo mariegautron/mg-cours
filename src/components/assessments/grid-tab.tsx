@@ -1,8 +1,9 @@
+import { formatNumber } from "@/lib/format";
 import Link from "next/link";
 
 import { Pill } from "@/components/dashboard/pill";
 import { Button } from "@/components/ui/button";
-import { formatNumber, groupByAxis } from "@/lib/assessments/scoring";
+import { groupByAxis } from "@/lib/assessments/scoring";
 import type { AssessmentDetail } from "@/lib/assessments/queries";
 
 /** Onglet « Grille » : critères et paliers, ou de quoi en créer une. */

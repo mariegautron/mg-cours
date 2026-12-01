@@ -1,7 +1,8 @@
+import { formatNumber } from "@/lib/format";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 import type { ResultCriterionLine, ResultSheet } from "@/lib/assessments/results";
-import { formatNumber } from "@/lib/assessments/scoring";
+
 import { APP_NAME } from "@/lib/brand";
 import { MarkdownPdf } from "@/lib/pdf/markdown-view";
 

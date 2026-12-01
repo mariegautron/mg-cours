@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import type {
   AppreciationBasis,
@@ -7,7 +8,6 @@ import type {
 import type { AverageLine } from "@/lib/assessments/queries";
 import { OBSERVATION_TAG_LABELS } from "@/lib/notebook/notebook";
 
-const fmt = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
 const dateFmt = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-FR", { dateStyle: "medium", timeZone: "Europe/Paris" });
 
@@ -43,7 +43,9 @@ function Observations({ items, empty }: { items: readonly BasisObservation[]; em
 }
 
 function criterionText(c: BasisCriterion) {
-  return c.letter ? `${c.label} : ${c.letter}` : `${c.label} : ${fmt(c.points)}/${fmt(c.max)}`;
+  return c.letter
+    ? `${c.label} : ${c.letter}`
+    : `${c.label} : ${formatNumber(c.points)}/${formatNumber(c.max)}`;
 }
 
 /**
@@ -91,7 +93,7 @@ export function AppreciationBasisPanel({
                     </span>
                   </span>
                   <strong>
-                    {fmt(l.value)} sur {fmt(l.max)}
+                    {formatNumber(l.value)} sur {formatNumber(l.max)}
                   </strong>
                 </span>
                 {criteria.length > 0 ? (
@@ -105,7 +107,7 @@ export function AppreciationBasisPanel({
         </ul>
         {average !== null ? (
           <p className="font-medium">
-            Moyenne du module : {fmt(average)} sur 20{bonusText ? ` · ${bonusText}` : ""}
+            Moyenne du module : {formatNumber(average)} sur 20{bonusText ? ` · ${bonusText}` : ""}
           </p>
         ) : null}
       </Block>

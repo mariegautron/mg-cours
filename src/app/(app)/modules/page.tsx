@@ -1,3 +1,4 @@
+import { frDate } from "@/lib/fr-time";
 import { KpiBand } from "@/components/ui/kpi-band";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
@@ -139,9 +140,7 @@ export default async function ModulesPage({ searchParams }: PageProps<"/modules"
                 })}
               </p>
               {state === "archived" ? (
-                <p className="mt-0.5 text-sm">
-                  Archivé le {new Date(m.archived_at!).toLocaleDateString("fr-FR")}
-                </p>
+                <p className="mt-0.5 text-sm">Archivé le {frDate(m.archived_at!)}</p>
               ) : next ? (
                 <p className="mt-0.5 text-sm">{next}</p>
               ) : null}

@@ -5,6 +5,7 @@
  * (`decideFieldSave`). Une réponse est « à valider », « validée » ou « modifiée après ta validation ».
  * La décision de Marie et toute proposition sont deux données séparées : rien ici ne lit une proposition.
  */
+import { round2 } from "@/lib/ynov/notation";
 import { isLetter, levelFor, type Letter, type OralCriterion } from "@/lib/assessments/oral-space";
 
 export interface AnswerEntry {
@@ -39,8 +40,6 @@ export function answerState(entry: AnswerEntry | undefined): AnswerState {
     ? "validated"
     : "modified";
 }
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Les points ne dépassent jamais le barème de la question, ni ne descendent sous 0. */
 export function clampPoints(points: number, max: number): number {

@@ -1,3 +1,5 @@
+import { formatEuro } from "@/lib/format";
+import { frDate } from "@/lib/fr-time";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -24,9 +26,7 @@ export async function generateMetadata({
   return { title: mod ? `Facturation — ${mod.name}` : "Facturation" };
 }
 
-const eur = (n: number) =>
-  `${n.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-const day = (iso: string) => new Date(iso).toLocaleDateString("fr-FR");
+const day = (iso: string) => frDate(iso);
 
 const STATUS_LABEL = {
   draft: "Brouillon",
@@ -87,7 +87,9 @@ export default async function ModuleBillingPage({ params }: PageProps<"/modules/
         paidOn={tracking.paidOn}
         datesAvailable={tracking.available}
         today={todayInParis()}
-        summary={invoice ? `Facture ${invoice.number} : ${eur(invoice.amount_inc_vat)} TTC.` : null}
+        summary={
+          invoice ? `Facture ${invoice.number} : ${formatEuro(invoice.amount_inc_vat)} TTC.` : null
+        }
       >
         <DocumentSlot
           moduleId={id}
@@ -150,11 +152,11 @@ export default async function ModuleBillingPage({ params }: PageProps<"/modules/
                 <dt className="text-muted-foreground">Référence client</dt>
                 <dd>{invoice.purchase_order_ref}</dd>
                 <dt className="text-muted-foreground">Total HT</dt>
-                <dd>{eur(invoice.amount_ex_vat)}</dd>
+                <dd>{formatEuro(invoice.amount_ex_vat)}</dd>
                 <dt className="text-muted-foreground">TVA ({invoice.vat_rate} %)</dt>
-                <dd>{eur(invoice.vat_amount)}</dd>
+                <dd>{formatEuro(invoice.vat_amount)}</dd>
                 <dt className="text-muted-foreground">Total TTC</dt>
-                <dd className="font-medium">{eur(invoice.amount_inc_vat)}</dd>
+                <dd className="font-medium">{formatEuro(invoice.amount_inc_vat)}</dd>
                 <dt className="text-muted-foreground">Destinataire</dt>
                 <dd>{invoice.recipient_email}</dd>
                 {invoice.sent_at ? (

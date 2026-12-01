@@ -1,3 +1,5 @@
+import { frDate } from "@/lib/fr-time";
+import { formatNumber } from "@/lib/format";
 import { ArrowDown, ArrowRight, Check, MessageSquareText } from "lucide-react";
 import Link from "next/link";
 
@@ -61,8 +63,7 @@ function ModuleAppreciation({ text }: { text: string }) {
 export type EspaceSection = "accueil" | "cours" | "documents" | "projet" | "evaluation" | "notes";
 
 /** « 1 pt », « 1,5 pt », « 3 pts » : virgule française, pluriel à partir de 2. */
-const pts = (n: number) =>
-  `${n.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} pt${n >= 2 ? "s" : ""}`;
+const pts = (n: number) => `${formatNumber(n)} pt${n >= 2 ? "s" : ""}`;
 
 const card = "bg-card rounded-xl border p-5 shadow-sm";
 const tile =
@@ -148,7 +149,7 @@ export function EspaceLayout({
           </nav>
           {data.publishedAt ? (
             <p className="text-muted-foreground mt-6 hidden text-xs lg:block">
-              Mise à jour le {new Date(data.publishedAt).toLocaleDateString("fr-FR")}.
+              Mise à jour le {frDate(data.publishedAt)}.
             </p>
           ) : null}
         </div>
@@ -843,8 +844,6 @@ export function CoursFicheView({
   );
 }
 
-const fmt = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
-
 export function NotesView({ data }: { data: EspaceData }) {
   if (!data.results.length && data.appreciation) {
     return (
@@ -883,7 +882,7 @@ export function NotesView({ data }: { data: EspaceData }) {
                   <span className="font-medium">{sheet.title}</span>
                   <span className="font-heading text-lg font-bold">
                     {sheet.value !== null
-                      ? `${fmt(sheet.value)} / ${fmt(sheet.maxScore)}`
+                      ? `${formatNumber(sheet.value)} / ${formatNumber(sheet.maxScore)}`
                       : "Pas de note"}
                   </span>
                 </a>
@@ -908,11 +907,9 @@ export function NotesView({ data }: { data: EspaceData }) {
                     <h2 className="text-sm font-semibold">{sheet.title}</h2>
                     <p className="text-muted-foreground text-sm">
                       {[
-                        sheet.date ? new Date(sheet.date).toLocaleDateString("fr-FR") : null,
+                        sheet.date ? frDate(sheet.date) : null,
                         sheet.isGroupGrade ? "Note de groupe" : "Note individuelle",
-                        publishedAt
-                          ? `publié le ${new Date(publishedAt).toLocaleDateString("fr-FR")}`
-                          : null,
+                        publishedAt ? `publié le ${frDate(publishedAt)}` : null,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -920,9 +917,11 @@ export function NotesView({ data }: { data: EspaceData }) {
 
                     {sheet.value !== null ? (
                       <p className="bg-muted mt-2 inline-flex items-baseline gap-1 rounded-xl px-4 py-2">
-                        <span className="font-heading text-5xl font-bold">{fmt(sheet.value)}</span>
+                        <span className="font-heading text-5xl font-bold">
+                          {formatNumber(sheet.value)}
+                        </span>
                         <span className="text-foreground/80 text-xl font-semibold">
-                          / {fmt(sheet.maxScore)}
+                          / {formatNumber(sheet.maxScore)}
                         </span>
                       </p>
                     ) : (
@@ -993,7 +992,7 @@ export function NotesView({ data }: { data: EspaceData }) {
                               <span className="bg-muted rounded-full px-3 py-1 font-bold">
                                 {c.points === null
                                   ? "Critère non évalué"
-                                  : `${fmt(c.points)} / ${fmt(c.max)}`}
+                                  : `${formatNumber(c.points)} / ${formatNumber(c.max)}`}
                                 {c.isBonus ? " (bonus)" : ""}
                               </span>
                             </p>
