@@ -1,7 +1,7 @@
 "use server";
 
 import { logFailure, orThrow } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { drawThemes } from "@/lib/projects/draw";
 import { readProjectForm, readSkeletonJson, readThemesJson } from "@/lib/projects/schema";
@@ -46,7 +46,7 @@ export async function saveProject(
   );
   if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
-  revalidatePath(`/modules/${moduleId}/project`);
+  revalidateModule(moduleId);
   return { saved: true };
 }
 
@@ -119,9 +119,7 @@ export async function createSkeleton(
     }
   }
 
-  revalidatePath(`/modules/${moduleId}/project`);
-  revalidatePath(`/modules/${moduleId}/assessments`);
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return { created: created.length };
 }
 
@@ -143,8 +141,7 @@ export async function deleteProject(moduleId: string): Promise<void> {
   );
   orThrow(await supabase.from("module_project").delete().eq("id", project.id));
 
-  revalidatePath(`/modules/${moduleId}/project`);
-  revalidatePath(`/modules/${moduleId}/assessments`);
+  revalidateModule(moduleId);
 }
 
 export interface ThemesState {
@@ -200,7 +197,7 @@ export async function saveThemes(
     if (error) return { error: failure("enregistrer", { cause: error }) };
   }
 
-  revalidatePath(`/modules/${moduleId}/project`);
+  revalidateModule(moduleId);
   return { saved: true };
 }
 
@@ -254,7 +251,7 @@ export async function setGroupTheme(
     if (error) return { error: failure("enregistrer", { cause: error }) };
   }
 
-  revalidatePath(`/modules/${moduleId}/project`);
+  revalidateModule(moduleId);
   return { message: "Choix enregistré." };
 }
 
@@ -319,7 +316,7 @@ export async function drawGroupThemes(
   );
   if (error) return { error: failure("faire le tirage", { cause: error }) };
 
-  revalidatePath(`/modules/${moduleId}/project`);
+  revalidateModule(moduleId);
   return {
     message: `Tirage effectué pour ${result.length} groupe${result.length > 1 ? "s" : ""} (graine ${seed}).`,
   };

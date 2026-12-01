@@ -2,7 +2,7 @@
 
 import { failure } from "@/lib/messages";
 import { logFailure } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { copyAssessmentFiles } from "@/lib/assessments/copy-files";
@@ -163,9 +163,7 @@ async function createMakeup(
   // QCM d'origine : le rattrapage reçoit son propre QCM (nouveau tirage, questions déjà vues évitées).
   const quiz = await redrawQuizForMakeup({ originalId, makeupId, studentIds: toAdd });
 
-  revalidatePath(`/modules/${moduleId}/assessments`);
-  revalidatePath(`/modules/${moduleId}/assessments/${originalId}`);
-  revalidatePath(`/modules/${moduleId}/rattrapages`);
+  revalidateModule(moduleId);
   // Retour sur la page Rattrapages : « Rattrapage créé », avec « Modifier le sujet » et « Donner le lien ».
   redirect(
     `/modules/${moduleId}/rattrapages?cree=${makeupId}${quiz.quiz ? "&qcm=1" : ""}${
@@ -202,9 +200,6 @@ export async function setMakeupDate(
     .eq("module_id", moduleId)
     .not("makeup_of_id", "is", null);
   if (error) return { error: "La date n’a pas pu être enregistrée." };
-  revalidatePath(`/modules/${moduleId}/rattrapages`);
-  revalidatePath(`/modules/${moduleId}/assessments`);
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath("/dashboard");
+  revalidateModule(moduleId);
   return {};
 }

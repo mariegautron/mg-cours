@@ -4,7 +4,7 @@ import { logFailure } from "@/lib/supabase/result";
 import { kindOption } from "@/lib/assessments/kind";
 import { SCHOOL_GRADE_TYPE, validateSchoolGrade } from "@/lib/assessments/module-notes";
 import { prepareMakeupInAdvance } from "@/app/(app)/modules/[id]/assessments/makeup-action";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { redirect } from "next/navigation";
 
@@ -249,7 +249,7 @@ export async function createAssessment(
   }
 
   await defaultOralStart(supabase, data.id, parsed.data.type, parsed.data.courseId);
-  revalidatePath(`/modules/${moduleId}/assessments`);
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/assessments/${data.id}?enregistre=1`);
 }
 
@@ -390,8 +390,7 @@ export async function updateAssessment(
   }
 
   await defaultOralStart(supabase, assessmentId, parsed.data.type, parsed.data.courseId);
-  revalidatePath(`/modules/${moduleId}/assessments`);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/assessments/${assessmentId}?enregistre=1`);
 }
 
@@ -412,7 +411,7 @@ export async function deleteAssessment(moduleId: string, assessmentId: string) {
       "Fichiers du sujet",
       await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove(paths),
     );
-  revalidatePath(`/modules/${moduleId}/assessments`);
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/assessments`);
 }
 
@@ -487,6 +486,6 @@ export async function createSchoolGrade(
     );
     return { error: failure("enregistrer", { kept: true }) };
   }
-  revalidatePath(`/modules/${moduleId}/assessments`);
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/assessments/${data.id}`);
 }

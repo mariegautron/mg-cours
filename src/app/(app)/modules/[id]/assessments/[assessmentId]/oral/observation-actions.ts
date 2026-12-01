@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { z } from "zod";
 
 import { getAssessment } from "@/lib/assessments/queries";
@@ -63,7 +64,7 @@ export async function saveOralObservation(
         });
     if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   }
+  revalidateModule(moduleId);
   revalidatePath(`/students/${studentId}`);
-  revalidatePath(`/modules/${moduleId}/appreciations`, "layout");
   return {};
 }

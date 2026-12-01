@@ -1,7 +1,7 @@
 "use server";
 
 import { logFailure } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { getAssessment } from "@/lib/assessments/queries";
 import { failure } from "@/lib/messages";
@@ -118,7 +118,6 @@ export async function generateQuiz(
   );
   if (ruleError) return { error: failure("enregistrer les règles du QCM", { cause: ruleError }) };
 
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/quiz`);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
+  revalidateModule(moduleId);
   return { done: true };
 }

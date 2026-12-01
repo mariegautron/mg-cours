@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { failure, NOT_FOUND } from "@/lib/messages";
 import { cleanSurprise } from "@/lib/projects/surprises";
@@ -14,8 +14,7 @@ export interface SurpriseState {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function refresh(moduleId: string) {
-  revalidatePath(`/modules/${moduleId}/project`);
-  revalidatePath("/dashboard");
+  revalidateModule(moduleId);
 }
 
 /** Vérifie que la séance (si fournie) appartient bien au module. */

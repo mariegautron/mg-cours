@@ -393,6 +393,8 @@ function RenduColumn({
           <img
             src={fileHref(preview)}
             alt={`Dépôt : ${itemTitle(preview)}`}
+            loading="lazy"
+            decoding="async"
             className="w-full rounded-lg border"
           />
         )

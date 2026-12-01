@@ -1,7 +1,7 @@
 "use server";
 
 import { logFailure } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { isProgressReview, isReviewMark } from "@/lib/assessments/progress-review";
 import { saveVersionedField, type SaveFieldResult } from "@/lib/assessments/versioned-save";
@@ -137,8 +137,7 @@ export async function finishReview(
     .update({ state: done ? "done" : "in_progress", done_at: doneAt })
     .eq("id", row.id);
   if (error) return { error: "Le retour n’a pas pu être enregistré. Réessaie." };
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
-  revalidatePath(`/modules/${moduleId}/assessments`);
+  revalidateModule(moduleId);
   return { doneAt };
 }
 
@@ -175,6 +174,6 @@ export async function publishReviews(
       .eq("id", r.id);
     if (!error) published += 1;
   }
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
+  revalidateModule(moduleId);
   return { published };
 }

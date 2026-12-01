@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { unenrollFromMakeups } from "@/lib/assessments/makeup-queries";
 
@@ -317,8 +317,7 @@ async function saveGrade(
     }
   }
 
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return {
     saved: true,
     base: returnedBase,

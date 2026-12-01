@@ -37,6 +37,7 @@ export function StudentPhoto({
       src={`/api/students/${student.id}/photo`}
       alt={name}
       loading="lazy"
+      decoding="async"
       className={cn("shrink-0 rounded-full object-cover", SIZES[size], className)}
     />
   );

@@ -2,7 +2,7 @@
 
 import { emailEnabled, sendEmail } from "@/lib/email/send";
 import { logFailure } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { clientEnv } from "@/lib/env";
 import { feedbackEmail, feedbackUrl } from "@/lib/feedback/questions";
@@ -32,7 +32,7 @@ export async function createFeedbackLink(moduleId: string): Promise<FeedbackActi
     .from("module_feedback_link")
     .insert({ module_id: moduleId, token, token_hash: hashToken(token) });
   if (error) return { error: failure("créer le lien", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/feedback`);
+  revalidateModule(moduleId);
   return { message: "Lien créé." };
 }
 
@@ -45,7 +45,7 @@ export async function revokeFeedbackLink(moduleId: string): Promise<FeedbackActi
     .eq("module_id", moduleId)
     .is("revoked_at", null);
   if (error) return { error: failure("arrêter le questionnaire", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/feedback`);
+  revalidateModule(moduleId);
   return { message: "Questionnaire arrêté." };
 }
 
@@ -94,7 +94,7 @@ export async function sendFeedbackEmails(moduleId: string): Promise<FeedbackActi
         .eq("id", link.id),
     );
   }
-  revalidatePath(`/modules/${moduleId}/feedback`);
+  revalidateModule(moduleId);
   const missing = students.length - withMail.length;
   const parts = [`Envoyé à ${sent} étudiant·e${sent > 1 ? "s" : ""}.`];
   if (missing > 0) parts.push(`${missing} sans adresse e-mail.`);

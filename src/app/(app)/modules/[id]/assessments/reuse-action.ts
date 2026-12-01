@@ -1,7 +1,7 @@
 "use server";
 
 import { orThrow } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { copyAssessmentFiles } from "@/lib/assessments/copy-files";
@@ -59,6 +59,6 @@ export async function reuseAssessment(moduleId: string, formData: FormData): Pro
   );
   if (copied.length)
     orThrow(await supabase.from("assessment").update({ files: copied }).eq("id", created.id));
-  revalidatePath(`/modules/${moduleId}/assessments`);
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/assessments/${created.id}/edit`);
 }

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { buildDraft } from "@/lib/appreciations/draft";
 import { listPhrases } from "@/lib/appreciations/queries";
@@ -112,7 +112,7 @@ export async function setReviewStatus(
     .eq("module_id", moduleId)
     .eq("student_id", studentId);
   if (error) return { error: failure("enregistrer", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/appreciations`, "layout");
+  revalidateModule(moduleId);
   return {};
 }
 
@@ -160,7 +160,7 @@ export async function setReported(
     .eq("module_id", moduleId)
     .eq("student_id", studentId);
   if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
-  revalidatePath(`/modules/${moduleId}/appreciations`);
+  revalidateModule(moduleId);
   return {};
 }
 
@@ -221,7 +221,7 @@ export async function publishAppreciations(moduleId: string): Promise<Appreciati
       .eq("student_id", r.student_id);
     if (error) return { error: failure("publier les appréciations", { cause: error }) };
   }
-  revalidatePath(`/modules/${moduleId}/appreciations`);
+  revalidateModule(moduleId);
   return {};
 }
 
@@ -233,6 +233,6 @@ export async function unpublishAppreciations(moduleId: string): Promise<Apprecia
     .update({ published_text: null, published_at: null })
     .eq("module_id", moduleId);
   if (error) return { error: failure("retirer les appréciations", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/appreciations`);
+  revalidateModule(moduleId);
   return {};
 }

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { extractText } from "unpdf";
 import { z } from "zod";
@@ -157,8 +157,7 @@ export async function saveExpectations(
     if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   }
 
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath(`/modules/${moduleId}/expectations`);
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/expectations?saved=1`);
 }
 
@@ -227,9 +226,7 @@ export async function splitLongExpectations(moduleId: string): Promise<SplitLong
     }
   }
 
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath(`/modules/${moduleId}/expectations`);
-  revalidatePath(`/modules/${moduleId}/matching`);
+  revalidateModule(moduleId);
   return { ok: true, count: plans.size };
 }
 
@@ -271,9 +268,7 @@ export async function addCustomExpectation(
   });
   if (isUniqueViolation(error)) return { error: EXPECTATION_EXISTS };
   if (error) return { error: failure("ajouter l’attendu", { kept: true, cause: error }) };
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath(`/modules/${moduleId}/expectations`);
-  revalidatePath(`/modules/${moduleId}/matching`);
+  revalidateModule(moduleId);
   return { saved: true };
 }
 
@@ -297,9 +292,7 @@ export async function updateCustomExpectation(
   if (isUniqueViolation(error)) return { error: EXPECTATION_EXISTS };
   if (error) return { error: failure("modifier l’attendu", { kept: true, cause: error }) };
   if (!data?.length) return { error: "Cet attendu n’existe plus." };
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath(`/modules/${moduleId}/expectations`);
-  revalidatePath(`/modules/${moduleId}/matching`);
+  revalidateModule(moduleId);
   return { saved: true };
 }
 
@@ -316,8 +309,6 @@ export async function deleteCustomExpectation(
     .eq("module_id", moduleId)
     .eq("origin", "custom");
   if (error) return { error: failure("supprimer l’attendu", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath(`/modules/${moduleId}/expectations`);
-  revalidatePath(`/modules/${moduleId}/matching`);
+  revalidateModule(moduleId);
   return { saved: true };
 }

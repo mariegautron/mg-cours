@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import {
   parseExamKind,
@@ -61,7 +61,7 @@ export async function saveIndividualPrep(
     };
   }
   if (!data) return { error: NOT_FOUND.assessment };
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
+  revalidateModule(moduleId);
   return {
     savedAt: new Date().toLocaleTimeString("fr-FR", {
       hour: "2-digit",

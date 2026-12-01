@@ -1,7 +1,7 @@
 "use server";
 
 import { logFailure, orThrow } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { DOCUMENT_KINDS, type DocumentKind } from "@/lib/modules/documents";
 import { advanceModule } from "@/lib/modules/advance";
@@ -57,12 +57,10 @@ export async function registerModuleDocument(
   if (kind === "outline_sent") {
     // La progression déposée vaut progression envoyée (module repris, envoi hors application).
     await advanceModule(moduleId, "outline_sent");
-    revalidatePath(`/modules/${moduleId}/billing`);
-    revalidatePath("/billing");
-    revalidatePath("/dashboard");
+    revalidateModule(moduleId);
   }
 
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return {};
 }
 
@@ -87,7 +85,7 @@ export async function deleteModuleDocument(moduleId: string, docId: string) {
       "Fichier d'un document",
       await supabase.storage.from("module-documents").remove([doc.path]),
     );
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
 }
 
 /** Libellé libre et date de signature d'une convention (tous deux facultatifs). */
@@ -108,7 +106,7 @@ export async function updateAgreementMeta(
     .eq("module_id", moduleId)
     .eq("kind", "training_agreement");
   if (error) return { error: failure("enregistrer", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return {};
 }
 
@@ -162,6 +160,6 @@ export async function attachDocumentToModule(
     signed_on: doc.signed_on,
   });
   if (error) return { error: failure("rattacher le document", { cause: error }) };
-  revalidatePath(`/modules/${targetModuleId}`);
+  revalidateModule(targetModuleId);
   return { attached: target.name };
 }

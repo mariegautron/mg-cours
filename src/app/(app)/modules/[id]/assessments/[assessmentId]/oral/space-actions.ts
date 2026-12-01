@@ -1,7 +1,7 @@
 "use server";
 
 import { logFailure } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { isAttendance, individualValueFor, type Attendance } from "@/lib/assessments/attendance";
 import {
@@ -212,8 +212,7 @@ async function saveCopyPresence(
     if (writeError)
       return { ok: false, error: failure("enregistrer la présence", { cause: writeError }) };
   }
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return { ok: true, version: outcome.version };
 }
 
@@ -451,9 +450,7 @@ export async function writeOralNote(
     .eq("id", space.id);
   if (spaceError) return await fail();
 
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/oral`);
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return { written: true, missingTexts };
 }
 
@@ -489,7 +486,7 @@ export async function discardOralDraft(
     })
     .eq("id", space.id);
   if (error) return { error: failure("abandonner le brouillon", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/oral`);
+  revalidateModule(moduleId);
   return {};
 }
 
@@ -672,7 +669,7 @@ export async function routeOralNotes(
     .update({ texts: texts as Json, person_comments: comments as Json, routed: routed as Json })
     .eq("id", space.id);
   if (error) return { error: failure("répartir les notes", { cause: error }), done: [], failed };
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/oral`);
+  revalidateModule(moduleId);
   return { done, failed };
 }
 
@@ -731,9 +728,6 @@ export async function clearWrittenNote(
       .eq("id", space.id);
     if (writeError) return { error: failure("remettre l’oral à zéro", { cause: writeError }) };
   }
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/correct`);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/oral`);
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return { written: false };
 }

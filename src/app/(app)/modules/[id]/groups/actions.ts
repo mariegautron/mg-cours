@@ -3,6 +3,7 @@
 import { orThrow } from "@/lib/supabase/result";
 import { attachGroupsToUngroupedAssessments } from "@/lib/assessments/attach-groups";
 import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { readGroupForm } from "@/lib/students/schema";
@@ -66,8 +67,7 @@ export async function createGroup(
   } else {
     await attachGroupsToUngroupedAssessments(supabase, moduleId, [data.id]);
   }
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath(`/modules/${moduleId}/assessments`);
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/groups/${data.id}`);
 }
 
@@ -75,7 +75,7 @@ export async function deleteGroup(moduleId: string, groupId: string) {
   "use server";
   const supabase = await createClient();
   orThrow(await supabase.from("student_group").delete().eq("id", groupId));
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}`);
 }
 
@@ -87,7 +87,7 @@ export async function addMember(moduleId: string, groupId: string, studentId: st
       .from("group_member")
       .insert({ student_group_id: groupId, student_id: studentId }),
   );
-  revalidatePath(`/modules/${moduleId}/groups/${groupId}`);
+  revalidateModule(moduleId);
 }
 
 /** US-77 : ajout en masse ; les étudiant·es déjà membres sont ignoré·es. */
@@ -117,8 +117,7 @@ export async function addMembers(
   if (error) return { error: failure("ajouter les membres", { cause: error }) };
   await enroll(supabase, moduleId, ids);
 
-  revalidatePath(`/modules/${moduleId}/groups/${groupId}`);
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return { added: ids.length };
 }
 
@@ -132,7 +131,7 @@ export async function removeMember(moduleId: string, groupId: string, studentId:
       .eq("student_group_id", groupId)
       .eq("student_id", studentId),
   );
-  revalidatePath(`/modules/${moduleId}/groups/${groupId}`);
+  revalidateModule(moduleId);
 }
 
 /**
@@ -204,11 +203,11 @@ export async function createAndAddMember(
         { onConflict: "student_group_id,student_id", ignoreDuplicates: true },
       );
     if (error) return { error: failure("ajouter au groupe", { cause: error }) };
-    revalidatePath(`/modules/${moduleId}/groups/${groupId}`);
+    revalidateModule(moduleId);
   }
   await enroll(supabase, moduleId, [studentId]);
 
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   revalidatePath("/students");
   return { studentId, name: `${firstName} ${lastName}` };
 }
@@ -235,7 +234,7 @@ export async function setLeftModule(
       error: "« A quitté le module » sera disponible après la mise à jour de la base de données.",
     };
   }
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   revalidatePath(`/students/${studentId}`);
   return {};
 }

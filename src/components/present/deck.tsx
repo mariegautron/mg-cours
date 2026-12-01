@@ -206,7 +206,12 @@ export function resourceSlides(section: number, resource: Tables<"resource">): P
         label: readable,
         node: (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={readable} className="mx-auto max-h-[75vh] max-w-full rounded-md" />
+          <img
+            src={url}
+            alt={readable}
+            decoding="async"
+            className="mx-auto max-h-[75vh] max-w-full rounded-md"
+          />
         ),
       });
     } else if (file.mime === "application/pdf") {

@@ -1,7 +1,7 @@
 "use server";
 
 import { emailEnabled, sendEmail } from "@/lib/email/send";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { buildFacturX } from "@/lib/invoice/facturx";
 import { getInvoiceByModule, listInvoiceNumbers, loadInvoiceContext } from "@/lib/invoice/queries";
@@ -29,10 +29,7 @@ export interface BillingActionState {
 }
 
 function refresh(moduleId: string) {
-  revalidatePath(`/modules/${moduleId}/billing`);
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath("/billing");
-  revalidatePath("/dashboard");
+  revalidateModule(moduleId);
 }
 
 /**

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { failure, NOT_FOUND } from "@/lib/messages";
 import { createClient } from "@/lib/supabase/server";
@@ -30,6 +30,6 @@ export async function saveWhereToSubmit(
       ? { error: "« Où rendre » sera disponible après la mise à jour de la base de données." }
       : { error: failure("enregistrer") };
   }
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   return { value: text || null };
 }

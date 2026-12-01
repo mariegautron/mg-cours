@@ -1,7 +1,7 @@
 "use server";
 
 import { orThrow } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { moveInOrder, nextPosition, renumber, type MoveDirection } from "@/lib/modules/reorder";
@@ -107,7 +107,7 @@ export async function createCourse(
 
   await syncResources(supabase, data.id, parsed.data.resourceIds);
 
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/courses/${data.id}`);
 }
 
@@ -165,7 +165,7 @@ export async function updateCourse(
 
   await syncResources(supabase, courseId, parsed.data.resourceIds);
 
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/courses/${courseId}?saved=1`);
 }
 
@@ -173,7 +173,7 @@ export async function deleteCourse(moduleId: string, courseId: string) {
   "use server";
   const supabase = await createClient();
   orThrow(await supabase.from("course").delete().eq("id", courseId));
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
 }
 
 export interface MoveCourseResult {
@@ -224,7 +224,7 @@ export async function moveCourse(
   );
   if (results.some((r) => r.error)) return { error: failure("déplacer la séance") };
 
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return { position: reordered.indexOf(courseId) + 1, total: ids.length };
 }
 
@@ -256,10 +256,7 @@ export async function setCourseExpectations(
       .insert(wanted.map((expectation_id) => ({ course_id: courseId, expectation_id })));
     if (error) return { error: failure("enregistrer", { cause: error }) };
   }
-  revalidatePath(`/modules/${moduleId}/courses/${courseId}`);
-  revalidatePath(`/modules/${moduleId}/expectations`);
-  revalidatePath(`/modules/${moduleId}/outline`);
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return {};
 }
 
@@ -292,8 +289,6 @@ export async function linkExpectationToCourse(
       .insert({ course_id: courseId, expectation_id: expectationId });
     if (error) return { error: failure("enregistrer", { cause: error }) };
   }
-  revalidatePath(`/modules/${moduleId}/expectations`);
-  revalidatePath(`/modules/${moduleId}/courses/${courseId}`);
-  revalidatePath(`/modules/${moduleId}/outline`);
+  revalidateModule(moduleId);
   return {};
 }

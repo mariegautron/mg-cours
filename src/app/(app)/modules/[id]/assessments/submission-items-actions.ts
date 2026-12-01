@@ -1,7 +1,7 @@
 "use server";
 
 import { logFailure } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { ASSESSMENT_FILES_BUCKET } from "@/lib/assessments/files";
 import { failure, NOT_FOUND, SESSION_EXPIRED } from "@/lib/messages";
@@ -20,8 +20,7 @@ const ownerColumns = (o: SubmissionOwner) =>
     ? { student_id: o.id, group_id: null }
     : { student_id: null, group_id: o.id };
 
-const refresh = (moduleId: string, assessmentId: string) =>
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
+const refresh = (moduleId: string, assessmentId: string) => revalidateModule(moduleId);
 
 async function assessmentExists(moduleId: string, assessmentId: string) {
   const supabase = await createClient();

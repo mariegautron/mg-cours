@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { loadResultSheets } from "@/lib/assessments/results-data";
 import { clientEnv } from "@/lib/env";
@@ -23,10 +23,6 @@ async function tableAvailable() {
   const supabase = await createClient();
   const { error } = await supabase.from("result_link").select("id").limit(1);
   return !error;
-}
-
-function refresh(moduleId: string, assessmentId: string) {
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
 }
 
 /**
@@ -83,7 +79,7 @@ export async function publishResults(
       });
     }
   }
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { created, refreshed };
 }
 
@@ -116,7 +112,7 @@ export async function regenerateResultLink(
     payload: payload as never,
   });
   if (error) return { error: failure("régénérer le lien", { cause: error }) };
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return {
     created: [
       { studentId, name: recipient.name, url: resultUrl(clientEnv.NEXT_PUBLIC_APP_URL, token) },
@@ -138,7 +134,7 @@ export async function revokeResultLink(
     .eq("student_id", studentId)
     .is("revoked_at", null);
   if (error) return { error: failure("révoquer le lien", { cause: error }) };
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return {};
 }
 
@@ -173,6 +169,6 @@ export async function refreshPublishedResults(
       refreshed += 1;
     }
   }
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { refreshed };
 }

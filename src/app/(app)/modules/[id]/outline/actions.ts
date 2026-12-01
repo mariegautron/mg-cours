@@ -1,7 +1,7 @@
 "use server";
 
 import { renderToBuffer } from "@react-pdf/renderer";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { OutlineDocument } from "@/lib/pdf/outline";
 import type { OutlineContent } from "@/lib/ynov/outline";
@@ -39,7 +39,7 @@ export async function generateOutline(moduleId: string): Promise<OutlineActionSt
   if (error) return { error: failure("générer la progression", { cause: error }) };
 
   await advanceModule(moduleId, "outline_generated");
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return {};
 }
 
@@ -72,8 +72,7 @@ export async function markOutlineSent(moduleId: string): Promise<OutlineActionSt
   if (error) return { error: failure("enregistrer", { cause: error }) };
 
   await advanceModule(moduleId, "outline_sent");
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath("/dashboard");
+  revalidateModule(moduleId);
   return { done: true };
 }
 
@@ -90,6 +89,6 @@ export async function markOutlineValidated(moduleId: string): Promise<OutlineAct
     .eq("id", outline.id);
   if (error) return { error: failure("enregistrer", { cause: error }) };
 
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return {};
 }

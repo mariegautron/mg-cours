@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { validSelection } from "@/lib/assessments/evaluated-expectations";
 import { failure, NOT_FOUND, SESSION_EXPIRED } from "@/lib/messages";
@@ -54,6 +54,6 @@ export async function saveAssessmentExpectations(
     );
     if (error) return { error: failure("enregistrer les attendus", { cause: error }) };
   }
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   return { saved: ids.length };
 }

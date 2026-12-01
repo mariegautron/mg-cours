@@ -1,7 +1,7 @@
 "use server";
 
 import { logFailure, orThrow } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { failure, NOT_FOUND } from "@/lib/messages";
@@ -95,7 +95,7 @@ export async function startFromProject(
         if (themeError) return { error: failure("copier les thèmes", { cause: themeError }) };
       }
     }
-    revalidatePath(`/modules/${moduleId}/project`);
+    revalidateModule(moduleId);
     redirect(`/modules/${moduleId}/project`);
   }
 
@@ -165,8 +165,6 @@ export async function startFromProject(
     }
   }
 
-  revalidatePath(`/modules/${moduleId}/project`);
-  revalidatePath(`/modules/${moduleId}/assessments`);
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/project`);
 }

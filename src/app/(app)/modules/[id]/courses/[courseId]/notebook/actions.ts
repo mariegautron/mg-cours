@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { observationAddedMessage } from "@/lib/notebook/live";
@@ -23,11 +24,6 @@ export interface NotebookState {
   savedAt?: number;
   /** Observation qui vient d'être créée (pour « Annuler »). */
   observationId?: string;
-}
-
-function refresh(moduleId: string, courseId: string) {
-  revalidatePath(`/modules/${moduleId}/courses/${courseId}/notebook`);
-  revalidatePath(`/modules/${moduleId}`);
 }
 
 async function courseBelongsToModule(moduleId: string, courseId: string) {
@@ -83,7 +79,7 @@ export async function addObservation(
     .single();
   if (error || !created) return { error: failure("enregistrer", { cause: error }) };
 
-  refresh(moduleId, courseId);
+  revalidateModule(moduleId);
   revalidatePath(`/students/${studentId}`);
   return {
     message: observationAddedMessage(`${student.first_name} ${student.last_name}`, tag),
@@ -113,7 +109,7 @@ export async function updateObservation(
     .update({ student_id: studentId, tag, note, is_private: isPrivate })
     .eq("id", observationId);
   if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
-  if (before.course_id) refresh(before.module_id, before.course_id);
+  if (before.course_id) revalidateModule(before.module_id);
   revalidatePath(`/students/${before.student_id}`);
   revalidatePath(`/students/${studentId}`);
   return { message: "Observation corrigée.", savedAt: Date.now() };
@@ -129,7 +125,7 @@ export async function deleteObservationById(id: string) {
     .select("student_id, module_id, course_id")
     .maybeSingle();
   if (!data) return;
-  if (data.course_id) refresh(data.module_id, data.course_id);
+  if (data.course_id) revalidateModule(data.module_id);
   revalidatePath(`/students/${data.student_id}`);
 }
 
@@ -142,7 +138,7 @@ export async function deleteObservation(moduleId: string, courseId: string, id: 
     .eq("course_id", courseId)
     .select("student_id")
     .maybeSingle();
-  refresh(moduleId, courseId);
+  revalidateModule(moduleId);
   if (data) revalidatePath(`/students/${data.student_id}`);
 }
 
@@ -165,7 +161,7 @@ export async function undoCarryOverAction(moduleId: string, courseId: string): P
   if (!(await courseBelongsToModule(moduleId, courseId))) return;
   const supabase = await createClient();
   await undoCarryOver(supabase, courseId);
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/courses/${courseId}/closed`);
 }
 
@@ -207,8 +203,8 @@ export async function saveCourseClosure(
     pick(parseKeyList(formData.get("skipKeys"))),
   );
 
-  refresh(moduleId, courseId);
-  revalidatePath(`/modules/${moduleId}/courses`, "layout");
+  revalidateModule(moduleId);
+  revalidateModule(moduleId);
   // Écran de fin de séance (US-137) : récapitulatif, PDF du cours, consigne pour la prochaine fois.
   redirect(`/modules/${moduleId}/courses/${courseId}/closed`);
 }
@@ -232,8 +228,8 @@ export async function saveNextTime(
     .maybeSingle();
   if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   if (!data) return { error: NOT_FOUND.course };
-  refresh(moduleId, courseId);
-  revalidatePath(`/modules/${moduleId}/courses/${courseId}/closed`);
+  revalidateModule(moduleId);
+  revalidateModule(moduleId);
   return { message: "Consigne enregistrée.", savedAt: Date.now() };
 }
 
@@ -276,7 +272,7 @@ export async function addSessionNote(
     .eq("module_id", moduleId);
   if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
-  refresh(moduleId, courseId);
+  revalidateModule(moduleId);
   return { message: "Note enregistrée.", notes: next, savedAt: Date.now() };
 }
 
@@ -315,8 +311,8 @@ export async function addGroupObservation(
     .single();
   if (error || !created) return { error: failure("enregistrer", { cause: error }) };
 
-  refresh(moduleId, courseId);
-  revalidatePath(`/modules/${moduleId}/groups/${groupId}`);
+  revalidateModule(moduleId);
+  revalidateModule(moduleId);
   return {
     message: `Observation ajoutée pour le groupe ${group.name}.`,
     savedAt: Date.now(),
@@ -341,8 +337,8 @@ export async function updateGroupObservation(
     .maybeSingle();
   if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
   if (!data) return { error: "Cette observation n’existe plus." };
-  if (data.course_id) refresh(data.module_id, data.course_id);
-  revalidatePath(`/modules/${data.module_id}/groups/${groupId}`);
+  if (data.course_id) revalidateModule(data.module_id);
+  revalidateModule(data.module_id);
   return { message: "Observation corrigée.", savedAt: Date.now() };
 }
 
@@ -355,6 +351,6 @@ export async function deleteGroupObservationById(id: string) {
     .select("module_id, course_id, student_group_id")
     .maybeSingle();
   if (!data) return;
-  if (data.course_id) refresh(data.module_id, data.course_id);
-  revalidatePath(`/modules/${data.module_id}/groups/${data.student_group_id}`);
+  if (data.course_id) revalidateModule(data.module_id);
+  revalidateModule(data.module_id);
 }

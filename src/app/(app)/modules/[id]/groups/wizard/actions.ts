@@ -2,7 +2,7 @@
 
 import { logFailure } from "@/lib/supabase/result";
 import { attachGroupsToUngroupedAssessments } from "@/lib/assessments/attach-groups";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { drawGroupThemes } from "@/app/(app)/modules/[id]/project/actions";
 import { failure, NOT_FOUND } from "@/lib/messages";
@@ -96,6 +96,6 @@ export async function createGroupsFromWizard(
     const res = await drawGroupThemes(moduleId, false);
     themesMessage = res.error ?? res.message;
   }
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   return { created: created.length, themesMessage };
 }

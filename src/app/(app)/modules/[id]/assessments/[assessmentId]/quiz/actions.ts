@@ -7,6 +7,7 @@ import { logFailure, orThrow } from "@/lib/supabase/result";
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { getAssessment } from "@/lib/assessments/queries";
@@ -36,11 +37,10 @@ const path = (moduleId: string, assessmentId: string) =>
   `/modules/${moduleId}/assessments/${assessmentId}/quiz`;
 
 function refresh(moduleId: string, assessmentId: string) {
+  revalidateModule(moduleId);
   revalidatePath(path(moduleId, assessmentId));
   revalidatePath(`${path(moduleId, assessmentId)}/links`);
   revalidatePath(`${path(moduleId, assessmentId)}/results`);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
-  revalidatePath(`/modules/${moduleId}/assessments`);
 }
 
 export interface QuizActionState {

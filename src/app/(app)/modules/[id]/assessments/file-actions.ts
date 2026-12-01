@@ -1,7 +1,7 @@
 "use server";
 
 import { logFailure } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { ASSESSMENT_FILES_BUCKET, type AssessmentFile } from "@/lib/assessments/files";
 import { parseResourceFiles, upsertFile } from "@/lib/resources/files";
@@ -47,7 +47,7 @@ export async function registerAssessmentFile(
   }
   if (replacedPath) await storage.remove([replacedPath]);
 
-  revalidatePath(`/modules/${assessment.module_id}/assessments/${assessmentId}`);
+  revalidateModule(assessment.module_id);
   return {};
 }
 
@@ -71,5 +71,5 @@ export async function deleteAssessmentFile(assessmentId: string, path: string) {
     "Fichier du sujet",
     await supabase.storage.from(ASSESSMENT_FILES_BUCKET).remove([path]),
   );
-  revalidatePath(`/modules/${assessment.module_id}/assessments/${assessmentId}`);
+  revalidateModule(assessment.module_id);
 }

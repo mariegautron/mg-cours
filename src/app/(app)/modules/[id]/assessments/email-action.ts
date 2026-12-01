@@ -3,7 +3,7 @@
 import { emailEnabled, sendEmail } from "@/lib/email/send";
 import { logFailure } from "@/lib/supabase/result";
 import { renderToBuffer } from "@react-pdf/renderer";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { resultsEmailSubject, resultsEmailText } from "@/lib/assessments/results-email";
 import { loadResultSheets } from "@/lib/assessments/results-data";
@@ -21,7 +21,7 @@ async function recordSent(moduleId: string, assessmentId: string) {
       .update({ results_sent_at: new Date().toISOString() })
       .eq("id", assessmentId),
   );
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
+  revalidateModule(moduleId);
 }
 
 export interface EmailState {

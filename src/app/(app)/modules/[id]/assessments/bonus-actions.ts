@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { OPQUAST_SCALE, validateScale, type ScaleBand } from "@/lib/assessments/score-scale";
 import { failure, NOT_FOUND } from "@/lib/messages";
@@ -56,6 +56,6 @@ export async function saveBonusSettings(
       ? { error: "La note bonus sera disponible après la mise à jour de la base de données." }
       : { error: failure("enregistrer") };
   }
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   return { saved: true };
 }

@@ -2,7 +2,7 @@
 
 import { drawnQuestions } from "@/lib/quiz/drawn";
 import { logFailure } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import {
   clampPoints,
@@ -29,13 +29,6 @@ type Review = Tables<"open_review">;
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 const LOCKED = "Cette copie est verrouillée : clique sur « Rouvrir la copie » pour la modifier.";
-
-function refresh(moduleId: string, assessmentId: string) {
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/correct`);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
-  revalidatePath(`/modules/${moduleId}/assessments`);
-  revalidatePath(`/modules/${moduleId}`);
-}
 
 /** Relecture d'une copie ; la crée au besoin. Une copie déjà corrigée par l'ancienne page arrive verrouillée, points repris. */
 async function ensureReview(supabase: Supabase, attemptId: string): Promise<Review | null> {
@@ -256,7 +249,7 @@ export async function reopenCopy(
       .eq("id", grade.id);
     if (writeError) return { error: failure("retirer la note de la copie", { cause: writeError }) };
   }
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { ok: true };
 }
 
@@ -462,7 +455,7 @@ export async function writeReviews(
     if (reviewError) return await fail();
     written.push(attempt.id);
   }
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { written, skipped };
 }
 
@@ -478,8 +471,8 @@ export async function setCorrectionMode(
     .update({ correction_mode: mode })
     .eq("assessment_id", assessmentId);
   if (error) return { error: failure("changer le mode de correction", { cause: error }) };
-  refresh(moduleId, assessmentId);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/quiz`);
+  revalidateModule(moduleId);
+  revalidateModule(moduleId);
   return { ok: true };
 }
 
@@ -513,7 +506,7 @@ export async function setQuestionCriteria(
     );
     if (error) return { error: failure("enregistrer le rattachement", { cause: error }) };
   }
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { ok: true };
 }
 
@@ -556,7 +549,6 @@ export async function setCopyAttendance(
           .insert({ assessment_id: assessmentId, student_id: studentId, attendance, value });
     if (error) return { error: failure("enregistrer", { cause: error }) };
   }
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/correct`);
+  revalidateModule(moduleId);
   return {};
 }

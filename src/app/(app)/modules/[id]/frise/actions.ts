@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { clientEnv } from "@/lib/env";
 import { moduleShareUrl, publicSlidesUrl } from "@/lib/modules/frise";
@@ -70,7 +70,7 @@ export async function updateModuleLink(
     .select("id");
   if (error) return { error: failure("mettre à jour le lien", { cause: error }) };
   if (!data?.length) return { error: "Aucun lien actif : crée-le d’abord." };
-  revalidatePath(`/modules/${moduleId}/frise`);
+  revalidateModule(moduleId);
   const notes = await publishModuleNotes(moduleId);
   if ("error" in notes) return { error: notes.error };
   return { updated: true, notes };
@@ -146,7 +146,7 @@ export async function publishModuleLink(
     payload,
   });
   if (error) return { error: failure("créer le lien", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/frise`);
+  revalidateModule(moduleId);
   return { url: moduleShareUrl(clientEnv.NEXT_PUBLIC_APP_URL, token) };
 }
 
@@ -159,7 +159,7 @@ export async function revokeModuleLink(moduleId: string): Promise<ShareState> {
     .eq("module_id", moduleId)
     .is("revoked_at", null);
   if (error) return { error: failure("révoquer le lien", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/frise`);
+  revalidateModule(moduleId);
   return { revoked: true };
 }
 
@@ -175,8 +175,7 @@ export async function markAssessmentReady(
     .eq("id", assessmentId)
     .eq("module_id", moduleId);
   if (error) return { error: failure("changer le statut du sujet", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/frise`);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
+  revalidateModule(moduleId);
   return {};
 }
 
@@ -193,9 +192,7 @@ export async function setAssessmentPrepStatus(
     .eq("id", assessmentId)
     .eq("module_id", moduleId);
   if (error) return { error: failure("changer l’état du sujet", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/assessments`);
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}`);
-  revalidatePath(`/modules/${moduleId}/frise`);
+  revalidateModule(moduleId);
   return {};
 }
 

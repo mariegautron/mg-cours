@@ -207,6 +207,7 @@ function BlockView({
             src={src}
             alt={block.alt}
             loading="lazy"
+            decoding="async"
             className={lightSrc ? `${className} hidden dark:block` : className}
           />
           {lightSrc ? (
@@ -215,6 +216,7 @@ function BlockView({
               src={lightSrc}
               alt={block.alt}
               loading="lazy"
+              decoding="async"
               className={`${className} dark:hidden`}
             />
           ) : null}

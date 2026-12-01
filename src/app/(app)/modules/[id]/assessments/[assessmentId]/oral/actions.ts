@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { moveSlot, orderOral, parseClock } from "@/lib/assessments/oral";
 import { createClient } from "@/lib/supabase/server";
@@ -12,10 +12,6 @@ export interface OralState {
 }
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
-
-function refresh(moduleId: string, assessmentId: string) {
-  revalidatePath(`/modules/${moduleId}/assessments/${assessmentId}/oral`);
-}
 
 /** Groupes visés par l'évaluation (l'ordre de passage ne concerne qu'eux). */
 async function assessmentGroupIds(supabase: Supabase, assessmentId: string) {
@@ -76,7 +72,7 @@ export async function buildOralOrder(
   );
   if (error) return { error: failure("enregistrer", { cause: error }) };
 
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return {
     message: `Ordre établi pour ${order.length} groupe${order.length > 1 ? "s" : ""} (graine ${seed}).`,
   };
@@ -104,7 +100,7 @@ export async function saveOralSettings(
     .eq("id", assessmentId);
   if (error) return { error: failure("enregistrer", { cause: error }) };
 
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { message: "Horaires enregistrés." };
 }
 
@@ -125,7 +121,7 @@ export async function setSlotDuration(
     .eq("id", slotId)
     .eq("assessment_id", assessmentId);
   if (error) return { error: failure("enregistrer", { cause: error }) };
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { message: "Durée enregistrée." };
 }
 
@@ -155,7 +151,7 @@ export async function moveOralSlot(
     ),
   );
   if (results.some((r) => r.error)) return { error: failure("enregistrer") };
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return { message: "Ordre modifié." };
 }
 
@@ -173,6 +169,6 @@ export async function setSlotStatus(
     .eq("id", slotId)
     .eq("assessment_id", assessmentId);
   if (error) return { error: failure("enregistrer", { cause: error }) };
-  refresh(moduleId, assessmentId);
+  revalidateModule(moduleId);
   return {};
 }

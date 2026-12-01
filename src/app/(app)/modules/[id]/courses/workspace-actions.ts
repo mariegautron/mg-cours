@@ -1,7 +1,7 @@
 "use server";
 
 import { orThrow } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { failure, NOT_FOUND, SESSION_EXPIRED } from "@/lib/messages";
@@ -90,7 +90,7 @@ export async function saveWorkspace(
     }
   }
 
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   return { savedAt: new Date().toISOString() };
 }
 
@@ -113,7 +113,7 @@ export async function saveSlidesUrl(
       error: "Les slides par séance seront disponibles après la mise à jour de la base de données.",
     };
   }
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   return { url: clean.url };
 }
 
@@ -137,7 +137,7 @@ export async function removeCourseResource(
     .eq("course_id", courseId)
     .eq("resource_id", resourceId);
   if (error) return { error: failure("retirer la ressource", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   return { savedAt: new Date().toISOString() };
 }
 
@@ -195,7 +195,7 @@ export async function addCourseResource(
         return { error: failure("ranger la ressource dans le déroulé", { cause: writeError }) };
     }
   }
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   return { savedAt: new Date().toISOString() };
 }
 
@@ -203,7 +203,7 @@ export async function addCourseResource(
 export async function deleteCourseAndBack(moduleId: string, courseId: string): Promise<void> {
   const supabase = await createClient();
   orThrow(await supabase.from("course").delete().eq("id", courseId).eq("module_id", moduleId));
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/courses`);
 }
 
@@ -238,7 +238,7 @@ export async function deleteEmptySessions(
       empty.map((c) => c.id),
     );
   if (error) return { error: failure("supprimer les séances", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   // La séance affichée a peut-être disparu : retour à la liste des séances.
   redirect(`/modules/${moduleId}/courses`);
 }
@@ -275,6 +275,6 @@ export async function setCourseSections(
       error: "Le choix des parties sera disponible après la mise à jour de la base de données.",
     };
   }
-  revalidatePath(`/modules/${moduleId}`, "layout");
+  revalidateModule(moduleId);
   return { savedAt: new Date().toISOString() };
 }

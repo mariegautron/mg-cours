@@ -2,7 +2,7 @@
 
 import { emailEnabled, sendEmail } from "@/lib/email/send";
 import { logFailure } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { clientEnv } from "@/lib/env";
 import {
@@ -83,7 +83,7 @@ export async function createStudentLinks(
     })),
   );
   if (error) return { error: failure("créer les liens", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/frise`);
+  revalidateModule(moduleId);
   return {
     links: created.map(({ student, token }) => ({
       studentId: student.id,
@@ -112,7 +112,7 @@ export async function revokeStudentLink(
     .eq("student_id", studentId)
     .is("revoked_at", null);
   if (error) return { error: failure("retirer l’accès", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/frise`);
+  revalidateModule(moduleId);
   return { links: [] };
 }
 
@@ -125,7 +125,7 @@ export async function revokeStudentLinks(moduleId: string): Promise<StudentLinks
     .eq("module_id", moduleId)
     .is("revoked_at", null);
   if (error) return { error: failure("révoquer les liens", { cause: error }) };
-  revalidatePath(`/modules/${moduleId}/frise`);
+  revalidateModule(moduleId);
   return { links: [] };
 }
 
@@ -242,6 +242,6 @@ export async function sendStudentLinksEmail(
       });
     }
   }
-  revalidatePath(`/modules/${moduleId}/frise`);
+  revalidateModule(moduleId);
   return { results };
 }

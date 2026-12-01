@@ -3,6 +3,7 @@
 import { orThrow } from "@/lib/supabase/result";
 import { attachGroupsToUngroupedAssessments } from "@/lib/assessments/attach-groups";
 import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import {
@@ -501,7 +502,7 @@ export async function confirmStudentsImport(
       if (error) return { error: failure("ajouter aux groupes", { cause: error }) };
     }
     memberships = links.length;
-    revalidatePath(`/modules/${target.moduleId}`);
+    revalidateModule(target.moduleId);
   }
 
   if (newRows.length === 0 && enrolled === 0 && memberships === 0) {

@@ -4,6 +4,7 @@ import { logFailure, orThrow } from "@/lib/supabase/result";
 import { duplicateModuleContent } from "@/lib/modules/duplicate-server";
 import { nextPosition } from "@/lib/modules/reorder";
 import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { ASSESSMENT_FILES_BUCKET } from "@/lib/assessments/files";
@@ -186,9 +187,7 @@ export async function addScheduleToModule(
       .eq("id", moduleId));
   }
 
-  revalidatePath("/modules");
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath("/dashboard");
+  revalidateModule(moduleId);
   if (datesError) {
     console.error("Dates du module après import du planning", datesError);
     return {
@@ -211,8 +210,7 @@ export async function updateModule(
   const { error } = await supabase.from("module").update(toRow(parsed.data)!).eq("id", id);
   if (error) return { error: failure("enregistrer", { kept: true, cause: error }) };
 
-  revalidatePath("/modules");
-  revalidatePath(`/modules/${id}`);
+  revalidateModule(id);
   redirect(`/modules/${id}`);
 }
 
@@ -306,10 +304,7 @@ export interface FinishModuleResult {
 }
 
 function refreshModule(id: string) {
-  revalidatePath("/modules");
-  revalidatePath(`/modules/${id}`);
-  revalidatePath("/billing");
-  revalidatePath("/dashboard");
+  revalidateModule(id);
 }
 
 /**
@@ -362,7 +357,7 @@ export async function saveRetrospective(id: string, note: string): Promise<Finis
     : await supabase.from("module_retrospective").delete().eq("module_id", id);
   if (error) return { error: failure("enregistrer ton retour", { cause: error }) };
   refreshModule(id);
-  revalidatePath(`/modules/${id}/finish`);
+  revalidateModule(id);
   return { ok: true };
 }
 
@@ -416,9 +411,7 @@ export async function setAdminDoc(id: string, key: string, value: boolean): Prom
   const adminDocs = { ...((mod.admin_docs as Record<string, boolean>) ?? {}), [key]: value };
   const { error } = await supabase.from("module").update({ admin_docs: adminDocs }).eq("id", id);
   if (error) return { error: failure("enregistrer", { cause: error }) };
-  revalidatePath(`/modules/${id}`);
-  revalidatePath(`/modules/${id}/billing`);
-  revalidatePath("/billing");
+  revalidateModule(id);
   return { saved: true };
 }
 
@@ -430,8 +423,7 @@ export async function setHiddenFromToday(id: string, hidden: boolean): Promise<A
     .update({ hidden_from_today: hidden })
     .eq("id", id);
   if (error) return { error: failure("enregistrer", { cause: error }) };
-  revalidatePath(`/modules/${id}`);
-  revalidatePath("/dashboard");
+  revalidateModule(id);
   return { saved: true };
 }
 
@@ -441,8 +433,7 @@ export async function setSchoolTopics(id: string, text: string): Promise<AdminDo
   const supabase = await createClient();
   const { error } = await supabase.from("module").update({ school_topics: value }).eq("id", id);
   if (error) return { error: failure("enregistrer", { cause: error }) };
-  revalidatePath(`/modules/${id}`);
-  revalidatePath("/dashboard");
+  revalidateModule(id);
   return { saved: true };
 }
 

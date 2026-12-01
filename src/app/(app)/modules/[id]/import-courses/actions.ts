@@ -1,7 +1,7 @@
 "use server";
 
 import { orThrow } from "@/lib/supabase/result";
-import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 
 import { planCourseImport } from "@/lib/modules/course-import";
@@ -105,7 +105,6 @@ export async function importCourses(
     }
   }
 
-  revalidatePath(`/modules/${moduleId}`);
-  revalidatePath("/dashboard");
+  revalidateModule(moduleId);
   redirect(`/modules/${moduleId}/courses`);
 }

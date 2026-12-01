@@ -2,6 +2,7 @@
 
 import { orThrow } from "@/lib/supabase/result";
 import { revalidatePath } from "next/cache";
+import { revalidateModule } from "@/lib/revalidate";
 
 import { createClient } from "@/lib/supabase/server";
 import { failure, SESSION_EXPIRED } from "@/lib/messages";
@@ -33,7 +34,7 @@ export async function retainResource(moduleId: string, resourceId: string): Prom
     );
   if (error) return { error: failure("enregistrer", { cause: error }) };
 
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   revalidatePath("/resources");
   revalidatePath(`/resources/${resourceId}`);
   return { done: `Ressource retenue pour « ${mod.name} ».` };
@@ -48,7 +49,7 @@ export async function unretainResource(moduleId: string, resourceId: string): Pr
       .eq("module_id", moduleId)
       .eq("resource_id", resourceId),
   );
-  revalidatePath(`/modules/${moduleId}`);
+  revalidateModule(moduleId);
   revalidatePath(`/resources/${resourceId}`);
 }
 
