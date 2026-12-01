@@ -34,7 +34,7 @@ export function Section({
   useEffect(() => {
     try {
       const v = window.localStorage.getItem(key);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- préférence locale lue après hydratation
       if (v === "1" || v === "0") setOpen(v === "1");
     } catch {
       // Stockage indisponible : l'état par défaut reste.

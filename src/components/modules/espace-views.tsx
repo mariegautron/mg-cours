@@ -159,7 +159,7 @@ export function EspaceLayout({
           {children}
         </main>
         <div className="text-muted-foreground space-y-1 border-t px-4 py-3 text-xs max-lg:pb-24 lg:px-10">
-          <ContactLine tone="tu" />
+          <ContactLine tone="tu" token={data.token} />
           <p>Ce lien est personnel : ne le partage pas.</p>
         </div>
       </div>

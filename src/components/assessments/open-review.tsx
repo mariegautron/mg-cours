@@ -145,7 +145,7 @@ export function OpenReview({
     }
     return { values, versions };
     // L'état de départ ne sert qu'au premier rendu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- état de départ, premier rendu seulement
   }, []);
 
   const save = useCallback<FieldSaver>(
@@ -482,7 +482,7 @@ export function OpenReview({
     for (const c of submitted)
       for (const q of c.drawn) if (!map.has(q.questionId)) map.set(q.questionId, q);
     return [...map.values()];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- liste des questions figée à l’ouverture
   }, []);
   const currentQuestionId = questionId || questionsIndex[0]?.questionId || "";
   const currentQuestion = questionsIndex.find((q) => q.questionId === currentQuestionId);

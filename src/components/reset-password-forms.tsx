@@ -87,7 +87,7 @@ export function NewPasswordForm() {
     <Card className="card-featured w-full max-w-sm">
       <CardHeader>
         <h1>Nouveau mot de passe</h1>
-        <CardDescription>Au moins 8 caractères. Tu seras connectée juste après.</CardDescription>
+        <CardDescription>Au moins 10 caractères. Tu seras connectée juste après.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={keepFormValues(action)} className="space-y-4">

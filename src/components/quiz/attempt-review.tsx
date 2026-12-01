@@ -96,7 +96,7 @@ export function AttemptReview({
     if (!dirty || pending || state.error) return;
     const timer = setTimeout(save, AUTOSAVE_DELAY_MS);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- la saisie entière est dans snapshot
   }, [snapshot, dirty, pending, state.error]);
 
   // Alt + ← / → : copie précédente / suivante ; avertit avant de quitter avec une saisie non enregistrée.

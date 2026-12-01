@@ -16,8 +16,8 @@ describe("safeNext", () => {
 });
 
 describe("passwordProblem", () => {
-  it("exige 8 caractères et deux saisies identiques", () => {
-    expect(passwordProblem("court", "court")).toContain("au moins 8");
+  it("exige 10 caractères et deux saisies identiques", () => {
+    expect(passwordProblem("court", "court")).toContain("au moins 10");
     expect(passwordProblem("longlonglong", "autrechose")).toContain("pas identiques");
     expect(passwordProblem("longlonglong", "longlonglong")).toBeNull();
   });

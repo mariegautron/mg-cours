@@ -202,7 +202,7 @@ function BlockView({
         : "mx-auto max-w-full rounded-md";
       const picture = (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- fichier privé ou image de taille inconnue */}
           <img
             src={src}
             alt={block.alt}
@@ -211,7 +211,7 @@ function BlockView({
             className={lightSrc ? `${className} hidden dark:block` : className}
           />
           {lightSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
+            // eslint-disable-next-line @next/next/no-img-element -- fichier privé ou image de taille inconnue
             <img
               src={lightSrc}
               alt={block.alt}

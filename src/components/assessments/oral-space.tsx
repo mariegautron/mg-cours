@@ -153,7 +153,7 @@ export function OralSpace({
     values.rule = init.absenceRule;
     return { values, versions: init.versions };
     // L'état de départ ne sert qu'au premier rendu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- état de départ, premier rendu seulement
   }, []);
   const f = useOralFields(moduleId, assessmentId, subjectId, initial);
   const [currentId, setCurrentId] = useState(
@@ -182,7 +182,7 @@ export function OralSpace({
     } catch {
       // ignore
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- brouillon local lu une fois, après hydratation
   }, []);
   const [serverRewrite, setServerRewrite] = useState(!!init.serverRewrite);
   const [noteAt, setNoteAt] = useState<string | null>(init.noteAt);

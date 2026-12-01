@@ -69,7 +69,7 @@ export function HyperplanningCard({
     const found = matchServices(read.services, getModuleName());
     return found.length ? found : read.services;
     // Le nom est relu à chaque lecture de fichier, pas à chaque frappe.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nom du module lu une fois par fichier
   }, [read]);
 
   const service = read && chosen !== null ? read.services[chosen] : null;

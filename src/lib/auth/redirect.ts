@@ -5,7 +5,7 @@ export function safeNext(next: string | null | undefined, fallback = "/dashboard
   return next;
 }
 
-export const MIN_PASSWORD_LENGTH = 8;
+export const MIN_PASSWORD_LENGTH = 10;
 
 /** Vérifie un nouveau mot de passe saisi deux fois ; renvoie un message ou `null` si c'est bon. */
 export function passwordProblem(password: string, confirm: string): string | null {

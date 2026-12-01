@@ -93,7 +93,7 @@ export function HyperplanningImport({
     const found = matchServices(parsed.services, getModuleName());
     return found.length ? found : parsed.services;
     // Le nom est relu à chaque lecture de fichier, pas à chaque frappe.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nom du module lu une fois par fichier
   }, [parsed]);
 
   const service = parsed && chosen !== null ? parsed.services[chosen] : null;

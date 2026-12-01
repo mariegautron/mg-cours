@@ -27,8 +27,16 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  // Config manquante (ex. premier `pnpm dev` avant `.env.local`) : on n'impose pas d'auth.
-  if (!isSupabaseConfigured) return response;
+  // Config manquante : toléré en développement (premier lancement avant `.env.local`). En
+  // production, rien ne s'ouvre sans vérifier la connexion.
+  if (!isSupabaseConfigured) {
+    if (process.env.NODE_ENV !== "production") return response;
+    console.error("Configuration Supabase manquante");
+    return new NextResponse("Service indisponible : configuration manquante.", {
+      status: 500,
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
 
   const supabase = createServerClient(
     clientEnv.NEXT_PUBLIC_SUPABASE_URL,

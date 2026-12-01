@@ -205,7 +205,7 @@ export function resourceSlides(section: number, resource: Tables<"resource">): P
         section,
         label: readable,
         node: (
-          // eslint-disable-next-line @next/next/no-img-element
+          // eslint-disable-next-line @next/next/no-img-element -- fichier privé ou image de taille inconnue
           <img
             src={url}
             alt={readable}

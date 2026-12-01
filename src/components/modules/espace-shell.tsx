@@ -65,7 +65,7 @@ export function EspaceShell({
       ) : null}
       <main className="flex-1 p-4 sm:py-6">{children}</main>
       <div className="text-muted-foreground space-y-1 border-t px-4 py-3 text-xs">
-        <ContactLine tone="vous" />
+        <ContactLine tone="vous" token={token} />
         {publishedAt ? <p>Mise à jour le {frDate(publishedAt)}.</p> : null}
       </div>
     </div>

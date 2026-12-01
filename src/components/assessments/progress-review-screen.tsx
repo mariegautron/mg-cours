@@ -389,7 +389,7 @@ function RenduColumn({
             className="h-[70dvh] w-full rounded-lg border"
           />
         ) : (
-          // eslint-disable-next-line @next/next/no-img-element
+          // eslint-disable-next-line @next/next/no-img-element -- fichier privé ou image de taille inconnue
           <img
             src={fileHref(preview)}
             alt={`Dépôt : ${itemTitle(preview)}`}

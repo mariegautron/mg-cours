@@ -206,6 +206,10 @@ appliquer avant le déploiement.
   les fichiers déplacés changent : ses règles attendent le vote d'Arnaud. L'ancien suivi des US
   est dans `docs/archive/`, et deux journaux de décisions sont dans `docs/decisions/`. Rien ne
   change dans l'appli.
+- **Lot 13, sécurité** : en production, l'appli refuse de s'ouvrir si sa configuration manque. Un
+  **nouveau** mot de passe fait au moins 10 caractères (l'actuel reste valable). L'adresse de contact
+  des étudiant·es est celle de la personne à qui appartient le lien. **À faire par Arnaud**, dans
+  Supabase : fermer les inscriptions et demander 10 caractères au minimum.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

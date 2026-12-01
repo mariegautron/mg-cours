@@ -32,7 +32,7 @@ export function ProjectionThemeProvider({ children }: { children: React.ReactNod
 
   useEffect(() => {
     // Lecture après l'hydratation : le serveur ne connaît pas ce réglage local.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- préférence locale lue après hydratation
     setTheme(readStored());
   }, []);
 

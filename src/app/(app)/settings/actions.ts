@@ -13,6 +13,7 @@ import {
 } from "@/lib/settings/school-rules";
 import { readProfileForm, readSchoolForm } from "@/lib/settings/schema";
 import { createClient } from "@/lib/supabase/server";
+import { passwordProblem } from "@/lib/auth/redirect";
 import { failure } from "@/lib/messages";
 import { CLICKS_COOKIE } from "@/lib/clicks/clicks";
 import { DENSITY_COOKIE, readDensity } from "@/lib/settings/density";
@@ -234,8 +235,8 @@ export async function changePassword(
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
   if (!current) return { error: "Tape ton mot de passe actuel." };
-  if (password.length < 8) return { error: "Le mot de passe doit faire au moins 8 caractères." };
-  if (password !== confirm) return { error: "Les deux mots de passe ne sont pas identiques." };
+  const problem = passwordProblem(password, confirm);
+  if (problem) return { error: problem };
   const supabase = await createClient();
   // Mot de passe actuel vérifié par une reconnexion avec l'e-mail du compte (session prise).
   const {

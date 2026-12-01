@@ -160,7 +160,7 @@ export function QuizRunner({
     if (!online || (saveState !== "error" && saveState !== "dirty")) return;
     const timer = setTimeout(() => void flush(), 0);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seul le retour du réseau relance l’envoi
   }, [online]);
 
   // Le message « connexion rétablie » ne reste pas indéfiniment.
@@ -252,7 +252,7 @@ export function QuizRunner({
 
   useEffect(() => {
     if (remaining === 0 && !submitted.current && !submitting) void submit();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- la remise automatique ne dépend que du chrono
   }, [remaining]);
 
   useEffect(() => {
