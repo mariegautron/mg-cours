@@ -35,7 +35,7 @@ export interface UrgencyInput {
   /** Copies rendues et pas encore corrigées ou commentées (`listToCorrect`). */
   toCorrect: readonly {
     assessmentId: string;
-    title: string;
+    name: string;
     remaining: number;
     nextCopyId: string | null;
     /** Point d'étape sans note : des retours, pas des copies. */
@@ -72,8 +72,8 @@ export function moduleUrgencies(i: UrgencyInput): Urgency[] {
       key: `correct-${c.assessmentId}`,
       level: "warn",
       text: c.ungraded
-        ? `${c.title} : ${c.remaining} retour${many ? "s" : ""} à finir`
-        : `${c.title} : ${c.remaining} copie${many ? "s" : ""} à corriger`,
+        ? `${c.name} : ${c.remaining} retour${many ? "s" : ""} à finir`
+        : `${c.name} : ${c.remaining} copie${many ? "s" : ""} à corriger`,
       action: {
         id: "u-correct",
         label: c.ungraded ? `Finir les retours (${c.remaining})` : `Corriger (${c.remaining})`,

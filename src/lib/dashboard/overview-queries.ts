@@ -24,7 +24,11 @@ export async function listCourseProgress(): Promise<Map<string, { done: number; 
 export interface ToCorrect {
   assessmentId: string;
   moduleId: string;
+  /** Titre suivi de « · sans note » pour un point d'étape, et titre seul. */
   title: string;
+  name: string;
+  /** Point d'étape sans note : des retours, pas des copies. */
+  ungraded: boolean;
   moduleName: string;
   date: string | null;
   remaining: number;
@@ -165,6 +169,8 @@ export async function listToCorrect(limit = 3): Promise<ToCorrect[]> {
       assessmentId: a.id,
       moduleId: a.module_id,
       title: isUngradedReview(a) ? `${a.title} · sans note` : a.title,
+      name: a.title,
+      ungraded: isUngradedReview(a),
       moduleName: (a.module as { name: string } | null)?.name ?? "",
       date: a.date,
       remaining: todo.length,
