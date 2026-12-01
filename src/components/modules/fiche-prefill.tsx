@@ -6,8 +6,7 @@ import { extractFiche } from "@/app/(app)/modules/fiche-actions";
 import { FileDropZone } from "@/components/files/file-drop-zone";
 import type { FicheData } from "@/lib/modules/fiche";
 import { pendingFichePath, type PendingFiche } from "@/lib/modules/fiche-import";
-import { mimeOf, safeName } from "@/lib/storage/files";
-import { createClient } from "@/lib/supabase/client";
+import { uploadToStorage } from "@/lib/storage/upload";
 import { failure } from "@/lib/messages";
 
 const LABELS: Record<keyof FicheData, string> = {
@@ -69,15 +68,8 @@ export function FichePrefill({
   const [stored, setStored] = useState<PendingFiche | null>(null);
 
   async function store(file: File): Promise<PendingFiche | null> {
-    const supabase = createClient();
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return null;
-    const bucket = supabase.storage.from("module-documents");
-    if (stored) await bucket.remove([stored.path]);
-    const mime = mimeOf(file);
-    const path = pendingFichePath(auth.user.id, crypto.randomUUID(), safeName(file.name));
-    const { error } = await bucket.upload(path, file, { contentType: mime });
-    return error ? null : { path, name: file.name, size: file.size, mime };
+    const sent = await uploadToStorage("module-documents", file, pendingFichePath, stored?.path);
+    return sent.ok ? sent.file : null;
   }
 
   async function read(file: File, input: HTMLInputElement) {

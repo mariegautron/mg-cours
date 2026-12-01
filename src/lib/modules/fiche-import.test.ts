@@ -12,7 +12,7 @@ const UID = "11111111-1111-1111-1111-111111111111";
 
 describe("chemins de la fiche", () => {
   it("dépose en attente puis déplace dans le dossier du module", () => {
-    const pending = pendingFichePath(UID, "abc", "fiche.pdf");
+    const pending = pendingFichePath(UID, "abc-fiche.pdf");
     expect(pending).toBe(`${UID}/pending/abc-fiche.pdf`);
     expect(isPendingFichePath(pending, UID)).toBe(true);
     expect(moduleFichePath(UID, "mod1", pending)).toBe(`${UID}/mod1/abc-fiche.pdf`);

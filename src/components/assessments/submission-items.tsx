@@ -24,9 +24,7 @@ import {
   type SubmissionItemLike,
 } from "@/lib/projects/submission-items";
 import { lateLabel, lateMinutes, parisDayTime } from "@/lib/deposits/rules";
-import { mimeOf, safeName } from "@/lib/storage/files";
-import { createClient } from "@/lib/supabase/client";
-import { failure, SESSION_EXPIRED } from "@/lib/messages";
+import { uploadToStorage } from "@/lib/storage/upload";
 
 export interface SubmissionOwnerRow {
   owner: SubmissionOwner;
@@ -178,32 +176,16 @@ export function SubmissionItems({
     if (!check.ok) return setError(check.error);
     setBusy(file.name);
     setError(null);
-    const supabase = createClient();
-    const { data: auth, error: authError } = await supabase.auth.getUser();
-    if (!auth.user) {
-      setBusy(null);
-      return setError(
-        authError && !authError.message.toLowerCase().includes("session")
-          ? "Le fichier n’a pas pu être envoyé, réessaie."
-          : SESSION_EXPIRED,
-      );
-    }
-    const mime = mimeOf(file);
-    const path = `${auth.user.id}/${assessmentId}/submissions/${crypto.randomUUID()}-${safeName(file.name)}`;
-    const { error: uploadError } = await supabase.storage
-      .from(ASSESSMENT_FILES_BUCKET)
-      .upload(path, file, { contentType: mime });
-    if (uploadError) {
-      setBusy(null);
-      return setError(failure("déposer le fichier"));
-    }
-    const result = await registerSubmissionFile(
-      moduleId,
-      assessmentId,
-      row.owner,
-      { path, name: file.name, size: file.size, mime },
-      "",
+    const sent = await uploadToStorage(
+      ASSESSMENT_FILES_BUCKET,
+      file,
+      (userId, name) => `${userId}/${assessmentId}/submissions/${name}`,
     );
+    if (!sent.ok) {
+      setBusy(null);
+      return setError(sent.error);
+    }
+    const result = await registerSubmissionFile(moduleId, assessmentId, row.owner, sent.file, "");
     setBusy(null);
     if (result.error) return setError(result.error);
     setStatus(`Fichier ajouté pour ${row.name}.`);

@@ -186,6 +186,9 @@ appliquer avant le déploiement.
   seul calcul de l'heure de Paris sert aux rendus et aux QCM. Tous les e-mails (résultats, liens,
   questionnaire, QCM, facture) passent par la même fonction ; les expéditeurs ne changent pas, et un
   envoi qui plante donne un message au lieu d'une page d'erreur. Aucun e-mail n'a été envoyé pour essayer.
+- **Lot 6, envoi de fichiers** : les six écrans qui envoient un fichier depuis le navigateur (documents
+  du module, deux écrans de fiche de l'école, ressources, sujets, rendus ajoutés par Marie) partagent la
+  même fonction et les mêmes messages. Une fiche en attente n'est retirée qu'une fois la nouvelle envoyée.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès

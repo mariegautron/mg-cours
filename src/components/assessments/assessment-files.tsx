@@ -21,9 +21,7 @@ import {
   assessmentFileUrl,
   type AssessmentFile,
 } from "@/lib/assessments/files";
-import { mimeOf, safeName } from "@/lib/storage/files";
-import { createClient } from "@/lib/supabase/client";
-import { failure, SESSION_EXPIRED } from "@/lib/messages";
+import { uploadToStorage } from "@/lib/storage/upload";
 
 /** US-90 : fichiers joints au sujet (extrait de code, questions…), téléchargés, jamais affichés. */
 export function AssessmentFiles({
@@ -49,34 +47,17 @@ export function AssessmentFiles({
 
     setUploading(file.name);
     setState({});
-    const supabase = createClient();
-    const { data: auth, error: authError } = await supabase.auth.getUser();
-    if (!auth.user) {
+    const sent = await uploadToStorage(
+      ASSESSMENT_FILES_BUCKET,
+      file,
+      (userId, name) => `${userId}/${assessmentId}/${name}`,
+    );
+    if (!sent.ok) {
       setUploading(null);
-      return setState({
-        error:
-          authError && !authError.message.toLowerCase().includes("session")
-            ? "Le fichier n’a pas pu être envoyé, réessaie."
-            : SESSION_EXPIRED,
-      });
-    }
-    const mime = mimeOf(file);
-    const path = `${auth.user.id}/${assessmentId}/${crypto.randomUUID()}-${safeName(file.name)}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from(ASSESSMENT_FILES_BUCKET)
-      .upload(path, file, { contentType: mime });
-    if (uploadError) {
-      setUploading(null);
-      return setState({ error: failure("déposer le fichier") });
+      return setState({ error: sent.error });
     }
 
-    const result = await registerAssessmentFile(assessmentId, {
-      path,
-      name: file.name,
-      size: file.size,
-      mime,
-    });
+    const result = await registerAssessmentFile(assessmentId, sent.file);
     setUploading(null);
     if (result.error) return setState({ error: result.error });
     setState({ status: "Fichier déposé." });

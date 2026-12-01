@@ -17,10 +17,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { agreementTitle, sortAgreements, type DocumentKind } from "@/lib/modules/documents";
-import { mimeOf, safeName } from "@/lib/storage/files";
-import { createClient } from "@/lib/supabase/client";
+import { uploadToStorage } from "@/lib/storage/upload";
 import type { Tables } from "@/types/db";
-import { SESSION_EXPIRED } from "@/lib/messages";
 
 const MAX_BYTES = 50 * 1024 * 1024;
 const EXTENSIONS = /\.(pdf|docx?|odt)$/i;
@@ -58,37 +56,17 @@ export function DocumentSlot({
 
     setUploading(file.name);
     setState({});
-    const supabase = createClient();
-    // getUser() peut échouer sans que la session soit finie (réseau, verrou) : on relit la session
-    // locale avant de conclure à « session expirée ».
-    const { data: auth } = await supabase.auth.getUser();
-    const user = auth.user ?? (await supabase.auth.getSession()).data.session?.user ?? null;
-    if (!user) {
-      setUploading(null);
-      return setState({ error: SESSION_EXPIRED });
-    }
-    const mime = mimeOf(file);
-    const path = `${user.id}/${moduleId}/${crypto.randomUUID()}-${safeName(file.name)}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("module-documents")
-      .upload(path, file, { contentType: mime });
-    if (uploadError) {
-      setUploading(null);
-      return setState({ error: "Le fichier n’a pas pu être envoyé. Réessaie." });
-    }
-
-    const result = await registerModuleDocument(
-      moduleId,
-      kind,
-      {
-        path,
-        name: file.name,
-        size: file.size,
-        mime,
-      },
-      { label, signedOn },
+    const sent = await uploadToStorage(
+      "module-documents",
+      file,
+      (userId, name) => `${userId}/${moduleId}/${name}`,
     );
+    if (!sent.ok) {
+      setUploading(null);
+      return setState({ error: sent.error });
+    }
+
+    const result = await registerModuleDocument(moduleId, kind, sent.file, { label, signedOn });
     setUploading(null);
     if (result.error) return setState({ error: result.error });
     setState({ saved: true });

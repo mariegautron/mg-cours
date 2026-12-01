@@ -19,9 +19,8 @@ import {
   resourceFileUrl,
   type ResourceFile,
 } from "@/lib/resources/files";
-import { mimeOf, safeName } from "@/lib/storage/files";
-import { createClient } from "@/lib/supabase/client";
-import { failure, SESSION_EXPIRED } from "@/lib/messages";
+import { uploadToStorage } from "@/lib/storage/upload";
+import { failure } from "@/lib/messages";
 
 export function ResourceFiles({
   resourceId,
@@ -46,29 +45,17 @@ export function ResourceFiles({
 
     setUploading(file.name);
     setState({});
-    const supabase = createClient();
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) {
+    const sent = await uploadToStorage(
+      RESOURCE_FILES_BUCKET,
+      file,
+      (userId, name) => `${userId}/${resourceId}/${name}`,
+    );
+    if (!sent.ok) {
       setUploading(null);
-      return setState({ error: SESSION_EXPIRED });
-    }
-    const mime = mimeOf(file);
-    const path = `${auth.user.id}/${resourceId}/${crypto.randomUUID()}-${safeName(file.name)}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from(RESOURCE_FILES_BUCKET)
-      .upload(path, file, { contentType: mime });
-    if (uploadError) {
-      setUploading(null);
-      return setState({ error: failure("déposer le fichier") });
+      return setState({ error: sent.error });
     }
 
-    const result = await registerResourceFile(resourceId, {
-      path,
-      name: file.name,
-      size: file.size,
-      mime,
-    });
+    const result = await registerResourceFile(resourceId, sent.file);
     setUploading(null);
     if (result.error) return setState({ error: result.error });
     setState({ status: "Fichier déposé." });

@@ -15,8 +15,8 @@ export interface PendingFiche {
 
 const PENDING_DIR = "pending";
 
-export function pendingFichePath(userId: string, uuid: string, safeFileName: string): string {
-  return `${userId}/${PENDING_DIR}/${uuid}-${safeFileName}`;
+export function pendingFichePath(userId: string, uniqueName: string): string {
+  return `${userId}/${PENDING_DIR}/${uniqueName}`;
 }
 
 /** Le chemin doit être un dépôt en attente de l'utilisatrice, sans échappement de dossier. */

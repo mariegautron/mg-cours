@@ -12,8 +12,7 @@ import { Button } from "@/components/ui/button";
 import type { FicheData } from "@/lib/modules/fiche";
 import { pendingFichePath, type PendingFiche } from "@/lib/modules/fiche-import";
 import { failure } from "@/lib/messages";
-import { mimeOf, safeName } from "@/lib/storage/files";
-import { createClient } from "@/lib/supabase/client";
+import { uploadToStorage } from "@/lib/storage/upload";
 
 type Phase =
   | { kind: "idle" }
@@ -84,15 +83,13 @@ export function FicheCard({
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   async function store(file: File): Promise<PendingFiche | null> {
-    const supabase = createClient();
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return null;
-    const bucket = supabase.storage.from("module-documents");
-    if (keptRef.current) await bucket.remove([keptRef.current.path]);
-    const mime = mimeOf(file);
-    const path = pendingFichePath(auth.user.id, crypto.randomUUID(), safeName(file.name));
-    const { error } = await bucket.upload(path, file, { contentType: mime });
-    return error ? null : { path, name: file.name, size: file.size, mime };
+    const sent = await uploadToStorage(
+      "module-documents",
+      file,
+      pendingFichePath,
+      keptRef.current?.path,
+    );
+    return sent.ok ? sent.file : null;
   }
 
   async function read(file: File, input: HTMLInputElement) {
