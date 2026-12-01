@@ -118,7 +118,7 @@ export default async function StudentPage({ params }: PageProps<"/students/[id]"
   const summaryLink = "underline underline-offset-2 hover:no-underline";
 
   return (
-    <div className="max-w-5xl space-y-4">
+    <div className="space-y-4">
       <PageHeader
         title={`${student.first_name} ${student.last_name}`}
         meta={[

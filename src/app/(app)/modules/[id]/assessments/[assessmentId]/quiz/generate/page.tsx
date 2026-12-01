@@ -43,7 +43,7 @@ export default async function GenerateQuizPage({
   });
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="page-reading space-y-6">
       <div className="space-y-1">
         <Link
           href={back}

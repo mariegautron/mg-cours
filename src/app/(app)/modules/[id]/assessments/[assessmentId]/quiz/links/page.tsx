@@ -68,7 +68,7 @@ export default async function QuizLinksPage({
   const card = "bg-card rounded-xl border p-5";
 
   return (
-    <div className="flex max-w-7xl flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <PageHeader
         title="Liens et suivi des copies"
         status={

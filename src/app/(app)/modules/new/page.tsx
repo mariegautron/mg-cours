@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Nouveau module" };
 export default async function NewModulePage() {
   const schools = await listSchools();
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
+    <div className="space-y-4">
       <nav aria-label="Fil d’Ariane" className="text-muted-foreground text-sm">
         <Link href="/modules" className="underline-offset-2 hover:underline">
           Modules

@@ -57,7 +57,7 @@ export default async function ModuleGroupsPage({ params }: PageProps<"/modules/[
     href: `/modules/${id}/groups/wizard`,
   };
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="space-y-6">
       <section aria-labelledby="groups">
         <PageHeader
           title={<span id="groups">Étudiant·es et groupes</span>}

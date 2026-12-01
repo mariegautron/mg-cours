@@ -354,7 +354,7 @@ export function GradingSession({
         className={cn(
           withNav &&
             !focused &&
-            "gap-3 min-[1200px]:grid min-[1200px]:grid-cols-[200px_minmax(0,1fr)]",
+            "gap-3 min-[1200px]:grid min-[1200px]:grid-cols-[12.5rem_minmax(0,1fr)]",
         )}
       >
         {withNav && !focused ? (

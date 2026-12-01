@@ -35,7 +35,7 @@ export default async function CourseQuestionsPage({
     .map((q) => ({ id: q.id, label: q.name, hint: q.category || undefined }));
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="page-reading space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1>Questions de la séance : {course.title}</h1>

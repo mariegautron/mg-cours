@@ -159,7 +159,7 @@ export default async function CoursePage({
     <div className="space-y-4">
       {/* Colonne de travail d'au moins 560 px : sous ~1 400 px utiles, la liste des séances passe
           en liste repliée en haut ; attendus, évaluation et quiz passent toujours sous la séance. */}
-      <div className="min-[1680px]:hidden">
+      <div className="min-[2520px]:hidden">
         <SessionList
           layout="drawer"
           moduleId={id}
@@ -171,7 +171,7 @@ export default async function CoursePage({
         />
       </div>
       <div className="flex items-start gap-4">
-        <div className="hidden min-[1680px]:block">
+        <div className="hidden min-[2520px]:block">
           <SessionList
             moduleId={id}
             courses={courses}

@@ -43,7 +43,7 @@ export default async function QuizTrialPage({
     }));
   } catch (e) {
     return (
-      <div className="mx-auto max-w-xl space-y-3 p-6">
+      <div className="page-reading space-y-3">
         <h1>Essai impossible</h1>
         <p role="alert">{e instanceof DrawError ? e.message : "Le tirage a échoué."}</p>
         <Button asChild variant="secondary">
@@ -54,7 +54,7 @@ export default async function QuizTrialPage({
   }
 
   return (
-    <div className="mx-auto max-w-3xl p-4">
+    <div className="page-reading">
       <QuizRunner
         token="essai"
         title={quiz.title}

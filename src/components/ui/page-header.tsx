@@ -163,9 +163,9 @@ export function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="space-y-3.5">
-      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <div className="max-w-3xl min-w-0">
+    <div data-page-header className="space-y-3.5">
+      <header className="flex min-h-14.5 flex-wrap items-start gap-x-4 gap-y-3 md:flex-nowrap">
+        <div className="min-w-0 flex-1 basis-60">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1>{title}</h1>
             {status}
@@ -190,7 +190,7 @@ export function PageHeader({
             </details>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 md:shrink-0 md:justify-end">
           {children}
           <MoreMenu items={more} srLabel="d’actions sur cette page" />
           {secondary.map((action) =>

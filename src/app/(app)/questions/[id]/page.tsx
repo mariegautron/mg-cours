@@ -37,7 +37,7 @@ export default async function QuestionPage({ params, searchParams }: PageProps<"
   const points = Number(q.default_points);
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="page-reading space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1>{q.name}</h1>

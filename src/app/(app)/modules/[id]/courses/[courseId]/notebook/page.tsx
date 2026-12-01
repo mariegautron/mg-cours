@@ -64,7 +64,7 @@ export default async function CourseNotebookPage({
   }));
 
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="page-reading space-y-8">
       <div className="space-y-2">
         <p className="text-muted-foreground text-sm">
           <Link href={`/modules/${id}/courses`} className="underline underline-offset-2">

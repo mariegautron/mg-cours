@@ -6,9 +6,9 @@ import { Skeleton } from "@/components/ui/skeleton";
  * route. Purement décoratif (`aria-hidden`) : c'est `NavigationStatusProvider` qui annonce
  * « Chargement… » une seule fois, via `RouteLoadingMarker`.
  */
-export function PageSkeleton({ className = "max-w-3xl" }: { className?: string }) {
+export function PageSkeleton() {
   return (
-    <div aria-hidden className={`${className} space-y-6`} data-slot="page-skeleton">
+    <div aria-hidden className="space-y-6" data-slot="page-skeleton">
       <RouteLoadingMarker />
       <div className="space-y-2">
         <Skeleton className="h-8 w-2/3 max-w-sm" />

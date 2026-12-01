@@ -36,7 +36,7 @@ export default async function ImportCoursesPage({
   const courses = chosen ? await getImportableCourses(chosen.id) : [];
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="page-reading space-y-6">
       <div>
         <h1 className="mt-2">Importer des séances d’un autre module</h1>
         <p className="text-muted-foreground">

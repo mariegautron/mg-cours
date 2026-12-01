@@ -82,7 +82,7 @@ export default async function StartCoursePage({
     : null;
 
   return (
-    <div className="mx-auto max-w-[112rem] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Avant de commencer"
         meta={`Séance ${position + 1}${when ? ` · ${when}` : ""} · ${course.title}`}

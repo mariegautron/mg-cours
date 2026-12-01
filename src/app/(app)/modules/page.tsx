@@ -121,7 +121,7 @@ export default async function ModulesPage({ searchParams }: PageProps<"/modules"
         return (
           <li
             key={m.id}
-            className="flex min-h-[84px] flex-wrap items-center gap-3 border-t py-3 first:border-t-0"
+            className="flex min-h-21 flex-wrap items-center gap-3 border-t py-3 first:border-t-0"
           >
             <Link
               href={`/modules/${m.id}`}

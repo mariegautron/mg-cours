@@ -25,7 +25,7 @@ export default async function DrawnQuestionsPage({
   const drawn = drawnQuestions(attempt.drawn);
 
   return (
-    <div className="max-w-3xl space-y-5">
+    <div className="page-reading space-y-5">
       <Link
         href={`/modules/${id}/assessments/${assessmentId}/quiz/links#follow`}
         className="text-muted-foreground text-sm underline underline-offset-2"

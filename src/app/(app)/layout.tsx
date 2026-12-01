@@ -10,6 +10,8 @@ import { PlaceNav, PlaceNavProvider } from "@/components/nav/place-nav";
 import { OpenOnHash } from "@/components/nav/open-on-hash";
 import { GlobalSearch } from "@/components/search/global-search";
 import { NavigationStatusProvider } from "@/components/navigation-status";
+import { PAGE_FRAME } from "@/components/ui/layouts";
+import { cn } from "@/lib/utils";
 import { OfflineBanner } from "@/components/offline-banner";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { chipLabels } from "@/lib/nav/module-chips";
@@ -97,7 +99,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       </a>
       <ModuleNavProvider>
         <PlaceNavProvider>
-          <div className="flex min-h-dvh flex-col">
+          <div data-app-frame className="flex min-h-dvh flex-col">
             <TopBar modules={chips} email={user.email ?? ""} />
             <header className="flex h-14 items-center justify-end gap-2 border-b px-4 md:hidden">
               <GlobalSearch variant="icon" />
@@ -107,7 +109,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             <main
               id="contenu"
               tabIndex={-1}
-              className="group/page flex min-w-0 flex-1 flex-col p-4 pb-20 outline-none md:px-7 md:pt-4.5 md:pb-6"
+              className={cn(
+                PAGE_FRAME,
+                "group/page flex min-w-0 flex-1 flex-col pt-4 pb-20 outline-none md:pt-4.5 md:pb-6",
+              )}
             >
               <PlaceNav />
               <OpenOnHash />

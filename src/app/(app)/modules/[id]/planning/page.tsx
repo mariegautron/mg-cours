@@ -15,7 +15,7 @@ export default async function PlanningPage({ params }: PageProps<"/modules/[id]/
   const days = buildPlanning(data.sessions);
 
   return (
-    <div className="mx-auto max-w-[112rem] space-y-5">
+    <div className="space-y-5">
       <PageHeader title="Planning" meta="Les jours, les séances et leur déroulé heure par heure." />
       <PlanningView days={days} moduleId={id} />
     </div>

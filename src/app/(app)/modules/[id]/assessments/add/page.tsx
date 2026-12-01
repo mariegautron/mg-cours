@@ -31,7 +31,7 @@ export default async function AddAssessmentPage({
   );
 
   return (
-    <div className="mx-auto max-w-[112rem] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Ajouter une évaluation"
         meta="Crée-la, ou pars de quelque chose qui existe déjà."

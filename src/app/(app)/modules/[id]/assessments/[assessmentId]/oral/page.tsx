@@ -130,7 +130,7 @@ export default async function OralPage({
   });
 
   return (
-    <div className="mx-auto max-w-[96rem] space-y-3">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1>Faire passer l’oral</h1>
         {/* Même repère que les autres évaluations : l'état du sujet, et la préparation complète

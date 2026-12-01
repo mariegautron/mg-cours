@@ -33,7 +33,7 @@ export default async function ResourceHistoryPage({
   if (!resource) notFound();
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="page-reading space-y-6">
       <div>
         <h1>Historique — {resource.title}</h1>
         <p className="text-muted-foreground">

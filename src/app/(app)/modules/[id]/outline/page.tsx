@@ -120,7 +120,7 @@ export default async function ModuleOutlinePage({ params }: PageProps<"/modules/
         : null;
 
   return (
-    <div className="mx-auto max-w-[112rem] space-y-5">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader
           title="Progression pédagogique"

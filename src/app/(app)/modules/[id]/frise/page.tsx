@@ -33,7 +33,7 @@ export default async function FrisePage({ params }: PageProps<"/modules/[id]/fri
   const card = "bg-card rounded-xl border p-5 shadow-sm";
 
   return (
-    <div className="mx-auto max-w-[112rem] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Espace étudiant·es"
         status={

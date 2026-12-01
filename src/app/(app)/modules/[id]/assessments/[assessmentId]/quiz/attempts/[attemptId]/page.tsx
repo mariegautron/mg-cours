@@ -57,7 +57,7 @@ export default async function AttemptPage({
   };
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="page-reading space-y-6">
       <h1>
         Copie de {student.first_name} {student.last_name}
       </h1>

@@ -26,7 +26,7 @@ export default async function ConsignesPreviewPage({
   const criteria = evaluatedCriteria(assessment.grading_grid?.criteria ?? []);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    <div className="page-reading space-y-4">
       <div
         role="note"
         className="bg-muted border-status-todo flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"

@@ -67,7 +67,7 @@ export default async function ResourcePage({ params, searchParams }: PageProps<"
   });
 
   return (
-    <div className="flex max-w-7xl flex-col gap-5 lg:flex-row lg:items-start">
+    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
       <section aria-labelledby="res-title" className={`${card} min-w-0 flex-[3_1_0] space-y-4`}>
         <PageHeader
           title={<span id="res-title">{resource.title}</span>}

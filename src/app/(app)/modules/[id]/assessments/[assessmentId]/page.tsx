@@ -345,7 +345,7 @@ export default async function AssessmentPage({
         </Notice>
       ) : null}
 
-      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_290px]">
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_21.25rem]">
         <div className="min-w-0">
           <ObjectTabs label="Parties de l’évaluation" actionId="ev-tabs" tabs={tabs} />
         </div>

@@ -53,7 +53,7 @@ export default async function MakeupsPage({
   );
 
   return (
-    <div className="max-w-6xl space-y-5">
+    <div className="space-y-5">
       {created ? (
         <div role="status" className="border-status-ready bg-muted space-y-1 rounded-xl border p-4">
           <p className="font-semibold">

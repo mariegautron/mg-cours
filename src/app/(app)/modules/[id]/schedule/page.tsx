@@ -14,7 +14,7 @@ export default async function ModuleSchedulePage({ params }: PageProps<"/modules
   if (!mod) notFound();
 
   return (
-    <div className="max-w-2xl space-y-6">
+    <div className="page-reading space-y-6">
       <PageHeader
         title="Importer des dates"
         meta={

@@ -79,7 +79,7 @@ export default async function ClosedCoursePage({
     : null;
 
   return (
-    <div className="grid max-w-5xl gap-6 lg:grid-cols-[3fr_2fr]">
+    <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
       <section aria-labelledby="closed" className="bg-card space-y-4 rounded-xl border p-6">
         <div>
           <h1 id="closed">Séance {position + 1} clôturée</h1>

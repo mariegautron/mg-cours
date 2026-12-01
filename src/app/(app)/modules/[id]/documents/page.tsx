@@ -18,7 +18,7 @@ export default async function ModuleDocumentsPage({
   if (!mod) notFound();
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="Documents"
         meta={

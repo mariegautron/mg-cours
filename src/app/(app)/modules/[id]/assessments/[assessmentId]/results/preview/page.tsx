@@ -39,7 +39,7 @@ export default async function ResultsPreviewPage({
   if (!sheet) notFound();
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    <div className="space-y-4">
       <div
         role="note"
         className="bg-muted border-status-todo flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm"

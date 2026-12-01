@@ -92,7 +92,7 @@ export default async function QuizResultsPage({
     ) : null;
 
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <div className="space-y-1">
         <h1>Résultats du QCM</h1>
         <p className="text-muted-foreground">

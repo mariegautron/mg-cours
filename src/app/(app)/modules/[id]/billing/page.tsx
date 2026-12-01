@@ -66,7 +66,7 @@ export default async function ModuleBillingPage({ params }: PageProps<"/modules/
   const points = blockers.length + missing.length;
 
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="page-reading space-y-8">
       <PageHeader title="Facture" />
 
       {isPaid(mod.iceberg_state) && mod.finished_at ? (

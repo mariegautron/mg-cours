@@ -67,7 +67,7 @@ export default async function ModuleProjectPage({ params }: PageProps<"/modules/
   const hasThemes = !!project && project.themes.length > 0;
 
   return (
-    <div className="mx-auto max-w-[112rem] space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Projet fil rouge"
         meta={

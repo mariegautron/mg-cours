@@ -34,7 +34,7 @@ export default async function ModuleCoursesPage({ params }: PageProps<"/modules/
 
   if (courses.length === 0) {
     return (
-      <div className="max-w-3xl space-y-4">
+      <div className="space-y-4">
         <PageHeader title="Séances" primary={add(id)} secondary={[reuse(id)]} />
         <EmptyState
           title="Aucune séance"
@@ -47,7 +47,7 @@ export default async function ModuleCoursesPage({ params }: PageProps<"/modules/
   const emptySessions = await listEmptySessions(id);
   const hours = checkPlannedHours(totalPlannedHours(courses), mod.total_hours);
   return (
-    <div className="max-w-4xl space-y-4">
+    <div className="space-y-4">
       <PageHeader
         title="Séances"
         meta={

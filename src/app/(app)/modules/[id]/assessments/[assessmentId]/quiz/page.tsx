@@ -46,7 +46,7 @@ export default async function QuizPage({
 
   if (!quiz) {
     return (
-      <div className="max-w-3xl space-y-6">
+      <div className="page-reading space-y-6">
         {heading}
         {errorBox}
         {assessment.is_group_grade ? (
@@ -141,7 +141,7 @@ export default async function QuizPage({
   const card = "bg-card rounded-xl border p-5";
 
   return (
-    <div className="max-w-6xl space-y-4">
+    <div className="space-y-4">
       <PageHeader
         title={`QCM · ${quiz.title}`}
         meta={`${submitted} copie${submitted > 1 ? "s" : ""} rendue${submitted > 1 ? "s" : ""} sur ${attempts.length}${toReview ? ` · ${toReview} à relire` : ""}`}

@@ -83,7 +83,7 @@ export default async function FinishModulePage({ params }: PageProps<"/modules/[
   const card = "bg-card rounded-xl border p-5";
 
   return (
-    <div className="flex max-w-6xl flex-col gap-5 lg:flex-row lg:items-start">
+    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
       <section aria-labelledby="tm" className={`${card} min-w-0 flex-[3_1_0] space-y-3`}>
         <PageHeader
           title={<span id="tm">Terminer le module</span>}

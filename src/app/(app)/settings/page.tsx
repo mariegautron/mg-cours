@@ -49,7 +49,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const topClicks = await listTopClicks();
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="space-y-6">
       {backTo ? (
         <Link href={backTo} className="text-sm underline underline-offset-2">
           {backStudent

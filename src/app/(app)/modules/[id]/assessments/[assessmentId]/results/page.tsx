@@ -150,7 +150,7 @@ export default async function ResultsPage({
   ];
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title={allDone ? "Tout est corrigé : envoyer les résultats" : "Envoyer les résultats"}
         meta={`${assessment.title}${people ? ` · ${people} personne${people > 1 ? "s" : ""}` : ""}. Rien ne part avant ta confirmation.`}

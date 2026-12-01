@@ -289,8 +289,8 @@ export function RenduReview({
           "min-h-0 flex-1 gap-3 lg:grid",
           view !== "copy" && "lg:hidden",
           withRendu
-            ? "min-[1200px]:grid-cols-[200px_minmax(0,1fr)_360px] lg:grid-cols-[minmax(0,1fr)_360px]"
-            : "min-[1200px]:grid-cols-[200px_minmax(0,1fr)]",
+            ? "lg:grid-cols-[minmax(0,1fr)_22.5rem] min-[112.5rem]:grid-cols-[12.5rem_minmax(0,1fr)_22.5rem]"
+            : "min-[112.5rem]:grid-cols-[12.5rem_minmax(0,1fr)]",
           "max-lg:space-y-3",
         )}
       >

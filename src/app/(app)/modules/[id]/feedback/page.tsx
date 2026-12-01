@@ -59,7 +59,7 @@ export default async function FeedbackPage({ params }: PageProps<"/modules/[id]/
   const card = "bg-card rounded-xl border p-5";
 
   return (
-    <div className="max-w-5xl space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Avis des étudiant·es"
         meta="Un questionnaire anonyme : les réponses n’ont aucun lien avec une personne."

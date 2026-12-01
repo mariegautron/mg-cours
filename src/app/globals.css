@@ -349,13 +349,27 @@
 /* Taille du texte (réglage de Marie, cookie `text-size`) : tout est en rem, donc tout suit.
    Elle se combine avec la densité (corps 14 ou 15 px, plus bas). */
 html[data-text-size="large"] {
+  --text-scale: 1.125;
   font-size: 112.5%;
 }
 html[data-text-size="xlarge"] {
+  --text-scale: 1.25;
   font-size: 125%;
 }
-/* Densité (DA « Atelier ») : la racine reste à 16 px pour que l'échelle tombe juste ; seul le
-   corps change : 14 px en « Compacte » (défaut), 15 px en « Confortable ». */
+/* Grand écran : l'appli s'agrandit au lieu de s'étaler (16 px jusqu'à 1440 px de large, 24 px dès
+   2160 px). Toute dimension de mise en page est donc en rem. Dans l'appli seulement
+   (`data-app-frame`) : la projection et les pages des étudiant·es gardent leur taille. En rem et
+   non en px : la taille choisie dans le navigateur et le réglage ci-dessus comptent toujours. */
+html:has([data-app-frame]) {
+  font-size: calc(clamp(1rem, 100vw / 90, 1.5rem) * var(--text-scale, 1));
+}
+/* Page de lecture ou de formulaire : l'en-tête garde la largeur du cadre, seuls les blocs sont
+   limités à une largeur lisible. */
+.page-reading > :not([data-page-header]) {
+  max-width: 56rem;
+}
+/* Densité (DA « Atelier ») : elle ne change que le corps, pas la racine : 14 px en « Compacte »
+   (défaut), 15 px en « Confortable », pour une racine à 16 px. */
 html[data-density="compact"] body {
   font-size: 0.875rem;
 }

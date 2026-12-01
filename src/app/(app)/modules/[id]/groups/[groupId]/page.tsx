@@ -50,7 +50,7 @@ export default async function GroupPage({ params }: PageProps<"/modules/[id]/gro
   ).filter((g) => g.assessment?.module_id === id);
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="page-reading space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1>{group.name}</h1>

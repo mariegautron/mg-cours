@@ -37,7 +37,7 @@ export default async function ExpectationsPage({
   const doc = documents.find((d) => d.kind === "school_expectations") ?? null;
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         title="Attendus et couverture"
         meta="Objectifs du module et de chaque unité, lus dans la fiche de l’école."

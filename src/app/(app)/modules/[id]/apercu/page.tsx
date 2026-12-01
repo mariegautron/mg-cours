@@ -17,7 +17,7 @@ export default async function PreviewChooserPage({ params }: PageProps<"/modules
   const students = notebookStudents(await listModuleGroups(id));
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="page-reading space-y-4">
       <h1>Voir l’espace d’un·e étudiant·e</h1>
       <p className="text-muted-foreground">
         Aperçu en lecture seule, avec ce qui serait publié si tu cliquais « Mettre à jour ». Rien

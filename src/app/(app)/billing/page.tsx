@@ -82,7 +82,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
   );
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="space-y-6">
       <div>
         <h1>Facturation</h1>
         <p className="text-muted-foreground">

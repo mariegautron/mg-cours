@@ -65,7 +65,7 @@ export default async function AppreciationsPage({
   const { overview, groupRows } = await loadClassOverview(id);
 
   return (
-    <div className="max-w-6xl space-y-5">
+    <div className="space-y-5">
       <PageHeader
         title="Appréciations"
         meta={

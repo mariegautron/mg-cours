@@ -115,7 +115,7 @@ export async function ProgressReviewPage({
   const back = `/modules/${moduleId}/assessments/${assessment.id}`;
 
   return (
-    <div className="mx-auto max-w-[96rem] space-y-3">
+    <div className="space-y-3">
       <Link href={back} className="text-sm underline underline-offset-2">
         ← {assessment.title}
       </Link>
