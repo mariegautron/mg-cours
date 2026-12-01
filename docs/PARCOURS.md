@@ -31,8 +31,9 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
 Écrit le 1er décembre, **pas encore vu à l'écran** (typecheck et lint seulement). À vérifier à
 2560 × 1440 et à 1366 × 768 : titre, boutons et bord gauche ne bougent pas d'un onglet à l'autre.
 
-- **Cadre commun** (b01f906) : même largeur (105 rem) et mêmes marges partout. Sur grand écran,
-  l'appli s'agrandit (16 px jusqu'à 1440 px de large, 24 px dès 2160 px) ; le réglage « Taille du
+- **Cadre commun** (b01f906) : même largeur (120 rem) et mêmes marges partout. Sur grand écran,
+  l'appli s'agrandit à peine (16 px jusqu'à 1440 px de large, 18 px à 2560 px ; d'abord 24 px et
+  105 rem, jugé beaucoup trop zoomé par Arnaud) ; le réglage « Taille du
   texte » s'y ajoute. La projection et les pages des étudiant·es ne changent pas.
 - **Urgences** (b441145) : `lib/modules/urgency.ts`. Ordre : échéance dépassée, copies rendues à
   corriger ou retours à finir, séances passées à clôturer, séance dans les 7 jours, action de la

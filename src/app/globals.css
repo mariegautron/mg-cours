@@ -356,12 +356,12 @@ html[data-text-size="xlarge"] {
   --text-scale: 1.25;
   font-size: 125%;
 }
-/* Grand écran : l'appli s'agrandit au lieu de s'étaler (16 px jusqu'à 1440 px de large, 24 px dès
-   2160 px). Toute dimension de mise en page est donc en rem. Dans l'appli seulement
+/* Grand écran : l'appli s'agrandit à peine (16 px jusqu'à 1440 px de large, 18 px à 2560 px), le
+   cadre prend le reste. Toute dimension de mise en page est donc en rem. Dans l'appli seulement
    (`data-app-frame`) : la projection et les pages des étudiant·es gardent leur taille. En rem et
    non en px : la taille choisie dans le navigateur et le réglage ci-dessus comptent toujours. */
 html:has([data-app-frame]) {
-  font-size: calc(clamp(1rem, 100vw / 90, 1.5rem) * var(--text-scale, 1));
+  font-size: calc(clamp(1rem, 1rem + (100vw - 90rem) / 560, 1.125rem) * var(--text-scale, 1));
 }
 /* Page de lecture ou de formulaire : l'en-tête garde la largeur du cadre, seuls les blocs sont
    limités à une largeur lisible. */

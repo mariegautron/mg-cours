@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
  * Cadre commun : même largeur et mêmes marges pour la barre du haut et toutes les pages. Aucune page
  * ne pose sa propre largeur ; une largeur de lecture se pose sur un bloc (ou `.page-reading`).
  */
-export const PAGE_FRAME = "mx-auto w-full max-w-[105rem] px-4 md:px-8";
+export const PAGE_FRAME = "mx-auto w-full max-w-[120rem] px-4 md:px-8";
 
 interface LayoutBlock {
   className?: string;
