@@ -213,6 +213,8 @@ appliquer avant le déploiement.
 - **Lot 14, espace étudiant·es** : les vues sont rangées dans sept fichiers, sans changement prévu à
   l'écran. À ouvrir une fois : accueil, évaluations, cours, documents, projet, notes, et l'aperçu côté
   Marie. L'assistant de groupes et l'écran d'oral n'ont pas été repris.
+- **Bandes de chiffres** (1er décembre, après la mise en ligne) : la CI a trouvé un balisage mal lu
+  par les lecteurs d'écran. Corrigé ; l'affichage ne doit pas changer.
 - **Tests** (écrits, pas lancés ici) : dépôts, fusion de deux saisies, type d'évaluation, point
   d'étape, questions ouvertes, textes d'oral, jour J, brouillon d'appréciation.
 - **Tests dans le navigateur** : 8 scénarios gardés (connexion, mot de passe, lien d'évitement, accès
