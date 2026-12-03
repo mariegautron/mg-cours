@@ -8,6 +8,7 @@
 import { formatTime } from "@/lib/modules/course-duration";
 import { pdfSafe, plainLine, publishableText } from "@/lib/ynov/private-text";
 import { schoolYear } from "@/lib/ynov/teacher-name";
+import { withoutTimetable } from "@/lib/ynov/timetable";
 
 export const COURSE_TYPE_LABELS: Record<string, string> = {
   lecture: "Cours théorique",
@@ -157,7 +158,9 @@ export function buildOutlineContent(input: OutlineInput): OutlineContent {
       .filter((o) => !/^\s*(?:[-*+•]\s+)?#{1,6}\s/.test(o))
       .map((o) => pdfSafe(plainLine(o)).text)
       .filter(Boolean),
-    animation: pdfSafe(publishableText(c.animation_notes).text).text || null,
+    // Modalités d'animation sans le déroulé minuté : la trame de l'école n'en demande pas.
+    animation:
+      pdfSafe(withoutTimetable(publishableText(c.animation_notes).text) ?? "").text || null,
     assessment: pdfSafe(
       evaluationMarkdown(
         assessments.filter((a) => a.course_id && a.course_id === c.id),

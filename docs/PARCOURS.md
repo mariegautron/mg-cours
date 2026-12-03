@@ -52,6 +52,15 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
   l'oral n'a que le nouvel en-tête ; « Archiver » n'est pas ajouté sur un module terminé (terminer
   archive déjà) ; Grilles et Phrases gardent leurs listes ; les formulaires gardent leur en-tête.
 
+## 3 décembre 2026 : progression sans déroulé minuté
+
+Retour d'Arnaud sur la vraie progression : le déroulé heure par heure (« 13:00–13:05 · Accueil… »)
+n'a rien à faire dans la progression, qui suit la trame de l'école. `lib/ynov/timetable.ts` retire
+des modalités d'animation chaque ligne qui commence par un créneau (« 13:00 », « 9h30 »,
+« 9h – 10h »), ses sous-lignes et le titre « Déroulé » resté vide ; le reste du texte est gardé.
+Une durée seule (« 2 h de TP ») reste. Sans autre texte, la rubrique affiche « — ». Les notes de
+séance ne changent pas. À retester : Progression → « Régénérer la progression », puis l'aperçu.
+
 ## 1er décembre 2026 : exports PDF, lot 2 (mise en page)
 
 Écrit le 1er décembre, rendu vérifié hors appli sur des données d'exemple (pas encore sur la prod).
