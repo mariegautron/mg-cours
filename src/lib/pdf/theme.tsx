@@ -33,15 +33,13 @@ export const pdfBase = StyleSheet.create({
   display: { fontFamily: PDF_DISPLAY, fontWeight: 800, letterSpacing: -0.2, lineHeight: 1.12 },
   kicker: { fontSize: 9, fontWeight: 600, color: PDF_COLORS.lav, marginBottom: 4 },
   muted: { color: PDF_COLORS.mute },
-  running: { position: "absolute", top: 26, left: PAGE_MARGIN, right: PAGE_MARGIN },
-  runningRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
+  running: {
+    position: "absolute",
+    top: 26,
+    left: PAGE_MARGIN,
+    right: PAGE_MARGIN,
     fontSize: 8,
     color: PDF_COLORS.mute,
-    borderBottomWidth: 0.6,
-    borderBottomColor: PDF_COLORS.line,
-    paddingBottom: 4,
   },
   // Placé depuis le haut (A4 : 842 pt) : avec l'interligne de la page, un texte calculé
   // (« page 3 sur 14 ») accroché par `bottom` sort de la page et disparaît.
@@ -81,19 +79,21 @@ export function RunningHeader({
   right?: string;
   hideOn?: number[];
 }) {
+  // Deux textes simples : une boîte calculée (`View` avec `render`) répétée sur des dizaines de
+  // pages fait planter le moteur PDF (« unsupported number: 4.24e+22 »).
   return (
-    <View
-      style={pdfBase.running}
-      fixed
-      render={({ pageNumber }) =>
-        hideOn.includes(pageNumber) ? null : (
-          <View style={pdfBase.runningRow}>
-            <Text>{left}</Text>
-            <Text>{right ?? ""}</Text>
-          </View>
-        )
-      }
-    />
+    <>
+      <Text
+        style={pdfBase.running}
+        fixed
+        render={({ pageNumber }) => (hideOn.includes(pageNumber) ? "" : left)}
+      />
+      <Text
+        style={[pdfBase.running, { textAlign: "right" }]}
+        fixed
+        render={({ pageNumber }) => (hideOn.includes(pageNumber) ? "" : (right ?? ""))}
+      />
+    </>
   );
 }
 

@@ -52,6 +52,16 @@ Les numéros restent stables (les prompts de test y font référence). P6 n'a pl
   l'oral n'a que le nouvel en-tête ; « Archiver » n'est pas ajouté sur un module terminé (terminer
   archive déjà) ; Grilles et Phrases gardent leurs listes ; les formulaires gardent leur en-tête.
 
+## 3 décembre 2026 : « Export impossible : unsupported number » (cours, un seul PDF)
+
+Arnaud n'arrivait plus à télécharger les exports Moodle (lot 2). Reproduit hors appli : l'en-tête
+courant était une boîte calculée (`View` + `render`) ; répétée sur des dizaines de pages, elle fait
+planter le moteur PDF. Il est maintenant fait de deux textes simples (`lib/pdf/theme.tsx`). Autre
+piège trouvé au passage : une même page logique de 180 pages se met en page en 73 s (limite de la
+fonction : 60 s) contre 9 s découpée ; chaque fiche d'une séance et chaque thème de la correction
+type de QCM ont donc de nouveau leur page de départ. À retester : Progression → « Cours, un seul
+PDF », « Un PDF par séance (zip) », « Évaluations (zip) », sur le Fil Rouge (long cours).
+
 ## 3 décembre 2026 : progression sans déroulé minuté
 
 Retour d'Arnaud sur la vraie progression : le déroulé heure par heure (« 13:00–13:05 · Accueil… »)

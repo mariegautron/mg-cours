@@ -224,7 +224,7 @@ function ResourceView({ r }: { r: ExportResource }) {
 }
 
 /**
- * Une séance : une page de départ, puis ses fiches à la suite, sans saut de page forcé.
+ * Une séance : une page de départ avec sa première fiche, puis une page de départ par fiche.
  * Sans notes d'animation ni d'évaluation : les fiches arrivent déjà filtrées (`toExportCourses`).
  */
 function CoursePages({ mod, course }: { mod: ExportModule; course: ExportCourse }) {
@@ -238,58 +238,74 @@ function CoursePages({ mod, course }: { mod: ExportModule; course: ExportCourse 
   ]
     .filter(Boolean)
     .join(" · ");
+  const header = (
+    <RunningHeader left={mod.name} right={`Séance ${course.number}${date ? ` · ${date}` : ""}`} />
+  );
+  const footer = <PageFooter left={mod.teacherName || mod.name} />;
   return (
-    <Page size="A4" style={pdfBase.page}>
-      <RunningHeader left={mod.name} right={`Séance ${course.number}${date ? ` · ${date}` : ""}`} />
-      <View style={styles.head}>
-        <View style={styles.num}>
-          <Text style={[pdfBase.display, styles.numText]}>{course.number}</Text>
+    <>
+      <Page size="A4" style={pdfBase.page}>
+        {header}
+        <View style={styles.head}>
+          <View style={styles.num}>
+            <Text style={[pdfBase.display, styles.numText]}>{course.number}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[pdfBase.display, styles.title]}>{course.title}</Text>
+            {date || meta ? (
+              <Text style={styles.meta}>{[date, meta].filter(Boolean).join(" · ")}</Text>
+            ) : null}
+          </View>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={[pdfBase.display, styles.title]}>{course.title}</Text>
-          {date || meta ? (
-            <Text style={styles.meta}>{[date, meta].filter(Boolean).join(" · ")}</Text>
-          ) : null}
-        </View>
-      </View>
 
-      {course.objectives.length || course.material || course.slidesUrl ? (
-        <View style={styles.box}>
-          {course.objectives.length ? (
-            <View style={{ flex: 1, paddingRight: 12 }}>
-              <Text style={styles.boxLabel}>Objectifs</Text>
-              {course.objectives.map((o, i) => (
-                <View key={i} style={styles.li} wrap={false}>
-                  <Text style={styles.bullet}>•</Text>
-                  <Text style={{ flex: 1 }}>{o}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
-          {course.material || course.slidesUrl ? (
-            <View style={{ width: course.objectives.length ? "36%" : "100%" }}>
-              {course.material ? (
-                <View style={{ marginBottom: 4 }}>
-                  <Text style={styles.boxLabel}>Matériel nécessaire</Text>
-                  <Text>{course.material}</Text>
-                </View>
-              ) : null}
-              {course.slidesUrl ? (
-                <View>
-                  <Text style={styles.boxLabel}>Diapositives</Text>
-                  <Text style={{ fontSize: 9 }}>{course.slidesUrl}</Text>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-      ) : null}
+        {course.objectives.length || course.material || course.slidesUrl ? (
+          <View style={styles.box}>
+            {course.objectives.length ? (
+              <View style={{ flex: 1, paddingRight: 12 }}>
+                <Text style={styles.boxLabel}>Objectifs</Text>
+                {course.objectives.map((o, i) => (
+                  <View key={i} style={styles.li} wrap={false}>
+                    <Text style={styles.bullet}>•</Text>
+                    <Text style={{ flex: 1 }}>{o}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+            {course.material || course.slidesUrl ? (
+              <View style={{ width: course.objectives.length ? "36%" : "100%" }}>
+                {course.material ? (
+                  <View style={{ marginBottom: 4 }}>
+                    <Text style={styles.boxLabel}>Matériel nécessaire</Text>
+                    <Text>{course.material}</Text>
+                  </View>
+                ) : null}
+                {course.slidesUrl ? (
+                  <View>
+                    <Text style={styles.boxLabel}>Diapositives</Text>
+                    <Text style={{ fontSize: 9 }}>{course.slidesUrl}</Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
 
-      {course.resources.map((r, i) => (
-        <ResourceView key={i} r={r} />
+        {course.resources.slice(0, 1).map((r, i) => (
+          <ResourceView key={i} r={r} />
+        ))}
+        {footer}
+      </Page>
+      {/* Une page de départ par fiche : le temps de mise en page croît bien plus vite que le
+        nombre de pages d'une même page logique (180 pages : 9 s ainsi, 73 s d'un seul tenant,
+        au-delà de la limite de 60 s de la fonction). */}
+      {course.resources.slice(1).map((r, i) => (
+        <Page key={i} size="A4" style={pdfBase.page}>
+          {header}
+          <ResourceView r={r} />
+          {footer}
+        </Page>
       ))}
-      <PageFooter left={mod.teacherName || mod.name} />
-    </Page>
+    </>
   );
 }
 

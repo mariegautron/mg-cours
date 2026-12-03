@@ -179,10 +179,16 @@ export function QcmCorrectionDocument({
       author={context.teacherName}
       language="fr"
     >
-      <Page size="A4" style={pdfBase.page}>
-        <DocHead context={context} what="Correction type" sub={contextLine(context)} />
-        {themes.map((theme) => (
-          <View key={theme.label}>
+      {/* Une page de départ par thème : une seule page logique très longue est lente à mettre en
+          page (au-delà de la limite de la fonction). */}
+      {themes.map((theme, t) => (
+        <Page key={theme.label} size="A4" style={pdfBase.page}>
+          {t === 0 ? (
+            <DocHead context={context} what="Correction type" sub={contextLine(context)} />
+          ) : (
+            <RunningHeader left={context.moduleName} right={`Correction type · ${context.title}`} />
+          )}
+          <View>
             <Text style={[pdfBase.display, styles.h2]} minPresenceAhead={80}>
               {theme.label}
             </Text>
@@ -219,9 +225,9 @@ export function QcmCorrectionDocument({
               </View>
             ))}
           </View>
-        ))}
-        <PageFooter left={context.teacherName || context.moduleName} />
-      </Page>
+          <PageFooter left={context.teacherName || context.moduleName} />
+        </Page>
+      ))}
     </Document>
   );
 }
